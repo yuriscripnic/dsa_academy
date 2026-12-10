@@ -18,3 +18,16 @@ test("only the next hint level is enabled", () => {
   fireEvent.click(screen.getByRole("button", { name: /hint 2/i }));
   expect(onReveal).toHaveBeenCalledWith(2);
 });
+
+test("renders the reference after level five", () => {
+  render(
+    <HintLadder
+      hints={[]}
+      referenceRevealed
+      referenceCode={"def solve():\n    return 1"}
+      onReveal={() => {}}
+      onRevealReference={() => {}}
+    />,
+  );
+  expect(screen.getByTestId("reference-code")).toHaveTextContent("def solve()");
+});

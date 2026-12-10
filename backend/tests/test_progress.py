@@ -1,9 +1,11 @@
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.content.registry import ContentRegistry, load_content
+from app.db.models import Attempt
 from app.db.session import init_db, session_factory
 from app.services.progress import ProgressService
 from app.services.runner import CaseResult, RunResult
@@ -75,3 +77,31 @@ async def test_independent_resolve_upgrades_mastery_without_xp(ctx):
     assert (first.xp_awarded, first.mastery_state) == (60, "solved_with_hints")
     assert (second.xp_awarded, second.mastery_state) == (0, "mastered")
     assert (await service.profile()).total_xp == 60
+
+
+@pytest.mark.asyncio
+async def test_unseen_problem_is_reported_as_unseen(ctx):
+    service, _ = ctx
+    assert (
+        await service.progress_for("pair-sum-indices")
+    ).mastery_state == "unseen"
+
+
+@pytest.mark.asyncio
+async def test_dashboard_tolerates_removed_problem(ctx):
+    service, _ = ctx
+    service.session.add(
+        Attempt(
+            problem_slug="ghost",
+            mode="run",
+            code="",
+            passed=0,
+            total=0,
+            status="failed",
+            duration_ms=0,
+            created_at=datetime.now(UTC),
+        )
+    )
+    await service.session.commit()
+    view = await service.dashboard()
+    assert view.recent_attempts[0].problem_title == "ghost"

@@ -1,11 +1,10 @@
 """Streak calculations over local calendar dates."""
 
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, tzinfo
 
 
-def active_dates(times: Iterable[datetime], tz: ZoneInfo) -> set[date]:
+def active_dates(times: Iterable[datetime], tz: tzinfo) -> set[date]:
     return {moment.astimezone(tz).date() for moment in times}
 
 

@@ -1,7 +1,7 @@
 """FastAPI dependencies."""
 
 from collections.abc import AsyncIterator
-from zoneinfo import ZoneInfo
+from datetime import tzinfo
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,17 +20,21 @@ def get_content(request: Request) -> ContentRegistry:
     return request.app.state.content
 
 
+def get_timezone(request: Request) -> tzinfo:
+    return request.app.state.timezone
+
+
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     async with request.app.state.session_factory() as session:
         yield session
 
 
 def get_progress_service(
-    settings: Settings = Depends(get_settings),
     content: ContentRegistry = Depends(get_content),
     session: AsyncSession = Depends(get_session),
+    timezone: tzinfo = Depends(get_timezone),
 ) -> ProgressService:
-    return ProgressService(session, content, ZoneInfo(settings.timezone))
+    return ProgressService(session, content, timezone)
 
 
 def get_tutor_provider(request: Request) -> TutorProvider:

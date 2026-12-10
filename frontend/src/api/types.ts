@@ -93,6 +93,7 @@ export interface ProblemDetail {
   starter_code: string;
   hints: Hint[];
   reference_revealed: boolean;
+  reference_code: string | null;
   mastery_state: string;
   max_hint_level: number;
 }

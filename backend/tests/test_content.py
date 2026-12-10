@@ -39,3 +39,14 @@ def test_rejects_case_arity_mismatch(tmp_path):
     path.write_text(yaml.safe_dump(data))
     with pytest.raises(ContentError, match="arity"):
         load_content(content)
+
+
+def test_rejects_non_json_case_value(tmp_path):
+    content = tmp_path / "content"
+    shutil.copytree(ROOT / "content", content)
+    path = content / "problems/arrays-hash-maps/pair-sum-indices/tests.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["cases"][0]["args"][0] = yaml.safe_load("2026-12-01")
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ContentError, match="JSON"):
+        load_content(content)

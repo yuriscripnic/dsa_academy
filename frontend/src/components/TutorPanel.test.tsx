@@ -25,6 +25,7 @@ test("renders streamed deltas", async () => {
     vi.fn(async () => new Response(stream, { status: 200 })),
   );
   render(<TutorPanel problemSlug="pair-sum-indices" code="x" enabled />);
+  expect(screen.getByText(/sends the problem/i)).toBeInTheDocument();
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "why?" } });
   fireEvent.click(screen.getByRole("button", { name: /send/i }));
   expect(await screen.findByText("hello")).toBeInTheDocument();

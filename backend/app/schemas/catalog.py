@@ -61,5 +61,6 @@ class ProblemDetailOut(BaseModel):
     starter_code: str
     hints: list[HintOut]
     reference_revealed: bool
+    reference_code: str | None = None
     mastery_state: str
     max_hint_level: int

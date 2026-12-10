@@ -110,6 +110,9 @@ async def get_problem(
         starter_code=problem.starter_code,
         hints=revealed,
         reference_revealed=view.max_hint_level == 5,
+        reference_code=(
+            problem.reference_code if view.max_hint_level == 5 else None
+        ),
         mastery_state=view.mastery_state,
         max_hint_level=view.max_hint_level,
     )

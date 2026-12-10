@@ -1,3 +1,6 @@
+import tempfile
+from pathlib import Path
+
 import pytest
 
 from app.services.runner import ArgCheckSpec, CaseSpec, SubprocessRunner
@@ -63,3 +66,33 @@ async def test_prefix_check_accepts_arbitrary_tail():
 async def test_output_flood_is_capped():
     result = await SubprocessRunner().run("print('x' * 1_000_000)\n", [])
     assert len(result.stdout.encode()) <= 16 * 1024
+
+
+@pytest.mark.asyncio
+async def test_large_allocation_is_contained():
+    code = (
+        "def f():\n"
+        "    data = bytearray(1024 * 1024 * 1024)\n"
+        "    return 1\n"
+    )
+    result = await SubprocessRunner().run(
+        code, [CaseSpec("big", [], 1, True)], timeout_s=3
+    )
+    assert result.status == "error"
+
+
+@pytest.mark.asyncio
+async def test_temp_directory_is_cleaned(monkeypatch):
+    created: list[str] = []
+    real_mkdtemp = tempfile.mkdtemp
+
+    def tracking_mkdtemp(prefix: str | None = None) -> str:
+        path = real_mkdtemp(prefix=prefix)
+        created.append(path)
+        return path
+
+    monkeypatch.setattr(tempfile, "mkdtemp", tracking_mkdtemp)
+    await SubprocessRunner().run(
+        "def f():\n    return 1\n", [CaseSpec("x", [], 1, True)]
+    )
+    assert created and not Path(created[0]).exists()

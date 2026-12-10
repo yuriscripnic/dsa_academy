@@ -1,16 +1,28 @@
+from datetime import UTC, datetime, tzinfo
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def resolve_timezone(name: str | None) -> tzinfo:
+    if not name:
+        return datetime.now().astimezone().tzinfo or UTC
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"unknown timezone: {name}") from exc
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="DSA_",
-        env_file=".env",
+        env_file=REPO_ROOT / ".env",
         extra="ignore",
     )
 
@@ -18,13 +30,20 @@ class Settings(BaseSettings):
     db_path: Path = REPO_ROOT / "data" / "dsa-academy.db"
     content_dir: Path = REPO_ROOT / "content"
     frontend_dist: Path | None = REPO_ROOT / "frontend" / "dist"
-    timezone: str = "UTC"
+    timezone: str | None = None
     tutor_provider: Literal["anthropic", "openai", "none"] = "anthropic"
     tutor_model: str = "claude-opus-5-5"
     openai_model: str = "gpt-4.1-mini"
     tutor_max_context_tokens: int = 6000
     cors_origin: str = "http://localhost:5173"
     runner_timeout_s: float = 8.0
+    anthropic_api_key: SecretStr | None = Field(
+        default=None, validation_alias="ANTHROPIC_API_KEY"
+    )
+
+    @property
+    def tz(self) -> tzinfo:
+        return resolve_timezone(self.timezone)
 
 
 @lru_cache

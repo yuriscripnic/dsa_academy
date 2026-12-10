@@ -1,5 +1,6 @@
 """Load and validate authored content from the repository's content tree."""
 
+import json
 import keyword
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,16 @@ def _load_text(path: Path) -> str:
         return path.read_text(encoding="utf-8")
     except OSError as exc:
         raise ContentError(f"{path}: cannot read file ({exc})") from exc
+
+
+def _ensure_json(value: Any, where: Path, slug: str) -> None:
+    try:
+        json.dumps(value)
+    except (TypeError, ValueError) as exc:
+        raise ContentError(
+            f"{where}: case values must be JSON-serializable ({exc}) "
+            f"(problem {slug})"
+        ) from exc
 
 
 def _validate_problem(
@@ -87,6 +98,9 @@ def _validate_problem(
                     f"{where}: check_args_after arg_index {check.arg_index} is out of "
                     f"range (problem {meta.slug})"
                 )
+            _ensure_json(check.expected, where, meta.slug)
+        _ensure_json(case.args, where, meta.slug)
+        _ensure_json(case.expected, where, meta.slug)
 
 
 def load_content(content_dir: Path) -> ContentBundle:

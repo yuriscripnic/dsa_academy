@@ -100,6 +100,7 @@ export function Problem() {
             <HintLadder
               hints={data.hints}
               referenceRevealed={data.reference_revealed}
+              referenceCode={data.reference_code}
               onReveal={(level) => revealHint.mutate(level)}
               onRevealReference={() => revealHint.mutate(5)}
             />
@@ -113,6 +114,10 @@ export function Problem() {
               onRun={() => void execute("run")}
               onSubmit={() => void execute("submit")}
             />
+            <p className="text-xs text-muted">
+              Submissions run in a separate process with CPU, memory, and time
+              limits. This contains accidents, not malicious code.
+            </p>
             {runError ? <p className="text-sm text-rose">{runError}</p> : null}
             {result ? (
               <ResultsPanel

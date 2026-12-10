@@ -20,6 +20,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_db(settings.db_path, engine=engine)
         app.state.settings = settings
         app.state.content = ContentRegistry(load_content(settings.content_dir))
+        app.state.timezone = settings.tz
         app.state.engine = engine
         app.state.session_factory = session_factory(settings.db_path, engine=engine)
         app.state.tutor_provider = build_provider(settings)

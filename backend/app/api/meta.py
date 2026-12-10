@@ -18,7 +18,8 @@ def health(settings: Settings = Depends(get_settings)) -> HealthOut:
 @router.get("/config", response_model=ConfigOut)
 def config(settings: Settings = Depends(get_settings)) -> ConfigOut:
     enabled = (
-        settings.tutor_provider == "anthropic" and has_anthropic_credentials()
+        settings.tutor_provider == "anthropic"
+        and has_anthropic_credentials(settings)
     )
     return ConfigOut(
         tutor_enabled=enabled,

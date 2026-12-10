@@ -8,6 +8,12 @@ class FakeProvider:
         yield " world"
 
 
+class FailingProvider:
+    async def stream(self, system, messages):
+        raise RuntimeError("provider down")
+        yield ""
+
+
 async def test_tutor_disabled_returns_503(client):
     body = (await client.get("/api/config")).json()
     assert body["tutor_enabled"] is False
@@ -32,3 +38,14 @@ async def test_chat_streams_persists_and_clears(app, client):
     assert (
         await client.delete("/api/tutor/pair-sum-indices/messages")
     ).status_code == 204
+
+
+async def test_provider_failure_emits_sse_error(app, client):
+    app.state.tutor_provider = FailingProvider()
+    response = await client.post(
+        "/api/tutor/chat",
+        json={"problem_slug": "pair-sum-indices", "message": "why?", "code": "x"},
+    )
+    assert response.status_code == 200
+    assert '"type": "error"' in response.text
+    assert "provider down" in response.text

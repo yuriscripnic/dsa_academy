@@ -63,6 +63,10 @@ export function TutorPanel({ problemSlug, code, enabled }: TutorPanelProps) {
           </p>
         ))}
       </div>
+      <p className="text-xs text-muted">
+        Chat sends the problem, revealed hints, your code, and recent messages
+        to the configured provider.
+      </p>
       {error ? <p className="text-sm text-rose">{error}</p> : null}
       <form onSubmit={(event) => void submit(event)} className="flex gap-2">
         <input

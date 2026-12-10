@@ -17,6 +17,8 @@ async def test_catalog_lists_patterns_and_problems(client):
 async def test_detail_hides_unrevealed_hints_and_reference(client):
     body = (await client.get("/api/problems/pair-sum-indices")).json()
     assert body["hints"] == [] and body["reference_revealed"] is False
+    assert body["reference_code"] is None
+    assert body["mastery_state"] == "unseen"
     assert (
         await client.post("/api/problems/pair-sum-indices/hints/1")
     ).status_code == 200
@@ -45,3 +47,7 @@ async def test_level_five_returns_reference(client):
         await client.post("/api/problems/pair-sum-indices/hints/5")
     ).json()
     assert "def " in body["text"]
+    detail = (await client.get("/api/problems/pair-sum-indices")).json()
+    assert detail["reference_revealed"] is True
+    assert detail["reference_code"] is not None
+    assert "def " in detail["reference_code"]

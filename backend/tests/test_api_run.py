@@ -1,5 +1,9 @@
+import asyncio
+
 from app.db.models import Mistake
 from app.db.session import session_factory
+from app.services.grading import redact_for_client
+from app.services.runner import CaseResult
 
 CORRECT = """
 def pair_sum_indices(nums, target):
@@ -89,3 +93,31 @@ async def test_manual_mistake_upserts(client, app):
             )
         ).all()
     assert len(rows) == 1 and rows[0].type == "complexity"
+
+
+def test_hidden_error_message_is_redacted():
+    [redacted] = redact_for_client(
+        [CaseResult("hidden", False, False, 1, "ValueError", "secret expected", [1], [2])]
+    )
+    assert redacted.error_message is None
+    assert redacted.expected is None
+    assert redacted.actual is None
+
+
+async def test_health_responds_while_run_is_active(client):
+    payload = {
+        "code": (
+            "def pair_sum_indices(nums, target):\n"
+            "    while True:\n"
+            "        pass\n"
+        ),
+        "mode": "submit",
+    }
+    task = asyncio.create_task(
+        client.post("/api/problems/pair-sum-indices/run", json=payload)
+    )
+    await asyncio.sleep(0.05)
+    health = await client.get("/api/health")
+    assert health.status_code == 200
+    run = await task
+    assert run.json()["status"] == "timeout"

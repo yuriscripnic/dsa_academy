@@ -3,6 +3,7 @@ import type { Hint } from "../api/types";
 interface HintLadderProps {
   hints: Hint[];
   referenceRevealed: boolean;
+  referenceCode?: string | null;
   onReveal: (level: number) => void;
   onRevealReference: () => void;
 }
@@ -10,6 +11,7 @@ interface HintLadderProps {
 export function HintLadder({
   hints,
   referenceRevealed,
+  referenceCode,
   onReveal,
   onRevealReference,
 }: HintLadderProps) {
@@ -49,6 +51,14 @@ export function HintLadder({
       >
         {referenceRevealed ? "Reference revealed" : "Reveal reference solution"}
       </button>
+      {referenceRevealed ? (
+        <pre
+          data-testid="reference-code"
+          className="overflow-x-auto rounded-lg border border-white/10 bg-ink p-3 text-xs text-parchment"
+        >
+          {referenceCode ?? "Reference revealed."}
+        </pre>
+      ) : null}
     </section>
   );
 }

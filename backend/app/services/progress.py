@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime, tzinfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -116,7 +115,7 @@ def classify_mistake(result: RunResult) -> str | None:
 
 class ProgressService:
     def __init__(
-        self, session: AsyncSession, content: ContentRegistry, timezone: ZoneInfo
+        self, session: AsyncSession, content: ContentRegistry, timezone: tzinfo
     ) -> None:
         self.session = session
         self.content = content
@@ -135,7 +134,7 @@ class ProgressService:
     async def progress_for(self, slug: str) -> ProgressView:
         progress = await self.session.get(ProblemProgress, slug)
         if progress is None:
-            return ProgressView(slug, "in_progress", None, 0, 0, None)
+            return ProgressView(slug, "unseen", None, 0, 0, None)
         return ProgressView(
             problem_slug=slug,
             mastery_state=progress.mastery_state,
@@ -304,6 +303,12 @@ class ProgressService:
             mastered_count=mastered_count,
         )
 
+    def _problem_title(self, slug: str) -> str:
+        try:
+            return self.content.problem(slug).meta.title
+        except KeyError:
+            return slug
+
     async def pattern_summaries(self) -> list[PatternSummary]:
         rows = (await self.session.execute(select(ProblemProgress))).scalars().all()
         by_slug = {row.problem_slug: row for row in rows}
@@ -351,7 +356,7 @@ class ProgressService:
             RecentAttemptView(
                 id=attempt.id,
                 problem_slug=attempt.problem_slug,
-                problem_title=self.content.problem(attempt.problem_slug).meta.title,
+                problem_title=self._problem_title(attempt.problem_slug),
                 mode=attempt.mode,
                 status=attempt.status,
                 passed=attempt.passed,

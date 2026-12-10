@@ -1,0 +1,13 @@
+slug: daily-temperatures
+title: Daily Temperatures
+pattern: stack-monotonic
+difficulty: intermediate
+estimated_minutes: 25
+function_name: daily_temperatures
+parameters:
+  - name: temps
+    type: list[int]
+return_type: list[int]
+time_complexity: O(n)
+space_complexity: O(n)
+tags: [stack, monotonic-stack, arrays]

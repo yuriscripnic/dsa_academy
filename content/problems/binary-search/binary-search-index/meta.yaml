@@ -1,0 +1,15 @@
+slug: binary-search-index
+title: Binary Search
+pattern: binary-search
+difficulty: beginner
+estimated_minutes: 15
+function_name: binary_search
+parameters:
+  - name: nums
+    type: list[int]
+  - name: target
+    type: int
+return_type: int
+time_complexity: O(log n)
+space_complexity: O(1)
+tags: [binary-search, arrays]

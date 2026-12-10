@@ -3,6 +3,10 @@ title: Two Pointers
 description: >-
   Use the order in the input to move one or two indices purposefully, discarding
   candidates without revisiting them.
+notes:
+  - Sorted or monotone order lets you discard candidates.
+  - Move only the pointer that can improve the answer.
+  - In-place compaction uses a read pointer and a write pointer.
 recognition_signals:
   - The input is sorted, or its order carries meaning.
   - You can decide which side to advance from the current pair.

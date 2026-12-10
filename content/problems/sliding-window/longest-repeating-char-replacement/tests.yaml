@@ -1,0 +1,29 @@
+cases:
+  - name: alternating-pair
+    args: ["ABAB", 2]
+    expected: 4
+    visible: true
+  - name: long-run-at-the-end
+    args: ["AABABBA", 1]
+    expected: 4
+    visible: true
+  - name: no-replacements-needed
+    args: ["AAAA", 0]
+    expected: 4
+    visible: false
+  - name: all-distinct
+    args: ["ABCDE", 1]
+    expected: 2
+    visible: false
+  - name: empty-string
+    args: ["", 0]
+    expected: 0
+    visible: false
+  - name: sandwiched-run
+    args: ["BAAAB", 2]
+    expected: 5
+    visible: false
+  - name: tail-run
+    args: ["ABBB", 1]
+    expected: 4
+    visible: false

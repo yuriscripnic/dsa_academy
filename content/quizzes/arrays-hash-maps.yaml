@@ -1,0 +1,36 @@
+questions:
+  - id: hash-two-sum
+    prompt: >-
+      You need the indices of two values in an unsorted list that add to a
+      target. Which approach should you present in an interview?
+    options:
+      - kind: brute
+        text: Check every pair with two nested loops in O(n^2) time.
+      - kind: interview
+        text: >-
+          Make one pass with a map from value to index, looking up
+          target minus the current value before inserting it.
+      - kind: wrong
+        text: Sort the list, then return the first two values.
+    explanation: >-
+      The map gives O(n) time by remembering what has already been seen.
+      Sorting the values destroys their original indices, which the answer
+      needs.
+  - id: hash-group-anagrams
+    prompt: >-
+      You need to group words that are anagrams of one another. What is the
+      interview-level plan?
+    options:
+      - kind: wrong
+        text: Group words by their length.
+      - kind: interview
+        text: >-
+          Key each word by its sorted letters or letter counts, mapping each key
+          to the list of words that produce it.
+      - kind: brute
+        text: >-
+          Compare every pair of words with sorted() and merge words that match.
+    explanation: >-
+      Length does not determine an anagram. A canonical key groups equal
+      multisets in one pass; pairwise comparison repeats work and costs
+      O(n^2) comparisons.

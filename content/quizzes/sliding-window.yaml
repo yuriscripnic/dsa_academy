@@ -1,0 +1,34 @@
+questions:
+  - id: window-at-most-k-distinct
+    prompt: >-
+      Find the longest substring that contains at most k distinct characters.
+      Which approach is interview level?
+    options:
+      - kind: wrong
+        text: Sort the string and take the longest run of equal characters.
+      - kind: brute
+        text: Try every substring and recount distinct characters from scratch.
+      - kind: interview
+        text: >-
+          Grow the right edge, then shrink the left while the window has more
+          than k distinct characters, tracking counts in a map.
+    explanation: >-
+      Sorting destroys contiguity. Counting each substring from scratch repeats
+      work; the window updates counts incrementally and is O(n).
+  - id: window-fixed-average
+    prompt: >-
+      Return the maximum average of any k consecutive values. What should you
+      propose?
+    options:
+      - kind: interview
+        text: >-
+          Keep a running sum, adding the entering value and subtracting the
+          leaving one at each step.
+      - kind: wrong
+        text: Binary search the average value over the whole list.
+      - kind: brute
+        text: Sum every window of length k from scratch.
+    explanation: >-
+      Adjacent fixed-size windows share k - 1 values, so a running sum makes the
+      scan O(n). Binary search needs a monotone predicate, which the average of
+      an arbitrary window does not provide.

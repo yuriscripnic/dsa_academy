@@ -1,0 +1,15 @@
+slug: minimum-size-subarray-sum
+title: Smallest Subarray with Sum at Least Target
+pattern: sliding-window
+difficulty: beginner
+estimated_minutes: 20
+function_name: min_subarray_len
+parameters:
+  - name: nums
+    type: list[int]
+  - name: target
+    type: int
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [sliding-window, arrays]

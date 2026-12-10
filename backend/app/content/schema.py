@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 Difficulty = Literal["beginner", "intermediate", "advanced"]
 CompareMode = Literal["exact", "prefix_using_result"]
+QuizOptionKind = Literal["wrong", "brute", "interview"]
 
 
 class ParameterSpec(BaseModel):
@@ -17,6 +18,7 @@ class PatternContent(BaseModel):
     slug: str
     title: str
     description: str
+    notes: list[str] = Field(default_factory=list)
     recognition_signals: list[str]
     use_when: list[str]
     avoid_when: list[str]
@@ -67,9 +69,23 @@ class Problem(BaseModel):
     starter_code: str
 
 
+class QuizOption(BaseModel):
+    text: str = Field(min_length=1)
+    kind: QuizOptionKind
+
+
+class QuizQuestion(BaseModel):
+    id: str
+    pattern: str
+    prompt: str = Field(min_length=1)
+    options: list[QuizOption]
+    explanation: str = Field(min_length=1)
+
+
 class ContentBundle(BaseModel):
     patterns: dict[str, PatternContent]
     problems: dict[str, Problem]
+    quizzes: list[QuizQuestion] = Field(default_factory=list)
 
     def problem(self, slug: str) -> Problem:
         return self.problems[slug]

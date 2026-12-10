@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Scanning right to left, an element only matters until a larger element is
+      found to its right.
+  - level: 2
+    text: >-
+      Keep a stack of candidate values that are greater than the current value.
+      Remove the smaller candidates as you move left.
+  - level: 3
+    text: >-
+      For each index from the end to the start, pop values that are less than or
+      equal to the current value, record the top as the answer, then push the
+      current value.
+  - level: 4
+    text: >-
+      Pseudocode: `result = [-1] * len(nums)`, `stack = []`; for `i` from
+      `len(nums) - 1` down to `0`: while `stack` and `stack[-1] <= nums[i]` pop;
+      if `stack` set `result[i] = stack[-1]`; push `nums[i]`; return `result`.

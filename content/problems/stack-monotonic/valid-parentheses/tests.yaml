@@ -1,0 +1,29 @@
+cases:
+  - name: mixed-brackets
+    args: ["()[]{}"]
+    expected: true
+    visible: true
+  - name: wrong-type
+    args: ["(]"]
+    expected: false
+    visible: true
+  - name: unclosed-opener
+    args: ["("]
+    expected: false
+    visible: false
+  - name: unmatched-closer
+    args: [")"]
+    expected: false
+    visible: false
+  - name: interleaved-pairs
+    args: ["([)]"]
+    expected: false
+    visible: false
+  - name: nested-pairs
+    args: ["{[]}"]
+    expected: true
+    visible: false
+  - name: empty-string
+    args: [""]
+    expected: true
+    visible: false

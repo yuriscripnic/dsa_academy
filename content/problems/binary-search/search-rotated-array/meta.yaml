@@ -1,0 +1,15 @@
+slug: search-rotated-array
+title: Search in Rotated Sorted Array
+pattern: binary-search
+difficulty: intermediate
+estimated_minutes: 30
+function_name: search_rotated
+parameters:
+  - name: nums
+    type: list[int]
+  - name: target
+    type: int
+return_type: int
+time_complexity: O(log n)
+space_complexity: O(1)
+tags: [binary-search, arrays, rotation]

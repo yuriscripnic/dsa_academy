@@ -1,0 +1,18 @@
+hints:
+  - level: 1
+    text: >-
+      Because the list is sorted, comparing the middle value with the target
+      tells you which half cannot contain it.
+  - level: 2
+    text: >-
+      Keep an inclusive range `[low, high]`. Discard the half that cannot contain
+      the target after each comparison.
+  - level: 3
+    text: >-
+      Loop while `low <= high`. Compute `mid = low + (high - low) // 2`. Return
+      `mid` on equality; move `low` up or `high` down otherwise.
+  - level: 4
+    text: >-
+      Pseudocode: `low = 0`, `high = len(nums) - 1`; while `low <= high`, set
+      `mid`; if `nums[mid] == target` return `mid`; if `nums[mid] < target` set
+      `low = mid + 1`, else set `high = mid - 1`; return `-1`.

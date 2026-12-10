@@ -1,0 +1,29 @@
+cases:
+  - name: multiply-and-add
+    args: [["2", "1", "+", "3", "*"]]
+    expected: 9
+    visible: true
+  - name: divide-and-add
+    args: [["4", "13", "5", "/", "+"]]
+    expected: 6
+    visible: true
+  - name: single-number
+    args: [["3"]]
+    expected: 3
+    visible: false
+  - name: nested-operators
+    args: [["5", "1", "2", "+", "*"]]
+    expected: 15
+    visible: false
+  - name: negative-division
+    args: [["7", "-2", "/"]]
+    expected: -3
+    visible: false
+  - name: negative-operand-division
+    args: [["-8", "3", "/"]]
+    expected: -2
+    visible: false
+  - name: long-expression
+    args: [["10", "6", "9", "3", "+", "-11", "*", "/", "*", "17", "+", "5", "+"]]
+    expected: 22
+    visible: false

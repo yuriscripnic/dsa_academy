@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Every substring is defined by two edges. What happens to the set of
+      characters when the right edge advances by one?
+  - level: 2
+    text: >-
+      Keep a window with no repeated character. When a repeat appears, the left
+      edge must move past the previous occurrence of that character.
+  - level: 3
+    text: >-
+      Store the last index of each character. On a repeat, jump the left edge to
+      one past that index, but never move it backwards.
+  - level: 4
+    text: >-
+      Pseudocode: `last = {}`, `left = 0`, `best = 0`; for each `(right, char)`,
+      if `char` is in `last`, set `left = max(left, last[char] + 1)`; set
+      `last[char] = right`; update `best = max(best, right - left + 1)`; return
+      `best`.

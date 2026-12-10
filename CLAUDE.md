@@ -4,12 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-The vertical-slice MVP of **DSA Academy** is implemented on the `feat/vertical-slice` branch. It is a local, single-user, gamified DSA trainer — explicitly not a LeetCode clone. The original product brief now lives at `docs/product-spec.md`; the approved design and plan are:
+The vertical-slice MVP of **DSA Academy** is complete on `main` (developed on `feat/vertical-slice`). It is a local, single-user, gamified DSA trainer — explicitly not a LeetCode clone, and primarily a personal self-study tool; a production release is undecided. The original product brief lives at `docs/product-spec.md`; the approved MVP design and plan are:
 
 - `docs/superpowers/specs/2026-12-09-dsa-academy-design.md`
 - `docs/superpowers/plans/2026-12-09-dsa-academy-mvp.md`
 
-Read the relevant section of the design before changing behavior it defines.
+Read the relevant section of the design before changing behavior it defines. Recent feature work has its own design and plan under the same directories: restoring the last submitted code, the 2026-12-10 content expansion, and the pattern quiz.
+
+As of 2026-12-10 the curriculum has five patterns and 32 problems, the app has a Quiz page, and the editor completes document-wide identifiers plus attributes for common built-in types.
+
+## Product direction and priorities
+
+Authoritative statement: `docs/product-spec.md` §1a (2026-12-10). Priorities, in order:
+
+1. **Content expansion** — delivered 2026-12-10: five patterns, 32 problems.
+2. **Pattern multiple-choice trainer** — delivered 2026-12-10 as the Quiz page; clickable options contrast wrong, brute-force, and interview-level approaches.
+3. **Mentoring** — grow the tutor into an ongoing mentoring experience; explicit scope is still open.
+4. **Interview simulation** — timed, no-hint practice with follow-ups, complexity discussion, and a written report.
+
+Not current priorities: multi-user/auth, the adaptive difficulty engine, reverse-engineering mode, analytics, and a containerized runner. Interview simulation supersedes the matching non-goal in the 2026-12-09 design; that design's §20 remains the MVP gate, not the product limit. The local-only safety rules below stay in force for every new feature.
 
 ## Commands
 
@@ -35,11 +48,11 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 ## Architecture
 
 - **Backend**: `backend/app/`. `create_app()` in `main.py` runs a lifespan that initializes SQLite, loads and validates `content/`, and stores settings, the `ContentRegistry`, the engine, and the tutor provider on `app.state`. Routers live in `app/api/`; Pydantic response models in `app/schemas/`.
-- **Content**: `content/patterns/*.yaml` and `content/problems/<pattern>/<slug>/`. Loader and validation are in `app/content/registry.py`; schema models are in `schema.py`. Content is the source of truth and is validated at startup.
+- **Content**: `content/patterns/*.yaml`, `content/problems/<pattern>/<slug>/`, and `content/quizzes/<pattern>.yaml`. Loader and validation are in `app/content/registry.py`; schema models are in `schema.py`. Content is the source of truth and is validated at startup.
 - **Runner**: `app/services/runner.py` + `harness_source.py`. Each submission runs in a temp dir as `python -I` with POSIX limits and a wall timeout; the harness writes JSONL results per case so partial results survive a kill. `app/services/grading.py` maps content to cases and redacts hidden details.
 - **Domain rules**: pure functions in `app/core/` (XP/levels, streaks, hint attribution, mastery). `app/services/progress.py` owns persistence, XP awards, mastery, mistakes, profile, dashboard, and pattern summaries.
 - **Tutor**: `app/services/tutor.py` builds a bounded context and streams events; `tutor_providers.py` has Anthropic and disabled providers; `tutor_prompts.py` holds the guardrails. The Anthropic default model string is exactly `claude-opus-5-5`.
-- **Frontend**: `frontend/src/`. Pages are Dashboard, Patterns, Problem; hooks in `hooks/queries.ts` use TanStack Query; the tutor stream is in `hooks/useTutorStream.ts`. CodeMirror and react-markdown are bundled.
+- **Frontend**: `frontend/src/`. Pages are Dashboard, Patterns, Problem, and Quiz; hooks in `hooks/queries.ts` use TanStack Query; the tutor stream is in `hooks/useTutorStream.ts`. CodeMirror and react-markdown are bundled. Python completion lives in `components/pythonCompletion.ts`; it merges the language package's scope and built-in sources with CodeMirror's document-word source and adds heuristic attribute completion after a dot.
 
 ## Domain rules to preserve
 
@@ -49,6 +62,7 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 - Hidden test inputs, expected values, and actual values never leave the server — not in run responses, not in tutor context.
 - Streaks count any local day with an attempt. Manual mistake classifications upsert by `attempt_id`.
 - Every problem has exactly four hints, at least two visible and four hidden cases, and a reference that passes every case through the real runner.
+- Quiz content lives in `content/quizzes/<pattern>.yaml`. Each question has exactly one `wrong`, one `brute`, and one `interview` option, and is graded in the browser; quiz answers award no XP and write no database rows.
 
 ## Local-only safety
 
@@ -63,7 +77,7 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 ```text
 backend/app/       FastAPI app, content, core rules, services, schemas
 backend/tests/     pytest suite (runner, content, domain, API, tutor)
-content/           patterns and 14 authored problems
+content/           patterns, 32 problems, and the pattern quiz
 frontend/src/      React SPA, components, hooks, API client
 data/              local SQLite database (gitignored)
 docs/              product spec, design, plan

@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Nested repeats mean the decoder must return to the string that was being
+      built before the current bracket opened.
+  - level: 2
+    text: >-
+      Keep a stack of the partial strings before each `[`, and a second stack of
+      the repeat counts.
+  - level: 3
+    text: >-
+      Build the current string and the current number as you scan. On `[`, push
+      both and reset them. On `]`, pop and prepend the saved string to the
+      repeated current string.
+  - level: 4
+    text: >-
+      Pseudocode: `parts = []`, `counts = []`, `current = ""`, `number = 0`;
+      digits extend `number`; `[` pushes `current` and `number`, then resets
+      them; `]` sets `current = parts.pop() + counts.pop() * current`; other
+      characters append to `current`; return `current`.

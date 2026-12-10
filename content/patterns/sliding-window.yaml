@@ -1,0 +1,26 @@
+slug: sliding-window
+title: Sliding Window
+description: >-
+  Maintain a contiguous range while expanding and shrinking its edges, so each
+  element enters and leaves the window at most once.
+notes:
+  - The answer is a contiguous subarray or substring.
+  - Grow the right edge, then shrink the left until the window is valid.
+  - Validity must be monotone under shrinking for this to work.
+recognition_signals:
+  - The problem asks for a longest, shortest, or fixed-size contiguous range.
+  - A running count or sum describes the current window.
+  - Adding one element can only be repaired by removing from the other side.
+use_when:
+  - Longest or shortest substring with a constraint.
+  - Fixed-length windows over sums or counts.
+  - Problems where a brute-force check of every subarray repeats work.
+avoid_when:
+  - The range does not have to be contiguous.
+  - The window cannot be repaired by moving only one edge.
+typical_complexity: O(n) time and O(1) to O(k) extra space
+common_mistakes:
+  - Shrinking with `if` instead of `while`, which leaves an invalid window.
+  - Forgetting to remove the outgoing element's count when the left edge moves.
+  - Updating the answer before the window becomes valid.
+order: 3

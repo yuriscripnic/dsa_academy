@@ -11,5 +11,5 @@ async def test_health_and_config(client):
 async def test_dashboard_starts_empty(client):
     body = (await client.get("/api/dashboard")).json()
     assert body["profile"]["total_xp"] == 0
-    assert len(body["patterns"]) == 2
+    assert len(body["patterns"]) == 5
     assert "continue_problem" in body and "weakest_pattern" in body

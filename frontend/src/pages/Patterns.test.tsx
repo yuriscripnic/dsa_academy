@@ -13,6 +13,7 @@ test("renders branches and their problems", async () => {
           slug: "arrays-hash-maps",
           title: "Arrays & Hash Maps",
           description: "Hash maps",
+          notes: ["Scan once; store what you have already seen."],
           recognition_signals: [],
           use_when: [],
           avoid_when: [],

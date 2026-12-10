@@ -13,6 +13,7 @@ import type {
   ProblemDetail,
   ProblemSummary,
   Profile,
+  QuizQuestion,
   RunResponse,
 } from "../api/types";
 
@@ -57,6 +58,13 @@ export function useProblem(slug: string) {
     queryKey: ["problem", slug],
     queryFn: () => api.apiGet<ProblemDetail>(`/api/problems/${slug}`),
     enabled: Boolean(slug),
+  });
+}
+
+export function useQuiz() {
+  return useQuery({
+    queryKey: ["quiz"],
+    queryFn: () => api.apiGet<QuizQuestion[]>("/api/quiz"),
   });
 }
 

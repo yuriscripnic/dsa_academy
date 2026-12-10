@@ -19,7 +19,48 @@ Build a gamified learning environment combining:
 - Interview simulation.
 - Performance analytics.
 
+Items and modes not listed as priorities in §1a (2026-12-10) are aspirational.
+
 The primary objective is helping an experienced software developer become proficient at solving unfamiliar DSA problems in Senior and Staff-level coding interviews.
+
+## 1a. Current priorities (2026-12-10)
+
+The product is a **personal self-study tool** for one developer. A production
+product is undecided; optimize for learning value, not for a future launch.
+
+### Priorities, in order
+
+1. **Content expansion.** Author study material — problems, statements, hints,
+   and validated reference code — for all relevant patterns and problems, not
+   only the initial 14-problem slice. A pattern is covered only when its
+   problems and reference solutions are authored and validated. **Delivered
+   2026-12-10:** five patterns and 32 problems, all references validated.
+2. **Pattern multiple-choice trainer.** A new questionnaire modality that
+   works alongside the existing problem workspace. Each question presents a
+   scenario or snippet with clickable options that contrast a **wrong**
+   approach, a **brute-force** approach, and an **interview-level** choice, so
+   the learner practices telling them apart. **Delivered 2026-12-10** as the
+   Quiz page: answers and explanations are graded in the browser, and quiz
+   results award no XP and store nothing in the database.
+3. **Mentoring.** Grow the Socratic tutor into an ongoing mentoring
+   experience. The existing tutor is the starting point; the exact scope is
+   open.
+4. **Interview simulation.** Timed, no-hint, interview-style practice with
+   follow-up questions, complexity discussion, and a written report, as
+   described in §8.
+
+### Not current priorities
+
+- Multi-user support and authentication.
+- The adaptive difficulty engine (existing schema hooks may stay).
+- Reverse-engineering mode (§7).
+- Analytics beyond the dashboard (§12).
+- A containerized runner; keep the local-only subprocess runner and its safety
+  rules.
+
+These priorities supersede the milestone ordering in §15 where they conflict.
+Local-only safety, hidden-test confidentiality, and the "not a LeetCode clone"
+rule still apply.
 
 ## 2. Student Profile
 
@@ -302,6 +343,8 @@ Use an isolated execution environment for untrusted code. Do not execute student
 
 ## 7. Reverse Engineering Mode
 
+_Currently deprioritized; see §1a._
+
 Create a separate learning mode.
 
 Present an existing algorithm implementation and ask the student to:
@@ -318,6 +361,8 @@ Present an existing algorithm implementation and ask the student to:
 Start with small code examples and progressively increase complexity.
 
 ## 8. Interview Simulation Mode
+
+_A current priority; see §1a._
 
 This is a primary feature.
 
@@ -444,6 +489,8 @@ Avoid making the interface childish.
 
 ## 12. Analytics
 
+_Currently deprioritized beyond the dashboard; see §1a._
+
 Track meaningful learning metrics.
 
 Examples:
@@ -513,6 +560,8 @@ Validate all reference solutions against test cases.
 Make it possible to add new challenges without changing application code.
 
 ## 15. Development Strategy
+
+_The priorities in §1a (2026-12-10) supersede this suggested ordering where they conflict._
 
 Build incrementally.
 

@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      A rate is feasible when the hours it needs, summed over all piles, are at
+      most `h`. The number of hours needed for one pile is
+      `ceil(pile / rate)`.
+  - level: 2
+    text: >-
+      Feasibility is monotone: if a rate works, every larger rate works too.
+      Binary search the rate instead of trying each one.
+  - level: 3
+    text: >-
+      Search from rate `1` to `max(piles)`. For each candidate, sum
+      `(pile + rate - 1) // rate` and compare with `h`.
+  - level: 4
+    text: >-
+      Pseudocode: `low = 1`, `high = max(piles)`; while `low < high`, set
+      `mid`; if `sum((p + mid - 1) // mid for p in piles) <= h` set `high = mid`,
+      else set `low = mid + 1`; return `low`.

@@ -26,13 +26,35 @@ This document designs the **first usable release**: a vertical slice covering tw
 
 - Multi-user support, authentication, remote deployment, mobile apps.
 - Roguelike runs, boss battles, daily quests, achievements.
-- Interview simulation and reverse-engineering mode.
+- Interview simulation is promoted out of the non-goals; reverse-engineering mode remains deprioritized (see §3a).
 - Spaced-repetition scheduling and adaptive difficulty selection (schema hooks only, no engine).
 - The full seven RPG attributes (Pattern Recognition, Optimization, Interview Performance, etc.).
 - Automated complexity analysis; complexity is authored metadata and self-reflection.
 - Problems requiring non-JSON I/O types (linked lists, trees, graphs as nodes).
 - A Docker/nsjail runner (the interface is designed for it; the implementation is MVP-only).
 - Rich analytics beyond the dashboard.
+
+## 3a. Direction update (2026-12-10)
+
+The product is a personal self-study tool; a production release is undecided.
+Current priorities, in order:
+
+1. **Content expansion** — study material and validated reference code for all
+   relevant problems, not just the 14-problem MVP slice.
+2. **Pattern multiple-choice trainer** — a new questionnaire modality
+   alongside the problem workspace, contrasting wrong, brute-force, and
+   interview-level choices.
+3. **Mentoring** — an ongoing mentoring experience built on the existing
+   tutor; scope is open.
+4. **Interview simulation** — promoted from non-goal; see the product brief
+   §8.
+
+Still not priorities: multi-user/auth, the adaptive difficulty engine,
+reverse-engineering mode, analytics, and a containerized runner.
+
+The §20 acceptance criteria remain the gate for the MVP slice, not the
+product's scope. Local-only safety and hidden-test confidentiality are
+unchanged.
 
 ## 4. Anti-goals
 

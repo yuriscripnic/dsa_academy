@@ -1,0 +1,39 @@
+questions:
+  - id: binary-search-answer-space
+    prompt: >-
+      Find the smallest ship capacity that delivers all packages within D days.
+      Which approach is interview level?
+    options:
+      - kind: wrong
+        text: Always use the largest package weight as the capacity.
+      - kind: brute
+        text: >-
+          Try every capacity from the largest package upward until one fits the
+          deadline.
+      - kind: interview
+        text: >-
+          Binary search the capacity between the largest package and the total
+          weight, checking each candidate with a linear feasibility scan.
+    explanation: >-
+      The largest package is only a lower bound; the true capacity can be much
+      higher. Feasibility is monotone, so binary search over the answer saves
+      the linear trial of every capacity.
+  - id: binary-search-rotated
+    prompt: >-
+      Find a target in a rotated sorted array in O(log n) time. What is the
+      plan?
+    options:
+      - kind: brute
+        text: Scan every element until the target appears.
+      - kind: interview
+        text: >-
+          At each middle, decide which half is sorted, then check whether the
+          target can lie inside that half before discarding it.
+      - kind: wrong
+        text: >-
+          Sort a copy of the array and binary search it, then return the copied
+          index.
+    explanation: >-
+      A linear scan ignores the order. Copying and sorting costs O(n log n) and
+      loses the original indices. One half of a rotated array is always sorted,
+      which preserves the halving invariant.

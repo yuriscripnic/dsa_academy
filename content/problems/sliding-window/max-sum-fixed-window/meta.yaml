@@ -1,0 +1,15 @@
+slug: max-sum-fixed-window
+title: Maximum Sum of a Fixed Window
+pattern: sliding-window
+difficulty: beginner
+estimated_minutes: 15
+function_name: max_sum
+parameters:
+  - name: nums
+    type: list[int]
+  - name: k
+    type: int
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [sliding-window, arrays]

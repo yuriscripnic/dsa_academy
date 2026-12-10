@@ -1,0 +1,29 @@
+cases:
+  - name: pivot-in-the-middle
+    args: [[3, 4, 5, 1, 2]]
+    expected: 1
+    visible: true
+  - name: pivot-near-the-end
+    args: [[4, 5, 6, 7, 0, 1, 2]]
+    expected: 0
+    visible: true
+  - name: single-element
+    args: [[1]]
+    expected: 1
+    visible: false
+  - name: two-elements-rotated
+    args: [[2, 1]]
+    expected: 1
+    visible: false
+  - name: not-rotated
+    args: [[1, 2, 3]]
+    expected: 1
+    visible: false
+  - name: pivot-after-first
+    args: [[5, 1, 2, 3, 4]]
+    expected: 1
+    visible: false
+  - name: long-rotation
+    args: [[6, 7, 1, 2, 3, 4, 5]]
+    expected: 1
+    visible: false

@@ -1,0 +1,22 @@
+hints:
+  - level: 1
+    text: >-
+      Merging both lists is O(m + n). The median is determined by a partition,
+      not by the full merge.
+  - level: 2
+    text: >-
+      Split each list into a left and a right part so the left parts together
+      hold half the elements. The partition is correct when every left value is
+      at most every right value.
+  - level: 3
+    text: >-
+      Binary search the partition of the smaller list. The partition of the
+      larger list follows from the half-size. Adjust left or right when the
+      cross-values are out of order.
+  - level: 4
+    text: >-
+      Pseudocode: swap so `a` is shorter; let `half = (m + n + 1) // 2`; search
+      `i` in `[0, m]` with `j = half - i`; use `-inf` and `+inf` for missing
+      neighbours; when `a[i-1] <= b[j]` and `b[j-1] <= a[i]`, return the max of
+      the left values for odd totals, or the average of the max-left and
+      min-right for even totals.

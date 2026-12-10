@@ -1,0 +1,13 @@
+slug: next-greater-element
+title: Next Greater Element
+pattern: stack-monotonic
+difficulty: beginner
+estimated_minutes: 20
+function_name: next_greater
+parameters:
+  - name: nums
+    type: list[int]
+return_type: list[int]
+time_complexity: O(n)
+space_complexity: O(n)
+tags: [stack, monotonic-stack, arrays]

@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      The brute-force solution sums every window from scratch. How much work is
+      repeated between two adjacent windows?
+  - level: 2
+    text: >-
+      Adjacent windows share `k - 1` elements. When the window moves one step,
+      only one element leaves and one enters.
+  - level: 3
+    text: >-
+      Compute the first window's sum once, then slide: subtract the element that
+      leaves and add the element that enters. Track the largest sum seen.
+  - level: 4
+    text: >-
+      Pseudocode: let `window = sum(nums[0:k])` and `best = window`; for each
+      `right` from `k` to `len(nums) - 1`, do
+      `window += nums[right] - nums[right - k]` and `best = max(best, window)`;
+      return `best`.

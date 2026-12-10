@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      A permutation of `s1` has the same length and the same character counts,
+      regardless of order.
+  - level: 2
+    text: >-
+      Every candidate substring of `s2` has the fixed length `len(s1)`. Compare
+      character counts instead of sorting each candidate.
+  - level: 3
+    text: >-
+      Count the characters of `s1` and of the first window of `s2`. Slide the
+      window, updating two counts, and compare them at each position.
+  - level: 4
+    text: >-
+      Pseudocode: if `len(s1) > len(s2)` return `False`; build counts for both
+      strings over the first `len(s1)` characters; if they match return `True`;
+      for each right edge, add `s2[right]`, remove `s2[right - len(s1)]`, and
+      compare again; return `False` after the loop.

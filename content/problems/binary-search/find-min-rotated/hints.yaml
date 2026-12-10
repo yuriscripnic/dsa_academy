@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      The minimum is the only element that is smaller than the element before
+      it. The rotation point separates two sorted runs.
+  - level: 2
+    text: >-
+      Compare the middle element with the right edge. If the middle is smaller,
+      the minimum is at or to the left of the middle; otherwise it is to the
+      right.
+  - level: 3
+    text: >-
+      Use a half-open range `[low, high)`. Shrinking toward the rotation point
+      keeps the minimum inside the range until `low == high`.
+  - level: 4
+    text: >-
+      Pseudocode: `low = 0`, `high = len(nums) - 1`; while `low < high`, compute
+      `mid`; if `nums[mid] < nums[high]` set `high = mid`, else set
+      `low = mid + 1`; return `nums[low]`.

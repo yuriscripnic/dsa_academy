@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      A rectangle's height is fixed by its shortest bar. That bar stops
+      extending when a shorter bar appears on either side.
+  - level: 2
+    text: >-
+      Keep indices of bars whose right boundary is still unknown. Their heights
+      increase from bottom to top.
+  - level: 3
+    text: >-
+      When the current bar is lower than the top, the top bar's rectangle ends
+      here. Pop it, use the new top (or the start) as its left boundary, and
+      compute its area.
+  - level: 4
+    text: >-
+      Pseudocode: for each index and height, while the stack is non-empty and
+      `heights[stack[-1]] >= height`, pop, set `left = stack[-1]` or `-1`, and
+      update the best with `popped_height * (index - left - 1)`; push the index.
+      Flush the remaining stack with the array end as the right boundary.

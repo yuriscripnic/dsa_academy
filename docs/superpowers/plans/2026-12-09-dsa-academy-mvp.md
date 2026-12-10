@@ -1,5 +1,7 @@
 # DSA Academy MVP Implementation Plan
 
+> **Historical record (2026-12-10):** This plan built the MVP vertical slice and is kept as the record of that work. Current product priorities live in `docs/product-spec.md` §1a and `CLAUDE.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the approved vertical slice of DSA Academy: two pattern branches, 14 authored problems, guided hints, sandboxed Python execution, XP/level/streak/mastery, a dashboard, and an optional Claude tutor.

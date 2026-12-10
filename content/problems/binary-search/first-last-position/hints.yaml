@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      A normal binary search can land anywhere inside a run of equal values.
+      You need the two edges of that run.
+  - level: 2
+    text: >-
+      Run two boundary searches: the first index where `nums[i] >= target`, and
+      the first index where `nums[i] > target`.
+  - level: 3
+    text: >-
+      Write a helper that returns the leftmost insertion point for a value. Call
+      it with `target` and with `target + 1`. The last occurrence is one less
+      than the second result.
+  - level: 4
+    text: >-
+      Pseudocode: `start = lower_bound(target)`; if `start == len(nums)` or
+      `nums[start] != target` return `[-1, -1]`; `end = lower_bound(target + 1) - 1`;
+      return `[start, end]`, computing `mid = low + (high - low) // 2`.

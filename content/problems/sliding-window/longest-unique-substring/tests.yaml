@@ -1,0 +1,29 @@
+cases:
+  - name: repeated-tail
+    args: ["abcabcbb"]
+    expected: 3
+    visible: true
+  - name: one-repeated-character
+    args: ["bbbbb"]
+    expected: 1
+    visible: true
+  - name: empty-string
+    args: [""]
+    expected: 0
+    visible: false
+  - name: window-in-the-middle
+    args: ["pwwkew"]
+    expected: 3
+    visible: false
+  - name: left-edge-must-not-move-back
+    args: ["abba"]
+    expected: 2
+    visible: false
+  - name: repeat-after-a-gap
+    args: ["dvdf"]
+    expected: 3
+    visible: false
+  - name: single-space
+    args: [" "]
+    expected: 1
+    visible: false

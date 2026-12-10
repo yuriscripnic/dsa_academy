@@ -23,6 +23,7 @@ class PatternOut(BaseModel):
     slug: str
     title: str
     description: str
+    notes: list[str]
     recognition_signals: list[str]
     use_when: list[str]
     avoid_when: list[str]

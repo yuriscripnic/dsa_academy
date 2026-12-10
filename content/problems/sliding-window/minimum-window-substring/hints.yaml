@@ -1,0 +1,21 @@
+hints:
+  - level: 1
+    text: >-
+      A window is valid when it contains every character of `t` with the required
+      multiplicity. Brute force checks every window independently.
+  - level: 2
+    text: >-
+      Keep counts of the characters still missing. Grow the right edge until the
+      window is valid, then shrink the left edge while it stays valid.
+  - level: 3
+    text: >-
+      Track how many distinct required characters are fully satisfied. When that
+      number reaches the number of distinct characters in `t`, record the window
+      and advance the left edge, updating satisfaction as counts drop.
+  - level: 4
+    text: >-
+      Pseudocode: build `need` from `t`; use `have`, `matched`, `left`, and
+      `best`; for each `right`, add `s[right]` to `have`, update `matched`; while
+      `matched == len(need)`, update `best` when the window is shorter (strictly,
+      so the leftmost tie wins), remove `s[left]`, and increment `left`; return
+      the best window or `""`.

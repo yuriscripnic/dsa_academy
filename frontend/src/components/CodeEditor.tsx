@@ -1,5 +1,8 @@
-import CodeMirror from "@uiw/react-codemirror";
+import { autocompletion } from "@codemirror/autocomplete";
 import { python } from "@codemirror/lang-python";
+import CodeMirror from "@uiw/react-codemirror";
+
+import { pythonCompletions } from "./pythonCompletion";
 
 interface CodeEditorProps {
   value: string;
@@ -16,7 +19,11 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
         value={value}
         height="360px"
         theme="dark"
-        extensions={[python()]}
+        basicSetup={{ autocompletion: false }}
+        extensions={[
+          python(),
+          autocompletion({ override: [pythonCompletions] }),
+        ]}
         onChange={onChange}
       />
     </div>

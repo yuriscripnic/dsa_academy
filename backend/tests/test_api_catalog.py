@@ -7,7 +7,16 @@ async def test_catalog_lists_patterns_and_problems(client):
     assert {pattern["slug"] for pattern in patterns} == {
         "arrays-hash-maps",
         "two-pointers",
+        "sliding-window",
+        "binary-search",
+        "stack-monotonic",
     }
+    notes = {pattern["slug"]: pattern["notes"] for pattern in patterns}
+    assert notes["sliding-window"] == [
+        "The answer is a contiguous subarray or substring.",
+        "Grow the right edge, then shrink the left until the window is valid.",
+        "Validity must be monotone under shrinking for this to work.",
+    ]
     problems = (await client.get("/api/problems")).json()
     assert {"pair-sum-indices", "sorted-pair-sum"} <= {
         problem["slug"] for problem in problems

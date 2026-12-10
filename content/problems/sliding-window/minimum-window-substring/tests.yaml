@@ -1,0 +1,29 @@
+cases:
+  - name: classic-window
+    args: ["ADOBECODEBANC", "ABC"]
+    expected: "BANC"
+    visible: true
+  - name: single-character
+    args: ["a", "a"]
+    expected: "a"
+    visible: true
+  - name: impossible
+    args: ["a", "aa"]
+    expected: ""
+    visible: false
+  - name: one-required-character
+    args: ["ab", "b"]
+    expected: "b"
+    visible: false
+  - name: window-equals-source
+    args: ["aa", "aa"]
+    expected: "aa"
+    visible: false
+  - name: leftmost-shortest-window
+    args: ["cabwefgewcwaefgcf", "cae"]
+    expected: "cwae"
+    visible: false
+  - name: window-at-the-start
+    args: ["abc", "ac"]
+    expected: "abc"
+    visible: false

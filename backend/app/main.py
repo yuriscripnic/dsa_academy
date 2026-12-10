@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.api import catalog, meta, problems, profile, tutor
+from app.api import catalog, meta, problems, profile, quiz, tutor
 from app.config import Settings
 from app.content.registry import ContentRegistry, load_content
 from app.db.session import create_engine, init_db, session_factory
@@ -45,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog.router)
     app.include_router(problems.router)
     app.include_router(profile.router)
+    app.include_router(quiz.router)
     app.include_router(tutor.router)
 
     dist = settings.frontend_dist

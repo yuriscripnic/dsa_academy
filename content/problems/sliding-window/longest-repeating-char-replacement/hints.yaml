@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      A window can be made uniform when the number of characters that differ
+      from its most common character is at most `k`.
+  - level: 2
+    text: >-
+      Track character counts inside the window and the highest count seen. The
+      window is affordable when `window_length - highest_count <= k`.
+  - level: 3
+    text: >-
+      Grow the right edge. When the window stops being affordable, move the left
+      edge once. The window then slides instead of shrinking below the best
+      length found.
+  - level: 4
+    text: >-
+      Pseudocode: `counts = {}`, `left = 0`, `highest = 0`, `best = 0`; for each
+      `right`, increment `counts[s[right]]` and update `highest`; if
+      `right - left + 1 - highest > k`, decrement `counts[s[left]]` and increment
+      `left`; update `best`; return `best`.

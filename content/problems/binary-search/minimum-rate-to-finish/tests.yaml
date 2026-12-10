@@ -1,0 +1,29 @@
+cases:
+  - name: rate-below-the-largest-pile
+    args: [[3, 6, 7, 11], 8]
+    expected: 4
+    visible: true
+  - name: one-hour-per-pile
+    args: [[30, 11, 23, 4, 20], 5]
+    expected: 30
+    visible: true
+  - name: one-item-piles
+    args: [[1, 1, 1, 1], 4]
+    expected: 1
+    visible: false
+  - name: single-pile-one-hour
+    args: [[100], 1]
+    expected: 100
+    visible: false
+  - name: hours-equal-piles
+    args: [[1, 2, 3], 3]
+    expected: 3
+    visible: false
+  - name: equal-piles
+    args: [[10, 10], 2]
+    expected: 10
+    visible: false
+  - name: large-pile
+    args: [[100000], 1]
+    expected: 100000
+    visible: false

@@ -11,15 +11,36 @@ deterministic, authored curriculum.
 
 ## What is included
 
-- Two pattern branches: Arrays & Hash Maps and Two Pointers.
-- 14 original problems with statements, constraints, four progressive hints,
+- Five pattern branches: Arrays & Hash Maps, Two Pointers, Sliding Window,
+  Binary Search, and Stack & Monotonic Stack.
+- 32 original problems with statements, constraints, four progressive hints,
   visible and hidden tests, validated reference solutions, and starter code.
-- Python workspace with CodeMirror, visible-test runs, full submissions,
-  per-case results, runtime measurement, and mistake classification.
+- A pattern quiz whose clickable options contrast wrong, brute-force, and
+  interview-level approaches, with an explanation after each answer.
+- Python workspace with CodeMirror, document-wide identifier completion,
+  attribute completion for common built-in types, visible-test runs, full
+  submissions, per-case results, runtime measurement, and mistake
+  classification.
 - XP, levels, current/longest streak, per-pattern mastery, and a dashboard.
 - Optional streaming Socratic tutor with hint-level guardrails.
 - Reopening a problem restores the code from your last run or submission.
 - Everything except the tutor works offline.
+
+## Direction and priorities
+
+This is primarily a **personal self-study tool**; a production release is not
+decided. Current priorities, in order:
+
+1. **Content expansion** — delivered 2026-12-10: five patterns and 32 problems.
+2. **Pattern multiple-choice trainer** — delivered 2026-12-10 as the Quiz page.
+3. **Mentoring** — grow the optional tutor into an ongoing mentoring
+   experience.
+4. **Interview simulation** — timed, no-hint practice with follow-ups,
+   complexity discussion, and a written report.
+
+Not current priorities: multi-user/auth, adaptive difficulty, reverse-
+engineering mode, analytics, and a containerized runner. The detailed
+statement lives in the product specification.
 
 ## Prerequisites
 

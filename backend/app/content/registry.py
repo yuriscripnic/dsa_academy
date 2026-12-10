@@ -14,6 +14,7 @@ from app.content.schema import (
     PatternContent,
     Problem,
     ProblemMeta,
+    QuizQuestion,
     TestCase,
 )
 
@@ -162,7 +163,40 @@ def load_content(content_dir: Path) -> ContentBundle:
     if not problems:
         raise ContentError(f"{problems_dir}: no problems found")
 
-    return ContentBundle(patterns=patterns, problems=problems)
+    quizzes: list[QuizQuestion] = []
+    quizzes_dir = content_dir / "quizzes"
+    if quizzes_dir.is_dir():
+        seen_ids: set[str] = set()
+        for path in sorted(quizzes_dir.glob("*.yaml")):
+            pattern_slug = path.stem
+            if pattern_slug not in patterns:
+                raise ContentError(f"{path}: unknown pattern '{pattern_slug}'")
+            raw_questions = _load_yaml(path).get("questions")
+            if not isinstance(raw_questions, list):
+                raise ContentError(f"{path}: questions must be a list")
+            for item in raw_questions:
+                if not isinstance(item, dict):
+                    raise ContentError(f"{path}: each question must be a mapping")
+                try:
+                    quiz = QuizQuestion.model_validate(
+                        {**item, "pattern": pattern_slug}
+                    )
+                except ValidationError as exc:
+                    raise ContentError(
+                        f"{path}: invalid quiz question ({exc})"
+                    ) from exc
+                kinds = sorted(option.kind for option in quiz.options)
+                if kinds != ["brute", "interview", "wrong"]:
+                    raise ContentError(
+                        f"{path}: question '{quiz.id}' needs exactly one wrong, "
+                        "one brute, and one interview option"
+                    )
+                if quiz.id in seen_ids:
+                    raise ContentError(f"{path}: duplicate quiz id '{quiz.id}'")
+                seen_ids.add(quiz.id)
+                quizzes.append(quiz)
+
+    return ContentBundle(patterns=patterns, problems=problems, quizzes=quizzes)
 
 
 _DIFFICULTY_RANK = {"beginner": 0, "intermediate": 1, "advanced": 2}
@@ -186,6 +220,9 @@ class ContentRegistry:
 
     def patterns(self) -> list[PatternContent]:
         return sorted(self._bundle.patterns.values(), key=lambda item: item.order)
+
+    def quizzes(self) -> list[QuizQuestion]:
+        return list(self._bundle.quizzes)
 
     def problems(self, pattern: str | None = None) -> list[Problem]:
         items = [

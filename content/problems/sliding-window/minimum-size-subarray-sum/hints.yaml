@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Checking every subarray is O(n^2). The values are positive, so growing a
+      window can only increase its sum and shrinking it can only decrease it.
+  - level: 2
+    text: >-
+      Keep a window whose sum is at least the target. Once it qualifies, try to
+      shrink it from the left while it still qualifies.
+  - level: 3
+    text: >-
+      Move the right edge one element at a time, adding to a running sum. While
+      the sum is at least the target, record the window length and remove the
+      left element.
+  - level: 4
+    text: >-
+      Pseudocode: `left = 0`, `total = 0`, `best = infinity`; for each `right`,
+      add `nums[right]`; while `total >= target`, set
+      `best = min(best, right - left + 1)` and subtract `nums[left]`, then
+      increment `left`; return `0` if `best` is still infinity, else `best`.

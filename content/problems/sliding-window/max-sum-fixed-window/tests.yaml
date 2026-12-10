@@ -1,0 +1,29 @@
+cases:
+  - name: basic-window
+    args: [[2, 1, 5, 1, 3, 2], 3]
+    expected: 9
+    visible: true
+  - name: whole-array
+    args: [[1, 2, 3, 4], 2]
+    expected: 7
+    visible: true
+  - name: single-element
+    args: [[5], 1]
+    expected: 5
+    visible: false
+  - name: all-negative
+    args: [[-4, -2, -7, -1], 2]
+    expected: -6
+    visible: false
+  - name: window-is-the-array
+    args: [[1, 2, 3, 4, 5], 5]
+    expected: 15
+    visible: false
+  - name: zeros
+    args: [[0, 0, 0], 2]
+    expected: 0
+    visible: false
+  - name: best-window-at-the-end
+    args: [[2, -1, 2, 3, 4], 3]
+    expected: 9
+    visible: false

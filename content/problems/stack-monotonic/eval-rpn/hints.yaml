@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      An operator applies to the two most recent operands. That is exactly a
+      stack's top two values.
+  - level: 2
+    text: >-
+      Push numbers as you read them. On an operator, pop the right operand first,
+      then the left operand, compute, and push the result.
+  - level: 3
+    text: >-
+      Be careful with subtraction and division order: `a - b` and `a / b` use the
+      older value as `a`. For division, truncate toward zero rather than using
+      floor division.
+  - level: 4
+    text: >-
+      Pseudocode: for each token, if it is `+ - * /` pop `b` then `a` and push
+      the result; for division compute `abs(a) // abs(b)` and negate when the
+      signs differ. Otherwise push `int(token)`. Return the last stack value.

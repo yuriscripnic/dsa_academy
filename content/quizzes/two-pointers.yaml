@@ -1,0 +1,37 @@
+questions:
+  - id: two-pointer-sorted-pair
+    prompt: >-
+      Given a sorted list, decide whether two values sum to a target. Which
+      approach uses the order of the input?
+    options:
+      - kind: interview
+        text: >-
+          Move a left and a right pointer inward, discarding the side whose sum
+          cannot reach the target.
+      - kind: wrong
+        text: Return the first and last values when the list has at least two elements.
+      - kind: brute
+        text: Check all pairs with nested loops.
+    explanation: >-
+      Sorted order makes the sum monotone in each pointer. Moving the correct
+      pointer discards many candidates at once; nested loops ignore the order
+      entirely.
+  - id: two-pointer-remove-duplicates
+    prompt: >-
+      Remove duplicates from a sorted list in place, keeping the relative order.
+      Which plan fits?
+    options:
+      - kind: brute
+        text: >-
+          For each index, scan ahead for a duplicate and shift the remaining
+          values left.
+      - kind: wrong
+        text: Build a set and return its length, leaving the list unchanged.
+      - kind: interview
+        text: >-
+          Use a read pointer to scan and a write pointer to store each new
+          value, then return the write index.
+    explanation: >-
+      The set reports how many unique values exist but does not compact the
+      list. A read and a write pointer keep the required order in O(n) time and
+      O(1) extra space.

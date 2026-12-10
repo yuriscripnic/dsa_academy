@@ -1,0 +1,26 @@
+slug: stack-monotonic
+title: Stack & Monotonic Stack
+description: >-
+  Keep unresolved items in last-in, first-out order, or maintain a stack that is
+  always sorted so each item is pushed and popped once.
+notes:
+  - Nesting, matching, or "next greater/smaller" relationships.
+  - Push unresolved items; pop when the current item resolves them.
+  - A monotonic stack keeps candidates ordered in O(n) total work.
+recognition_signals:
+  - Brackets, nested structures, or an expression with operands and operators.
+  - Each element needs the next greater, smaller, or warmer value.
+  - A rectangle or span extends until a smaller boundary appears.
+use_when:
+  - Matching pairs or validating nesting.
+  - Computing next greater or previous smaller values.
+  - Evaluating expressions with precedence or backtracking.
+avoid_when:
+  - The relationship is not about the nearest unresolved item.
+  - Recursion expresses the structure more clearly and depth is bounded.
+typical_complexity: O(n) time and O(n) extra space
+common_mistakes:
+  - Popping without recording the distance or span the popped item covers.
+  - Forgetting the sentinel that flushes the stack at the end.
+  - Mixing indices and values when the answer needs indices.
+order: 5

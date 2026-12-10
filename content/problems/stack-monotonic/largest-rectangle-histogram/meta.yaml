@@ -1,0 +1,13 @@
+slug: largest-rectangle-histogram
+title: Largest Rectangle in Histogram
+pattern: stack-monotonic
+difficulty: advanced
+estimated_minutes: 35
+function_name: largest_rectangle
+parameters:
+  - name: heights
+    type: list[int]
+return_type: int
+time_complexity: O(n)
+space_complexity: O(n)
+tags: [stack, monotonic-stack, arrays]

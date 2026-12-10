@@ -1,0 +1,15 @@
+slug: minimum-rate-to-finish
+title: Minimum Eating Rate
+pattern: binary-search
+difficulty: advanced
+estimated_minutes: 30
+function_name: min_eating_rate
+parameters:
+  - name: piles
+    type: list[int]
+  - name: h
+    type: int
+return_type: int
+time_complexity: O(n log max(piles))
+space_complexity: O(1)
+tags: [binary-search, answer-space]

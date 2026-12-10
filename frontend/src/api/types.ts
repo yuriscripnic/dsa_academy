@@ -20,6 +20,7 @@ export interface PatternSummary {
   slug: string;
   title: string;
   description: string;
+  notes: string[];
   recognition_signals: string[];
   use_when: string[];
   avoid_when: string[];
@@ -40,6 +41,21 @@ export interface ProblemSummary {
   difficulty: string;
   estimated_minutes: number;
   mastery_state: string;
+}
+
+export type QuizOptionKind = "wrong" | "brute" | "interview";
+
+export interface QuizOption {
+  kind: QuizOptionKind;
+  text: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  pattern: string;
+  prompt: string;
+  options: QuizOption[];
+  explanation: string;
 }
 
 export interface RecentAttempt {

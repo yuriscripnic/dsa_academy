@@ -1,0 +1,15 @@
+slug: minimum-window-substring
+title: Minimum Window Substring
+pattern: sliding-window
+difficulty: advanced
+estimated_minutes: 35
+function_name: min_window
+parameters:
+  - name: s
+    type: str
+  - name: t
+    type: str
+return_type: str
+time_complexity: O(len(s) + len(t))
+space_complexity: O(len(t))
+tags: [sliding-window, strings, hash-map]

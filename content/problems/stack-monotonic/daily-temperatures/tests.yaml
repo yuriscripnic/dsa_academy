@@ -1,0 +1,29 @@
+cases:
+  - name: mixed-forecast
+    args: [[73, 74, 75, 71, 69, 72, 76, 73]]
+    expected: [1, 1, 4, 2, 1, 1, 0, 0]
+    visible: true
+  - name: warming-trend
+    args: [[30, 40, 50, 60]]
+    expected: [1, 1, 1, 0]
+    visible: true
+  - name: short-warming-trend
+    args: [[30, 60, 90]]
+    expected: [1, 1, 0]
+    visible: false
+  - name: cooling-trend
+    args: [[90, 80, 70]]
+    expected: [0, 0, 0]
+    visible: false
+  - name: equal-temperatures
+    args: [[50, 50, 50]]
+    expected: [0, 0, 0]
+    visible: false
+  - name: single-warm-day
+    args: [[55, 38, 53, 81, 61]]
+    expected: [3, 1, 1, 0, 0]
+    visible: false
+  - name: single-day
+    args: [[70]]
+    expected: [0]
+    visible: false

@@ -1,0 +1,26 @@
+slug: binary-search
+title: Binary Search
+description: >-
+  Halve a monotone search space at every step, whether the space is an array
+  index or the range of possible answers.
+notes:
+  - Sorted data, or a monotone predicate over an answer range.
+  - You can search an answer space, not only an array index.
+  - State the invariant before writing the loop bounds.
+recognition_signals:
+  - The input is sorted or rotated from sorted.
+  - A predicate changes from false to true exactly once over the range.
+  - The answer is the smallest or largest value satisfying a condition.
+use_when:
+  - Finding positions or boundaries in sorted data.
+  - Searching the minimum feasible value of a monotone condition.
+  - Replacing a linear scan when the range can be halved.
+avoid_when:
+  - The predicate is not monotone, so halving cannot discard half the range.
+  - The data is unsorted and sorting it would change the answer's meaning.
+typical_complexity: O(log n) time and O(1) extra space
+common_mistakes:
+  - Mixing inclusive and exclusive bounds in the same loop.
+  - Using `mid = (lo + hi) / 2` instead of `lo + (hi - lo) // 2` in other languages.
+  - Returning the first feasible value without checking it exists.
+order: 4

@@ -1,0 +1,29 @@
+cases:
+  - name: found-in-the-middle
+    args: [[-1, 0, 3, 5, 9, 12], 9]
+    expected: 4
+    visible: true
+  - name: absent
+    args: [[-1, 0, 3, 5, 9, 12], 2]
+    expected: -1
+    visible: true
+  - name: single-match
+    args: [[5], 5]
+    expected: 0
+    visible: false
+  - name: single-miss
+    args: [[5], -1]
+    expected: -1
+    visible: false
+  - name: first-element
+    args: [[1, 2, 3, 4], 1]
+    expected: 0
+    visible: false
+  - name: last-element
+    args: [[1, 2, 3, 4], 4]
+    expected: 3
+    visible: false
+  - name: empty-list
+    args: [[], 1]
+    expected: -1
+    visible: false

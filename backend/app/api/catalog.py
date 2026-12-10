@@ -23,6 +23,7 @@ def pattern_out(pattern: PatternContent, summary: PatternSummary) -> PatternOut:
         slug=pattern.slug,
         title=pattern.title,
         description=pattern.description,
+        notes=pattern.notes,
         recognition_signals=pattern.recognition_signals,
         use_when=pattern.use_when,
         avoid_when=pattern.avoid_when,

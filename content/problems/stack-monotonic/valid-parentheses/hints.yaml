@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      The most recent unclosed bracket is the one a closer must match. That is
+      last-in, first-out order.
+  - level: 2
+    text: >-
+      Push every opening bracket. On a closing bracket, the top of the stack must
+      be its matching opener.
+  - level: 3
+    text: >-
+      Use a dictionary from closer to opener. A closer with an empty stack, or
+      with a different opener on top, makes the string invalid.
+  - level: 4
+    text: >-
+      Pseudocode: `pairs = {')': '(', ']': '[', '}': '{'}`, `stack = []`; for
+      each character, if it is an opener push it; else if the stack is empty or
+      `stack.pop() != pairs[char]` return `False`; after the loop return whether
+      the stack is empty.

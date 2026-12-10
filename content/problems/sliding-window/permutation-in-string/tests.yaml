@@ -1,0 +1,29 @@
+cases:
+  - name: permutation-present
+    args: ["ab", "eidbaooo"]
+    expected: true
+    visible: true
+  - name: near-miss
+    args: ["ab", "eidboaoo"]
+    expected: false
+    visible: true
+  - name: reversed-window
+    args: ["adc", "dcda"]
+    expected: true
+    visible: false
+  - name: single-character
+    args: ["a", "a"]
+    expected: true
+    visible: false
+  - name: s1-longer-than-s2
+    args: ["abc", "ab"]
+    expected: false
+    visible: false
+  - name: no-matching-window
+    args: ["hello", "ooolleoooleh"]
+    expected: false
+    visible: false
+  - name: repeated-letters
+    args: ["aab", "eidbaaooo"]
+    expected: true
+    visible: false

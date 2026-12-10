@@ -1,0 +1,15 @@
+slug: permutation-in-string
+title: Permutation in String
+pattern: sliding-window
+difficulty: intermediate
+estimated_minutes: 25
+function_name: check_inclusion
+parameters:
+  - name: s1
+    type: str
+  - name: s2
+    type: str
+return_type: bool
+time_complexity: O(len(s1) + len(s2))
+space_complexity: O(1)
+tags: [sliding-window, strings, counting]

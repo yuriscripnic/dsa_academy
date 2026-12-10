@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      For each day you need the nearest later day with a higher temperature.
+      Scanning forward, unresolved days wait for their answer.
+  - level: 2
+    text: >-
+      Keep indices of days whose answer is still unknown. Their temperatures are
+      non-increasing from bottom to top.
+  - level: 3
+    text: >-
+      For each day, pop every earlier index whose temperature is lower than
+      today's; the difference in indices is that day's answer. Push today's
+      index.
+  - level: 4
+    text: >-
+      Pseudocode: `answer = [0] * len(temps)`, `stack = []`; for `i, temp` in
+      `enumerate(temps)`: while `stack` and `temps[stack[-1]] < temp`, set
+      `answer[stack.pop()] = i - that_index`; push `i`; return `answer`.

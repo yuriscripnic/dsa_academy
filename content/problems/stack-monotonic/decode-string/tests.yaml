@@ -1,0 +1,29 @@
+cases:
+  - name: two-groups
+    args: ["3[a]2[bc]"]
+    expected: "aaabcbc"
+    visible: true
+  - name: nested-group
+    args: ["3[a2[c]]"]
+    expected: "accaccacc"
+    visible: true
+  - name: plain-suffix
+    args: ["2[abc]3[cd]ef"]
+    expected: "abcabccdcdcdef"
+    visible: false
+  - name: multi-digit-count
+    args: ["10[a]"]
+    expected: "aaaaaaaaaa"
+    visible: false
+  - name: no-encoding
+    args: ["abc"]
+    expected: "abc"
+    visible: false
+  - name: double-nesting
+    args: ["2[2[b]]"]
+    expected: "bbbb"
+    visible: false
+  - name: nested-with-suffix
+    args: ["2[a3[b]]"]
+    expected: "abbbabbb"
+    visible: false

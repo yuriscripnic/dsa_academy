@@ -3,6 +3,10 @@ title: Arrays & Hash Maps
 description: >-
   Trade memory for constant-time lookup, counting, and grouping while scanning
   an array once.
+notes:
+  - Scan once; store what you have already seen.
+  - Use a map for membership, counts, or first-seen index.
+  - Sorted input with O(1) space points to two pointers instead.
 recognition_signals:
   - You need membership, frequency, or first-seen information during a scan.
   - You are matching values by a complement or a canonical key.

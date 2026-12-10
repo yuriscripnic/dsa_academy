@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      A rotated sorted list still has one property you can use: at every middle
+      position, at least one of the two halves is sorted.
+  - level: 2
+    text: >-
+      Compare `nums[low]` with `nums[mid]` to decide whether the left half is
+      sorted. Then check whether the target lies inside that half's range.
+  - level: 3
+    text: >-
+      If the left half is sorted, either the target is in its range and you keep
+      it, or it is not and you discard it. Mirror the logic when the right half
+      is sorted.
+  - level: 4
+    text: >-
+      Pseudocode: while `low <= high`, compute `mid`; return on equality; if
+      `nums[low] <= nums[mid]`, test whether `nums[low] <= target < nums[mid]`
+      and move `high` or `low` accordingly; otherwise do the mirrored test with
+      `nums[mid] < target <= nums[high]`.

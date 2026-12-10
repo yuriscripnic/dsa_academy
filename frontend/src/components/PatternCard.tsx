@@ -13,6 +13,16 @@ export function PatternCard({ pattern }: { pattern: PatternSummary }) {
         </span>
       </div>
       <p className="mt-2 line-clamp-2 text-sm text-muted">{pattern.description}</p>
+      {pattern.notes.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs text-muted">
+          {pattern.notes.slice(0, 3).map((note) => (
+            <li key={note} className="flex gap-2">
+              <span aria-hidden="true" className="text-emerald">•</span>
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-emerald" style={{ width: `${percent}%` }} />
       </div>

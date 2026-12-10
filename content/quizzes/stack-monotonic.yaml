@@ -1,0 +1,36 @@
+questions:
+  - id: stack-next-greater
+    prompt: >-
+      For each element, find the next strictly greater value to its right.
+      Which approach is interview level?
+    options:
+      - kind: wrong
+        text: Sort the list and read the next value after each element.
+      - kind: interview
+        text: >-
+          Scan right to left with a stack of candidates, popping values that are
+          not greater than the current one.
+      - kind: brute
+        text: For each index, scan to the right until a greater value appears.
+    explanation: >-
+      Sorting changes the order that "next to the right" depends on. The
+      monotonic stack discards candidates permanently, so every index is pushed
+      and popped at most once, for O(n) total work.
+  - id: stack-largest-rectangle
+    prompt: >-
+      Find the largest rectangle in a histogram. Which plan is interview level?
+    options:
+      - kind: interview
+        text: >-
+          Keep a stack of bar indices with increasing heights; when a shorter bar
+          arrives, pop and measure each rectangle it closes.
+      - kind: brute
+        text: >-
+          For each bar, expand left and right while the neighbouring bars are at
+          least as tall.
+      - kind: wrong
+        text: Multiply the tallest bar by the length of the array.
+    explanation: >-
+      The tallest bar does not determine the best area, because width is
+      constrained by shorter neighbours. The monotonic stack finds both
+      boundaries of each bar in one pass.

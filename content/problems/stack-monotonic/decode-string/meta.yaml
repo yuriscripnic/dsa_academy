@@ -1,0 +1,13 @@
+slug: decode-string
+title: Decode String
+pattern: stack-monotonic
+difficulty: intermediate
+estimated_minutes: 30
+function_name: decode_string
+parameters:
+  - name: s
+    type: str
+return_type: str
+time_complexity: O(n + output)
+space_complexity: O(n + output)
+tags: [stack, strings, parsing]

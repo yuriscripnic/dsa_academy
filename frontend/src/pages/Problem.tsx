@@ -8,9 +8,11 @@ import { HintLadder } from "../components/HintLadder";
 import { ProblemStatement } from "../components/ProblemStatement";
 import { ResultsPanel } from "../components/ResultsPanel";
 import { RunControls } from "../components/RunControls";
+import { TutorPanel } from "../components/TutorPanel";
 import { WorkspaceLayout } from "../components/WorkspaceLayout";
 import {
   useAddMistake,
+  useConfig,
   useProblem,
   useRevealHint,
   useRunProblem,
@@ -20,6 +22,7 @@ export function Problem() {
   const { slug: routeSlug } = useParams();
   const slug = routeSlug ?? "";
   const problem = useProblem(slug);
+  const config = useConfig();
   const revealHint = useRevealHint(slug);
   const runProblem = useRunProblem(slug);
   const addMistake = useAddMistake(slug);
@@ -125,14 +128,11 @@ export function Problem() {
           </>
         }
         right={
-          <section className="rounded-xl border border-white/10 bg-panel p-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Tutor
-            </h2>
-            <p className="mt-2 text-sm text-muted">
-              Socratic coaching arrives in a later task.
-            </p>
-          </section>
+          <TutorPanel
+            problemSlug={slug}
+            code={code}
+            enabled={config.data?.tutor_enabled ?? false}
+          />
         }
       />
     </div>

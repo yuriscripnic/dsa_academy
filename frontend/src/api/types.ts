@@ -9,6 +9,13 @@ export interface Profile {
   mastered_count: number;
 }
 
+export interface Config {
+  tutor_enabled: boolean;
+  tutor_provider: string;
+  tutor_model: string;
+  app_version: string;
+}
+
 export interface PatternSummary {
   slug: string;
   title: string;

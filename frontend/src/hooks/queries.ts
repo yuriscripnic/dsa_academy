@@ -6,6 +6,7 @@ import {
 
 import * as api from "../api/client";
 import type {
+  Config,
   DashboardData,
   Hint,
   PatternSummary,
@@ -14,6 +15,13 @@ import type {
   Profile,
   RunResponse,
 } from "../api/types";
+
+export function useConfig() {
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: () => api.apiGet<Config>("/api/config"),
+  });
+}
 
 export function useProfile() {
   return useQuery({

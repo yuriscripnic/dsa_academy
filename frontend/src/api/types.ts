@@ -162,3 +162,48 @@ export interface RunResponse {
   profile: Profile;
   progress: Progress;
 }
+
+export type InterviewDifficulty = "senior" | "senior_plus" | "staff";
+
+export interface InterviewProblem {
+  slug: string;
+  title: string;
+  difficulty: string;
+  estimated_minutes: number;
+  function_name: string;
+  parameters: { name: string; type: string }[];
+  return_type: string;
+  statement: string;
+  examples: { args: unknown[]; expected: unknown }[];
+  starter_code: string;
+}
+
+export interface InterviewMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+export interface InterviewSessionSummary {
+  id: number;
+  problem_title: string;
+  difficulty: InterviewDifficulty;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  verdict: string | null;
+}
+
+export interface InterviewSession {
+  id: number;
+  difficulty: InterviewDifficulty;
+  time_limit_s: number;
+  started_at: string;
+  finished_at: string | null;
+  status: string;
+  problem: InterviewProblem;
+  messages: InterviewMessage[];
+  report: string | null;
+  verdict: string | null;
+}

@@ -1,0 +1,132 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { expect, test, vi } from "vitest";
+
+import * as api from "../api/client";
+import type {
+  InterviewSession,
+  InterviewSessionSummary,
+} from "../api/types";
+import { renderWithQuery } from "../test/utils";
+import { Interview } from "./Interview";
+
+vi.mock("../components/CodeEditor", () => ({
+  CodeEditor: ({ value }: { value: string }) => (
+    <div data-testid="code-editor-value">{value}</div>
+  ),
+}));
+
+const SUMMARY: InterviewSessionSummary = {
+  id: 1,
+  problem_title: "Pair Sum Indices",
+  difficulty: "senior",
+  status: "active",
+  started_at: new Date().toISOString(),
+  finished_at: null,
+  verdict: null,
+};
+
+const SESSION: InterviewSession = {
+  id: 1,
+  difficulty: "senior",
+  time_limit_s: 2100,
+  started_at: new Date(Date.now() - 60_000).toISOString(),
+  finished_at: null,
+  status: "active",
+  problem: {
+    slug: "pair-sum-indices",
+    title: "Pair Sum Indices",
+    difficulty: "beginner",
+    estimated_minutes: 20,
+    function_name: "pair_sum_indices",
+    parameters: [],
+    return_type: "list[int]",
+    statement: "# Pair Sum Indices\nFind two indices.",
+    examples: [],
+    starter_code:
+      "def pair_sum_indices(nums, target):\n    raise NotImplementedError\n",
+  },
+  messages: [
+    {
+      id: 1,
+      role: "assistant",
+      content: "Walk me through your approach.",
+      created_at: new Date().toISOString(),
+    },
+  ],
+  report: null,
+  verdict: null,
+};
+
+function mockApi() {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/interview/sessions") {
+      return [SUMMARY];
+    }
+    if (path === "/api/interview/sessions/1") {
+      return SESSION;
+    }
+    throw new Error(`unexpected path ${path}`);
+  });
+}
+
+function renderInterview(path: string) {
+  return renderWithQuery(
+    <Routes>
+      <Route path="/interview" element={<Interview />} />
+      <Route path="/interview/:id" element={<Interview />} />
+    </Routes>,
+    path,
+  );
+}
+
+test("shows difficulties and recent interviews", async () => {
+  mockApi();
+  renderInterview("/interview");
+  expect(await screen.findByText("Senior")).toBeInTheDocument();
+  expect(screen.getByText("Staff")).toBeInTheDocument();
+  expect(await screen.findByText("Pair Sum Indices")).toBeInTheDocument();
+});
+
+test("renders an active session with a timer and interviewer", async () => {
+  mockApi();
+  renderInterview("/interview/1");
+  expect(
+    (await screen.findAllByText("Pair Sum Indices")).length,
+  ).toBeGreaterThan(0);
+  expect(screen.getByTestId("interview-timer")).toHaveTextContent("left");
+  expect(
+    screen.getByText("Walk me through your approach."),
+  ).toBeInTheDocument();
+});
+
+test("finish streams and renders the report", async () => {
+  mockApi();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'data: {"type":"delta","text":"Verdict: Solid\\n\\n## What went well\\nClear."}\n\n',
+                ),
+              );
+              controller.enqueue(
+                new TextEncoder().encode('data: {"type":"done"}\n\n'),
+              );
+              controller.close();
+            },
+          }),
+          { status: 200 },
+        ),
+    ),
+  );
+  renderInterview("/interview/1");
+  fireEvent.click(
+    await screen.findByRole("button", { name: /finish interview/i }),
+  );
+  expect(await screen.findByText(/Verdict: Solid/)).toBeInTheDocument();
+});

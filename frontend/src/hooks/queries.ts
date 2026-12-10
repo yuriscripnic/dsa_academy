@@ -9,6 +9,9 @@ import type {
   Config,
   DashboardData,
   Hint,
+  InterviewDifficulty,
+  InterviewSession,
+  InterviewSessionSummary,
   PatternSummary,
   ProblemDetail,
   ProblemSummary,
@@ -114,6 +117,36 @@ export function useAddMistake(slug: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["problem", slug] });
+    },
+  });
+}
+
+export function useInterviewSessions() {
+  return useQuery({
+    queryKey: ["interview-sessions"],
+    queryFn: () =>
+      api.apiGet<InterviewSessionSummary[]>("/api/interview/sessions"),
+  });
+}
+
+export function useInterviewSession(id: number | null) {
+  return useQuery({
+    queryKey: ["interview-session", id],
+    queryFn: () =>
+      api.apiGet<InterviewSession>(`/api/interview/sessions/${id}`),
+    enabled: id !== null,
+  });
+}
+
+export function useCreateInterviewSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (difficulty: InterviewDifficulty) =>
+      api.apiPost<InterviewSession>("/api/interview/sessions", {
+        difficulty,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["interview-sessions"] });
     },
   });
 }

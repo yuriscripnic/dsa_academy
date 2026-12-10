@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -31,9 +31,17 @@ class Settings(BaseSettings):
     content_dir: Path = REPO_ROOT / "content"
     frontend_dist: Path | None = REPO_ROOT / "frontend" / "dist"
     timezone: str | None = None
-    tutor_provider: Literal["anthropic", "openai", "none"] = "anthropic"
+    tutor_provider: Literal["anthropic", "openai", "none"] = "openai"
     tutor_model: str = "claude-opus-5-5"
-    openai_model: str = "gpt-4.1-mini"
+    openai_model: str = "deepseek-v4.1-flash"
+    openai_base_url: str = "https://opencode.ai/inference/go/openai/v1"
+    openai_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "DSA_OPENAI_API_KEY", "OPENCODE_API_KEY", "OPENAI_API_KEY"
+        ),
+    )
+    openai_extra_headers: dict[str, str] = Field(default_factory=dict)
     tutor_max_context_tokens: int = 6000
     cors_origin: str = "http://localhost:5173"
     runner_timeout_s: float = 8.0

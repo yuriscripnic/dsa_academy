@@ -1,0 +1,13 @@
+slug: remove-duplicates-sorted
+title: Remove Duplicates in Place
+pattern: two-pointers
+difficulty: beginner
+estimated_minutes: 20
+function_name: remove_duplicates
+parameters:
+  - name: nums
+    type: list[int]
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [two-pointers, in-place, sorted-array]

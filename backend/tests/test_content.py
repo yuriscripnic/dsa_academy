@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_loads_seed_content():
     bundle = load_content(ROOT / "content")
     assert set(bundle.patterns) == {"arrays-hash-maps", "two-pointers"}
-    assert set(bundle.problems) == {"pair-sum-indices", "sorted-pair-sum"}
+    assert {"pair-sum-indices", "sorted-pair-sum"} <= set(bundle.problems)
     problem = bundle.problems["pair-sum-indices"]
     assert problem.meta.function_name == "pair_sum_indices"
     assert [hint.level for hint in problem.hints] == [1, 2, 3, 4]

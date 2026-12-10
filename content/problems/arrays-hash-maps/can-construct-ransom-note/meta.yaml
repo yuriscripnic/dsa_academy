@@ -1,0 +1,15 @@
+slug: can-construct-ransom-note
+title: Can Construct Ransom Note
+pattern: arrays-hash-maps
+difficulty: beginner
+estimated_minutes: 15
+function_name: can_construct
+parameters:
+  - name: ransom_note
+    type: str
+  - name: magazine
+    type: str
+return_type: bool
+time_complexity: O(n + m)
+space_complexity: O(1)
+tags: [hash-map, strings, counting]

@@ -1,0 +1,29 @@
+cases:
+  - name: first-character-is-unique
+    args: ["leetcode"]
+    expected: 0
+    visible: true
+  - name: unique-after-repeats
+    args: ["loveleetcode"]
+    expected: 2
+    visible: true
+  - name: all-repeat
+    args: ["aabb"]
+    expected: -1
+    visible: false
+  - name: single-character
+    args: ["z"]
+    expected: 0
+    visible: false
+  - name: unique-at-the-end
+    args: ["aabbc"]
+    expected: 4
+    visible: false
+  - name: repeated-pattern
+    args: ["abcabc"]
+    expected: -1
+    visible: false
+  - name: several-repeats
+    args: ["abacabad"]
+    expected: 3
+    visible: false

@@ -1,0 +1,29 @@
+cases:
+  - name: classic-profile
+    args: [[1, 8, 6, 2, 5, 4, 8, 3, 7]]
+    expected: 49
+    visible: true
+  - name: two-walls
+    args: [[1, 1]]
+    expected: 1
+    visible: true
+  - name: tall-edges
+    args: [[4, 3, 2, 1, 4]]
+    expected: 16
+    visible: false
+  - name: short-middle
+    args: [[1, 2, 1]]
+    expected: 2
+    visible: false
+  - name: tall-pair
+    args: [[2, 3, 4, 5, 18, 17, 6]]
+    expected: 17
+    visible: false
+  - name: flat
+    args: [[1, 1, 1, 1]]
+    expected: 3
+    visible: false
+  - name: both-ends-tall
+    args: [[10, 1, 1, 1, 10]]
+    expected: 40
+    visible: false

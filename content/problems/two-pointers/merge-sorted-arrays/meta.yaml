@@ -1,0 +1,15 @@
+slug: merge-sorted-arrays
+title: Merge Sorted Arrays
+pattern: two-pointers
+difficulty: intermediate
+estimated_minutes: 20
+function_name: merge_sorted
+parameters:
+  - name: a
+    type: list[int]
+  - name: b
+    type: list[int]
+return_type: list[int]
+time_complexity: O(n + m)
+space_complexity: O(n + m)
+tags: [two-pointers, merge, sorted-array]

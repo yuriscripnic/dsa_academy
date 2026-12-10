@@ -1,0 +1,13 @@
+slug: three-sum-zero
+title: Three Values Summing to Zero
+pattern: two-pointers
+difficulty: intermediate
+estimated_minutes: 35
+function_name: three_sum_zero
+parameters:
+  - name: nums
+    type: list[int]
+return_type: list[list[int]]
+time_complexity: O(n^2)
+space_complexity: O(1) beyond the output
+tags: [two-pointers, sorting, deduplication]

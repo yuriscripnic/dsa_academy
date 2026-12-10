@@ -1,0 +1,15 @@
+slug: count-subarrays-sum-k
+title: Count Subarrays Summing to K
+pattern: arrays-hash-maps
+difficulty: intermediate
+estimated_minutes: 30
+function_name: count_subarrays_sum_k
+parameters:
+  - name: nums
+    type: list[int]
+  - name: k
+    type: int
+return_type: int
+time_complexity: O(n)
+space_complexity: O(n)
+tags: [prefix-sum, hash-map, subarrays]

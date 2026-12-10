@@ -9,9 +9,8 @@ async def test_catalog_lists_patterns_and_problems(client):
         "two-pointers",
     }
     problems = (await client.get("/api/problems")).json()
-    assert {problem["slug"] for problem in problems} == {
-        "pair-sum-indices",
-        "sorted-pair-sum",
+    assert {"pair-sum-indices", "sorted-pair-sum"} <= {
+        problem["slug"] for problem in problems
     }
 
 

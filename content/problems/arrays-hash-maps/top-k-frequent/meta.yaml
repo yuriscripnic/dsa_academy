@@ -1,0 +1,15 @@
+slug: top-k-frequent
+title: Top K Frequent Values
+pattern: arrays-hash-maps
+difficulty: advanced
+estimated_minutes: 30
+function_name: top_k_frequent
+parameters:
+  - name: nums
+    type: list[int]
+  - name: k
+    type: int
+return_type: list[int]
+time_complexity: O(n log n)
+space_complexity: O(n)
+tags: [hash-map, heap, sorting, counting]

@@ -1,0 +1,29 @@
+cases:
+  - name: missing-character
+    args: ["a", "b"]
+    expected: false
+    visible: true
+  - name: enough-characters
+    args: ["aa", "aab"]
+    expected: true
+    visible: true
+  - name: multiset-match
+    args: ["aab", "baa"]
+    expected: true
+    visible: false
+  - name: too-short
+    args: ["abc", "ab"]
+    expected: false
+    visible: false
+  - name: empty-note
+    args: ["", "anything"]
+    expected: true
+    visible: false
+  - name: counts-matter
+    args: ["fihjjjjei", "hjibagacbhadfaefdjaeaebgi"]
+    expected: false
+    visible: false
+  - name: repeated-magazine
+    args: ["abc", "aabbcc"]
+    expected: true
+    visible: false

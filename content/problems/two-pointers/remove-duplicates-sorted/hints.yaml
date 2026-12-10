@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Because the array is sorted, duplicates are adjacent. You can decide
+      whether to keep a value by comparing it with the last value you kept.
+      Where should that kept prefix live?
+  - level: 2
+    text: >-
+      Maintain a write index for the next free prefix slot and a read index that
+      scans forward. The prefix is always valid.
+  - level: 3
+    text: >-
+      Start `write = 1`. For each `read` from 1 upward, if `nums[read]` differs
+      from `nums[write - 1]`, copy it to `nums[write]` and increment `write`.
+      Return `write`.
+  - level: 4
+    text: >-
+      Pseudocode: if the list is empty return 0; set `write = 1`; for
+      `read in range(1, len(nums))`, when `nums[read] != nums[write - 1]` assign
+      `nums[write] = nums[read]` and increment `write`; return `write`.

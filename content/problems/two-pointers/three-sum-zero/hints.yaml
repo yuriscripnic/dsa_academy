@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      A brute-force triple loop tries every combination. If the array were
+      sorted, how could two of those loops collapse into a single inward scan?
+  - level: 2
+    text: >-
+      Sort the array, fix one value at index `i`, and search for a pair summing
+      to `-nums[i]` in the suffix with two pointers.
+  - level: 3
+    text: >-
+      After finding a triplet, advance both pointers. Skip equal values at the
+      fixed index and at either pointer so the same triplet is not recorded
+      twice.
+  - level: 4
+    text: >-
+      Pseudocode: sort `nums`; for each `i`, skip repeats; set `left = i + 1`,
+      `right = len(nums) - 1`; while `left < right`, compare the sum with zero,
+      record and step both pointers on equality (skipping duplicates), move
+      `left` up when the sum is negative, otherwise move `right` down.

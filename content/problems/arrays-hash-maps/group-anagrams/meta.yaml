@@ -1,0 +1,13 @@
+slug: group-anagrams
+title: Group Anagrams
+pattern: arrays-hash-maps
+difficulty: intermediate
+estimated_minutes: 25
+function_name: group_anagrams
+parameters:
+  - name: words
+    type: list[str]
+return_type: list[list[str]]
+time_complexity: O(n * k log k)
+space_complexity: O(n * k)
+tags: [hash-map, strings, sorting, grouping]

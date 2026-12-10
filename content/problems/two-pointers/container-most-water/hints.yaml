@@ -1,0 +1,21 @@
+hints:
+  - level: 1
+    text: >-
+      The widest possible pair is the two ends. If you move one end inward, the
+      width shrinks, so the only way to improve is to find a taller limiting
+      wall. Which end should you move?
+  - level: 2
+    text: >-
+      Compare the two end walls. Moving the taller one cannot help while the
+      shorter one still limits the height, so move the shorter wall inward.
+  - level: 3
+    text: >-
+      Start with the full width and track the best area. Each step moves exactly
+      one pointer, so the scan is O(n) and every candidate pair is considered by
+      the greedy argument.
+  - level: 4
+    text: >-
+      Pseudocode: `left = 0`, `right = len(heights) - 1`, `best = 0`; while
+      `left < right`, update `best` with `(right - left) * min(heights[left],
+      heights[right])`; move the pointer at the shorter wall inward; return
+      `best`.

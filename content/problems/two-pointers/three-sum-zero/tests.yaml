@@ -1,0 +1,29 @@
+cases:
+  - name: classic-mix
+    args: [[-1, 0, 1, 2, -1, -4]]
+    expected: [[-1, -1, 2], [-1, 0, 1]]
+    visible: true
+  - name: all-zeros
+    args: [[0, 0, 0]]
+    expected: [[0, 0, 0]]
+    visible: true
+  - name: no-triplet
+    args: [[1, 2, 3]]
+    expected: []
+    visible: false
+  - name: two-triplets
+    args: [[-2, 0, 1, 1, 2]]
+    expected: [[-2, 0, 2], [-2, 1, 1]]
+    visible: false
+  - name: many-zeros
+    args: [[0, 0, 0, 0]]
+    expected: [[0, 0, 0]]
+    visible: false
+  - name: duplicate-values
+    args: [[-1, 0, 1, 0]]
+    expected: [[-1, 0, 1]]
+    visible: false
+  - name: four-triplets
+    args: [[-4, -2, -2, 0, 2, 2, 4]]
+    expected: [[-4, 0, 4], [-4, 2, 2], [-2, -2, 4], [-2, 0, 2]]
+    visible: false

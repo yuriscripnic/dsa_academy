@@ -1,0 +1,29 @@
+cases:
+  - name: three-groups
+    args: [["eat", "tea", "tan", "ate", "nat", "bat"]]
+    expected: [["ate", "eat", "tea"], ["bat"], ["nat", "tan"]]
+    visible: true
+  - name: single-word
+    args: [["a"]]
+    expected: [["a"]]
+    visible: true
+  - name: empty-strings
+    args: [["", ""]]
+    expected: [["", ""]]
+    visible: false
+  - name: two-groups
+    args: [["abc", "bca", "cab", "xyz"]]
+    expected: [["abc", "bca", "cab"], ["xyz"]]
+    visible: false
+  - name: mixed-lengths
+    args: [["listen", "silent", "enlist", "google", "gooegl"]]
+    expected: [["enlist", "listen", "silent"], ["gooegl", "google"]]
+    visible: false
+  - name: overlapping-keys
+    args: [["ab", "ba", "abc", "cba", "bac"]]
+    expected: [["ab", "ba"], ["abc", "bac", "cba"]]
+    visible: false
+  - name: one-repeated-letter
+    args: [["zzz"]]
+    expected: [["zzz"]]
+    visible: false

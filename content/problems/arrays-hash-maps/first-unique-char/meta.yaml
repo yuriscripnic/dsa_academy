@@ -1,0 +1,13 @@
+slug: first-unique-char
+title: First Unique Character
+pattern: arrays-hash-maps
+difficulty: beginner
+estimated_minutes: 15
+function_name: first_unique_char
+parameters:
+  - name: s
+    type: str
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [hash-map, strings, counting]

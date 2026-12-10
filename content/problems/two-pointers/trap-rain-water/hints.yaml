@@ -1,0 +1,23 @@
+hints:
+  - level: 1
+    text: >-
+      The water above a bar is limited by the tallest wall to its left and the
+      tallest wall to its right. Which of those two limits can you know cheaply
+      at each step?
+  - level: 2
+    text: >-
+      Keep a left pointer, a right pointer, and the maximum height seen from each
+      side. Process the side with the smaller current wall, because the other
+      side is guaranteed to be at least as tall.
+  - level: 3
+    text: >-
+      When the left wall is shorter, update the left maximum and add
+      `left_max - heights[left]`. Symmetrically on the right. Each pointer moves
+      inward once, so the scan is linear.
+  - level: 4
+    text: >-
+      Pseudocode: `left = 0`, `right = len(heights) - 1`, `left_max =
+      right_max = 0`, `water = 0`; while `left < right`, if
+      `heights[left] < heights[right]`, update `left_max` and add
+      `left_max - heights[left]`, then increment `left`; otherwise do the mirror
+      on the right; return `water`.

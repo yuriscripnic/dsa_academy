@@ -1,0 +1,21 @@
+hints:
+  - level: 1
+    text: >-
+      The sum of a subarray from `left` to `right` is the prefix sum at `right`
+      minus the prefix sum at `left - 1`. What would you need to look up for
+      every right endpoint?
+  - level: 2
+    text: >-
+      Keep a running prefix sum. At each step, count how many earlier prefixes
+      equal `current_prefix - k`; each one identifies a valid subarray ending
+      here.
+  - level: 3
+    text: >-
+      Use a dictionary from prefix sum to how often it has occurred, seeded with
+      `{0: 1}` for the empty prefix. Negative values are handled naturally, so
+      you never need to shrink a window.
+  - level: 4
+    text: >-
+      Pseudocode: `counts = {0: 1}`, `total = 0`, `answer = 0`; for each value,
+      `total += value`; `answer += counts.get(total - k, 0)`; increment
+      `counts[total]`; return `answer`.

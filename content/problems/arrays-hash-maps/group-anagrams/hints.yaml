@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Anagrams share something that is independent of the original order. What
+      canonical form could two anagrams both produce?
+  - level: 2
+    text: >-
+      Sort the letters of each word. Words with the same sorted form belong in
+      the same group; use that form as a dictionary key.
+  - level: 3
+    text: >-
+      Build a dictionary from canonical key to the list of words. At the end,
+      sort each list and sort the lists by their first element to satisfy the
+      ordering rule.
+  - level: 4
+    text: >-
+      Pseudocode: for each word, key = sorted letters joined; append the word
+      to `groups[key]`; then return `sorted([sorted(group) for group in
+      groups.values()], key=lambda group: group[0])`.

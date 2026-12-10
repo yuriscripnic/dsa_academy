@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Sorting would make the runs visible, but it costs O(n log n). What
+      structure gives O(1) membership tests instead?
+  - level: 2
+    text: >-
+      Put the values in a set. For a value `v`, you only need to grow a run when
+      `v - 1` is absent; otherwise this value is in the middle of a run that
+      another starting point already covers.
+  - level: 3
+    text: >-
+      For each run start, count upward while `v + length` is in the set. Each
+      value is visited a constant number of times because only run starts trigger
+      growth.
+  - level: 4
+    text: >-
+      Pseudocode: `values = set(nums)`; for each `v` in `values`, skip when
+      `v - 1 in values`; otherwise grow `length` while `v + length in values`;
+      keep the maximum length; return it.

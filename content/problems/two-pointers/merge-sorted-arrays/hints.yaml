@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Both inputs are already sorted. If you compare the two smallest remaining
+      values, which one must come next in the output?
+  - level: 2
+    text: >-
+      Keep one read index per input. Repeatedly take the smaller front value
+      and advance that index; when one input is exhausted, append the rest of
+      the other.
+  - level: 3
+    text: >-
+      The pointer scan is O(n + m). Appending the remainder is also linear, so
+      avoid repeatedly inserting at the front of the result.
+  - level: 4
+    text: >-
+      Pseudocode: `i = j = 0`, `result = []`; while both indices are in range,
+      append the smaller value and advance its index; then extend with the
+      remaining tail of `a` or `b`; return `result`.

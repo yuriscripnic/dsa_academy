@@ -1,0 +1,18 @@
+hints:
+  - level: 1
+    text: >-
+      The order of characters does not matter; only how many of each character
+      you need and how many are available. What structure compares multisets?
+  - level: 2
+    text: >-
+      Count the magazine characters. Then walk the note and spend one count per
+      character; fail as soon as a count is missing.
+  - level: 3
+    text: >-
+      A counter over the magazine answers each need in O(1). You can also count
+      the note first and compare, but spending counts allows an early exit.
+  - level: 4
+    text: >-
+      Pseudocode: build `available` from `magazine`; for each character in
+      `ransom_note`, decrement its count and return `False` if it would go below
+      zero; return `True` after the loop.

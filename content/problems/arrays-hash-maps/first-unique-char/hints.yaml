@@ -1,0 +1,17 @@
+hints:
+  - level: 1
+    text: >-
+      You need two pieces of information for each character: how often it
+      appears, and where it first occurs. Which pass gives you each piece?
+  - level: 2
+    text: >-
+      Count every character first, then scan the string from the left and
+      return the first position whose count is one.
+  - level: 3
+    text: >-
+      A counter keyed by character turns the first pass into O(n). The second
+      pass stops at the first count of one, so it is also O(n).
+  - level: 4
+    text: >-
+      Pseudocode: build `counts` over `s`; for each `(index, character)`, if
+      `counts[character] == 1` return `index`; after the loop return `-1`.

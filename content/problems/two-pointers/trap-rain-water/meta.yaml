@@ -1,0 +1,13 @@
+slug: trap-rain-water
+title: Trapped Rain Water
+pattern: two-pointers
+difficulty: advanced
+estimated_minutes: 35
+function_name: trap_rain_water
+parameters:
+  - name: heights
+    type: list[int]
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [two-pointers, arrays, water]

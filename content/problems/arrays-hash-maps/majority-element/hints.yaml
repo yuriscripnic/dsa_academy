@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      If one value appears more than half the time, it survives any process that
+      cancels pairs of different values. What happens if you keep only a
+      candidate and a score?
+  - level: 2
+    text: >-
+      Walk the array. When the score is zero, adopt the current value as the
+      candidate. Otherwise add one for a match and subtract one for a mismatch.
+  - level: 3
+    text: >-
+      This is the Boyer-Moore vote. The majority value cannot be fully cancelled
+      by the other values combined, so it remains the final candidate.
+  - level: 4
+    text: >-
+      Pseudocode: `candidate = None`, `score = 0`; for each value, if
+      `score == 0` set `candidate = value`; then `score += 1 if value ==
+      candidate else -1`; return `candidate`.

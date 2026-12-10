@@ -1,0 +1,22 @@
+slug: two-pointers
+title: Two Pointers
+description: >-
+  Use the order in the input to move one or two indices purposefully, discarding
+  candidates without revisiting them.
+recognition_signals:
+  - The input is sorted, or its order carries meaning.
+  - You can decide which side to advance from the current pair.
+  - You need in-place compaction or a pair with a monotone condition.
+use_when:
+  - Searching for a pair or triplet in sorted data.
+  - Removing or merging elements in place.
+  - Maximizing or minimizing a value over pairs.
+avoid_when:
+  - The order is irrelevant and a hash map gives the same result more simply.
+  - The condition is not monotone, so moving a pointer cannot discard candidates.
+typical_complexity: O(n) time and O(1) extra space after sorting
+common_mistakes:
+  - Moving both pointers when only one is justified.
+  - Forgetting to deduplicate results in triplet problems.
+  - Using pointer arithmetic after the pointers cross.
+order: 2

@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      The array is sorted. How can that order let you discard many candidate
+      pairs at once instead of checking each pair?
+  - level: 2
+    text: >-
+      Compare the smallest and largest remaining values. If their sum is too
+      small, which side should you move? If it is too large, which side?
+  - level: 3
+    text: >-
+      Keep a left pointer at the start and a right pointer at the end. Move
+      exactly one pointer per step, and stop when the pointers cross.
+  - level: 4
+    text: >-
+      Pseudocode: `left = 0`, `right = len(nums) - 1`; while `left < right`,
+      compute `total`; if `total == target` return `[left, right]`; if
+      `total < target` increment `left`; otherwise decrement `right`; return
+      `[]` after the loop.

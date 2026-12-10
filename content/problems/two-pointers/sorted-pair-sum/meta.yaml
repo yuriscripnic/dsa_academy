@@ -1,0 +1,15 @@
+slug: sorted-pair-sum
+title: Sorted Pair Sum
+pattern: two-pointers
+difficulty: beginner
+estimated_minutes: 15
+function_name: sorted_pair_sum
+parameters:
+  - name: nums
+    type: list[int]
+  - name: target
+    type: int
+return_type: list[int]
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [two-pointers, sorted-array]

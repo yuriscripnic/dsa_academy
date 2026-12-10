@@ -1,0 +1,22 @@
+slug: arrays-hash-maps
+title: Arrays & Hash Maps
+description: >-
+  Trade memory for constant-time lookup, counting, and grouping while scanning
+  an array once.
+recognition_signals:
+  - You need membership, frequency, or first-seen information during a scan.
+  - You are matching values by a complement or a canonical key.
+  - A nested loop is recomputing information that could be stored.
+use_when:
+  - Counting occurrences or grouping equivalent items.
+  - Finding pairs or complements.
+  - Checking for duplicates or consecutive runs.
+avoid_when:
+  - The input is sorted and a two-pointer scan uses O(1) extra space.
+  - You need order statistics or range queries that a heap or tree serves better.
+typical_complexity: O(n) time and O(n) space
+common_mistakes:
+  - Storing an index before checking the complement, which pairs an element with itself.
+  - Forgetting that hash lookups are average O(1), not worst-case O(1).
+  - Using a list membership test inside the loop.
+order: 1

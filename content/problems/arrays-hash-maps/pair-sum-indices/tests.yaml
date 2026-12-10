@@ -1,0 +1,29 @@
+cases:
+  - name: basic-pair
+    args: [[2, 7, 11, 15], 9]
+    expected: [0, 1]
+    visible: true
+  - name: pair-not-at-the-start
+    args: [[3, 2, 4], 6]
+    expected: [1, 2]
+    visible: true
+  - name: duplicate-values
+    args: [[3, 3], 6]
+    expected: [0, 1]
+    visible: false
+  - name: no-pair
+    args: [[1, 5, 3, 8], 4]
+    expected: []
+    visible: false
+  - name: negative-values
+    args: [[-3, 4, 3, 90], 0]
+    expected: [0, 2]
+    visible: false
+  - name: zeros
+    args: [[0, 4, 3, 0], 0]
+    expected: [0, 3]
+    visible: false
+  - name: pair-at-the-end
+    args: [[1, 2, 3, 4, 5], 9]
+    expected: [3, 4]
+    visible: false

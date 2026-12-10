@@ -1,0 +1,21 @@
+hints:
+  - level: 1
+    text: >-
+      The brute-force solution checks every pair. What work does it repeat, and
+      what is its time complexity?
+  - level: 2
+    text: >-
+      For the current value, the missing piece is `target - value`. Which data
+      structure can tell you whether that missing value has already appeared,
+      without scanning the prefix again?
+  - level: 3
+    text: >-
+      Make one left-to-right pass. Keep a dictionary from value to index. Before
+      adding the current value, look up its complement; if it is present, you
+      have the pair.
+  - level: 4
+    text: >-
+      Pseudocode: create `seen = {}`; for each `(index, value)`, let
+      `need = target - value`; if `need in seen`, return
+      `[seen[need], index]`; otherwise set `seen[value] = index`; after the loop
+      return `[]`.

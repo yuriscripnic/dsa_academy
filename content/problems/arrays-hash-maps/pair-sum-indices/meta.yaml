@@ -1,0 +1,15 @@
+slug: pair-sum-indices
+title: Pair Sum Indices
+pattern: arrays-hash-maps
+difficulty: beginner
+estimated_minutes: 20
+function_name: pair_sum_indices
+parameters:
+  - name: nums
+    type: list[int]
+  - name: target
+    type: int
+return_type: list[int]
+time_complexity: O(n)
+space_complexity: O(n)
+tags: [hash-map, arrays]

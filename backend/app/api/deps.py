@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.content.registry import ContentRegistry
+from app.services.interview import InterviewService
 from app.services.progress import ProgressService
 from app.services.tutor_providers import TutorProvider
 
@@ -39,3 +40,13 @@ def get_progress_service(
 
 def get_tutor_provider(request: Request) -> TutorProvider:
     return request.app.state.tutor_provider
+
+
+def get_interview_service(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    content: ContentRegistry = Depends(get_content),
+) -> InterviewService:
+    return InterviewService(
+        session, content, request.app.state.tutor_provider
+    )

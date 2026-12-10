@@ -1,11 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import * as api from "../api/client";
 import type {
   DashboardData,
+  Hint,
   PatternSummary,
+  ProblemDetail,
   ProblemSummary,
   Profile,
+  RunResponse,
 } from "../api/types";
 
 export function useProfile() {
@@ -34,5 +41,63 @@ export function useProblems(pattern?: string) {
   return useQuery({
     queryKey: ["problems", pattern ?? "all"],
     queryFn: () => api.apiGet<ProblemSummary[]>(`/api/problems${suffix}`),
+  });
+}
+
+export function useProblem(slug: string) {
+  return useQuery({
+    queryKey: ["problem", slug],
+    queryFn: () => api.apiGet<ProblemDetail>(`/api/problems/${slug}`),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useRevealHint(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (level: number) =>
+      api.apiPost<Hint>(`/api/problems/${slug}/hints/${level}`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["problem", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+export function useRunProblem(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, mode }: { code: string; mode: "run" | "submit" }) =>
+      api.apiPost<RunResponse>(`/api/problems/${slug}/run`, { code, mode }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["problem", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["patterns"] });
+    },
+  });
+}
+
+export function useAddMistake(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      type,
+      note,
+    }: {
+      attemptId: number;
+      type: string;
+      note?: string;
+    }) =>
+      api.apiPost(`/api/problems/${slug}/mistakes`, {
+        attempt_id: attemptId,
+        type,
+        note,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["problem", slug] });
+    },
   });
 }

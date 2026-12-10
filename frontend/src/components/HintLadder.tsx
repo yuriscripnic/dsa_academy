@@ -1,0 +1,54 @@
+import type { Hint } from "../api/types";
+
+interface HintLadderProps {
+  hints: Hint[];
+  referenceRevealed: boolean;
+  onReveal: (level: number) => void;
+  onRevealReference: () => void;
+}
+
+export function HintLadder({
+  hints,
+  referenceRevealed,
+  onReveal,
+  onRevealReference,
+}: HintLadderProps) {
+  const revealed = new Map(hints.map((hint) => [hint.level, hint.text]));
+  const nextLevel = hints.length + 1;
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+        Hints
+      </h2>
+      {[1, 2, 3, 4].map((level) => {
+        const text = revealed.get(level);
+        const enabled = text === undefined && level === nextLevel;
+        return (
+          <div key={level} className="rounded-lg border border-white/10 bg-panel p-3">
+            <button
+              type="button"
+              disabled={!enabled}
+              onClick={() => onReveal(level)}
+              className="text-sm font-medium text-gold disabled:text-muted"
+            >
+              Hint {level}
+            </button>
+            {text ? <p className="mt-2 text-sm text-parchment">{text}</p> : null}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        disabled={hints.length < 4 || referenceRevealed}
+        onClick={() => {
+          if (window.confirm("Reveal the reference solution? This ends independent credit.")) {
+            onRevealReference();
+          }
+        }}
+        className="w-full rounded-lg border border-rose/40 px-3 py-2 text-sm text-rose disabled:opacity-40"
+      >
+        {referenceRevealed ? "Reference revealed" : "Reveal reference solution"}
+      </button>
+    </section>
+  );
+}

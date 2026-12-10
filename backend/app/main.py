@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.api import catalog, meta, problems, profile, tutor
 from app.config import Settings
@@ -44,6 +45,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(problems.router)
     app.include_router(profile.router)
     app.include_router(tutor.router)
+
+    dist = settings.frontend_dist
+    if dist is not None and (dist / "index.html").is_file():
+        root = dist.resolve()
+
+        @app.get("/{full_path:path}")
+        async def serve_frontend(full_path: str) -> FileResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Not found")
+            candidate = (
+                (dist / full_path).resolve() if full_path else root
+            )
+            if (
+                full_path
+                and candidate.is_file()
+                and candidate.is_relative_to(root)
+            ):
+                return FileResponse(candidate)
+            return FileResponse(dist / "index.html")
+
     return app
 
 

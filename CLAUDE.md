@@ -2,72 +2,69 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Repository state
+## Project state
 
-This project currently contains only `README.md` — a detailed product specification for **DSA Academy**, a personal gamified DSA training platform. There is no source code, build system, or test suite yet, and the directory is not a git repository. Do not invent build/lint/test commands; add the real ones here once tooling exists.
+The vertical-slice MVP of **DSA Academy** is implemented on the `feat/vertical-slice` branch. It is a local, single-user, gamified DSA trainer — explicitly not a LeetCode clone. The original product brief now lives at `docs/product-spec.md`; the approved design and plan are:
 
-`README.md` is the authoritative spec. Read it in full before any architectural or implementation work.
+- `docs/superpowers/specs/2026-12-09-dsa-academy-design.md`
+- `docs/superpowers/plans/2026-12-09-dsa-academy-mvp.md`
 
-## Before implementing: approval gate
+Read the relevant section of the design before changing behavior it defines.
 
-README §17 ("First Task") explicitly forbids jumping into full implementation. The expected response to a build request is:
+## Commands
 
-1. Inspect the repository (state above).
-2. Propose architecture, MVP scope, data model, and technology stack.
-3. Identify technical risks — especially sandboxed execution of untrusted student code.
-4. Propose Milestone 1.
-5. Wait for approval before major architectural decisions.
+```bash
+make install          # uv sync + npm install
+make dev-backend      # FastAPI on 127.0.0.1:8000
+make dev-frontend     # Vite on localhost:5173
+make build            # production frontend build
+make test             # pytest + vitest
+make validate-content # every reference solution through the production runner
+make check            # ruff, mypy, pytest, oxlint, tsc, vitest
+```
 
-Build incrementally through the milestones below; do not scaffold the whole platform unprompted.
+In this environment `uv run ...` can exit 120 silently; use the project virtualenv directly (`backend/.venv/bin/pytest`, `.venv/bin/ruff`, `.venv/bin/mypy`, `.venv/bin/uvicorn`) after `uv sync`. Frontend commands use npm. The Vite template uses **oxlint**, and TypeScript 7 rejects `baseUrl`; path aliases live in `tsconfig.app.json` with `paths` only.
 
-## Product shape
+Single examples:
 
-A learning environment for one expert user (≈30 years' experience, Python 3) targeting Senior/Staff algorithmic interviews. It is explicitly **not** a LeetCode clone. The user's weak points are medium-difficulty pattern recognition and recall — do not teach down to a beginner.
+```bash
+cd backend && .venv/bin/pytest tests/test_runner.py::test_timeout_kills_and_keeps_partial_results -q
+cd frontend && npm run test -- src/components/HintLadder.test.tsx
+```
 
-### Modes
+## Architecture
 
-- **Guided discovery** challenges with progressive hints (levels 0–5: independent → directional → pattern → algorithm → pseudocode → full solution). Hint usage is tracked, not penalized.
-- **Reverse engineering**: given an implementation, explain what it does, identify pattern/invariant/complexity, then reimplement and modify it.
-- **Interview simulation**: random unknown-category problem, timed, no hints by default, follow-up questions, scored report.
-- **Roguelike runs**: randomized mixed-topic gauntlet ending in a boss whose pattern is not revealed.
+- **Backend**: `backend/app/`. `create_app()` in `main.py` runs a lifespan that initializes SQLite, loads and validates `content/`, and stores settings, the `ContentRegistry`, the engine, and the tutor provider on `app.state`. Routers live in `app/api/`; Pydantic response models in `app/schemas/`.
+- **Content**: `content/patterns/*.yaml` and `content/problems/<pattern>/<slug>/`. Loader and validation are in `app/content/registry.py`; schema models are in `schema.py`. Content is the source of truth and is validated at startup.
+- **Runner**: `app/services/runner.py` + `harness_source.py`. Each submission runs in a temp dir as `python -I` with POSIX limits and a wall timeout; the harness writes JSONL results per case so partial results survive a kill. `app/services/grading.py` maps content to cases and redacts hidden details.
+- **Domain rules**: pure functions in `app/core/` (XP/levels, streaks, hint attribution, mastery). `app/services/progress.py` owns persistence, XP awards, mastery, mistakes, profile, dashboard, and pattern summaries.
+- **Tutor**: `app/services/tutor.py` builds a bounded context and streams events; `tutor_providers.py` has Anthropic and disabled providers; `tutor_prompts.py` holds the guardrails. The Anthropic default model string is exactly `claude-opus-5-5`.
+- **Frontend**: `frontend/src/`. Pages are Dashboard, Patterns, Problem; hooks in `hooks/queries.ts` use TanStack Query; the tutor stream is in `hooks/useTutorStream.ts`. CodeMirror and react-markdown are bundled.
 
-### Learning-engine rules (README §16, non-negotiable)
+## Domain rules to preserve
 
-- Never reveal a complete solution during guided learning.
-- Ask one meaningful question at a time.
-- Prioritize pattern recognition over memorization; verify understanding through variations.
-- Adapt difficulty from measured performance, not from a fixed sequence.
-- Reading a solution is not mastery: never count it as independent solving.
+- Hints reveal strictly in order 1→5. Level 5 returns `reference.py` and makes the problem ineligible for independent mastery.
+- XP is awarded only on the first passing `submit`. The multiplier uses the highest hint level revealed **since the previous passing submit** (all hints for the first pass). Later hints never change a past award.
+- Mastery is best-solve-ever: a passing submit with attributed hint level 0 is mastered; later hints do not demote; an independent re-solve upgrades a hinted solve and awards no extra XP.
+- Hidden test inputs, expected values, and actual values never leave the server — not in run responses, not in tutor context.
+- Streaks count any local day with an attempt. Manual mistake classifications upsert by `attempt_id`.
+- Every problem has exactly four hints, at least two visible and four hidden cases, and a reference that passes every case through the real runner.
 
-Spaced repetition intervals: Day 0, 1, 3, 7, 14, 30, adjusted by performance. Mistakes are classified (pattern recognition, algorithm choice, implementation, boundary, complexity, efficiency, Python API, explanation, time management) and used to select future exercises.
+## Local-only safety
 
-## Architecture requirements
+- Single user, bind `127.0.0.1`, no auth. Never expose the app to a network.
+- The subprocess runner contains accidents, not malicious code: it shares the user, filesystem, and network. Use a container if untrusted submissions are ever introduced.
+- Secrets come from the environment (or the Anthropic CLI profile) and must never be written to the database, logs, or repository.
+- Do not add Docker as an MVP dependency; keep the `CodeRunner` interface for a future containerized runner.
+- Problem content must be original or properly attributed; never claim official LeetCode status.
 
-Keep concerns separated: learning engine, gamification engine, problem repository, assessment engine, spaced repetition engine, code execution service, interview simulation engine, persistence layer, frontend.
+## Repository layout
 
-Hard constraints:
-
-- Python backend and execution infrastructure; SQLite first.
-- **Untrusted student code must run in an isolated sandbox — never in the main application process** (README §6). This is the main technical risk.
-- Problem content (metadata, statements, constraints, hints, tests, reference solutions) lives as data separate from application code, so challenges can be added without code changes.
-- Reference solutions must be validated against their test cases.
-- Do not invent problems or present them as official LeetCode problems; use original or attributed content.
-- Include tests, type checking, linting, and docs — but do not overengineer the MVP.
-- Frontend: fantasy-RPG/roguelike-inspired but modern, readable, and not childish.
-
-## Domain vocabulary
-
-- **Attributes** (progress independently): Pattern Recognition, Algorithmic Thinking, Implementation, Optimization, Complexity Analysis, Recall, Interview Performance.
-- **XP**: independent solve 100; correct pattern 30; explain without notes 40; optimize 50; solve variation 70; spaced repetition 40; timed challenge 100. Multipliers for independent work and appropriate difficulty; no XP for merely viewing a solution.
-- **Skill-tree branches** (16): arrays/hash maps, two pointers, sliding window, prefix sum, binary search, sorting/intervals, stacks/queues, linked lists, trees/BSTs, heaps, graphs/traversal, backtracking, greedy, dynamic programming, advanced graphs, advanced data structures. Each branch runs beginner → intermediate → advanced → mini-boss → final boss.
-- **Analytics** must distinguish familiarity from mastery.
-
-## Milestones (README §15)
-
-1. **Foundation** — project structure, problem repository, basic challenge interface, Python execution environment, local persistence.
-2. **Learning engine** — guided discovery, progressive hints, solution evaluation, complexity analysis, mistake tracking.
-3. **Gamification** — XP, levels, achievements, skill tree, quests.
-4. **Adaptive learning** — performance tracking, spaced repetition, difficulty adjustment, personalized selection.
-5. **Roguelike** — randomized runs, mixed topics, boss battles, run reports.
-6. **Interview simulation** — timed challenges, follow-ups, evaluation, reports.
-7. **Polish** — dashboard, analytics, UI, documentation.
+```text
+backend/app/       FastAPI app, content, core rules, services, schemas
+backend/tests/     pytest suite (runner, content, domain, API, tutor)
+content/           patterns and 14 authored problems
+frontend/src/      React SPA, components, hooks, API client
+data/              local SQLite database (gitignored)
+docs/              product spec, design, plan
+```

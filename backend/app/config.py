@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     db_path: Path = REPO_ROOT / "data" / "dsa-academy.db"
     content_dir: Path = REPO_ROOT / "content"
+    frontend_dist: Path | None = REPO_ROOT / "frontend" / "dist"
     timezone: str = "UTC"
     tutor_provider: Literal["anthropic", "openai", "none"] = "anthropic"
     tutor_model: str = "claude-opus-5-5"

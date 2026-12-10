@@ -33,7 +33,8 @@ async def test_hint_order_is_enforced(client):
 
 
 async def test_read_does_not_create_progress(client, app):
-    await client.get("/api/problems/pair-sum-indices")
+    body = (await client.get("/api/problems/pair-sum-indices")).json()
+    assert body["last_attempt"] is None
     async with session_factory(app.state.settings.db_path)() as session:
         assert await session.get(ProblemProgress, "pair-sum-indices") is None
 
@@ -51,3 +52,44 @@ async def test_level_five_returns_reference(client):
     assert detail["reference_revealed"] is True
     assert detail["reference_code"] is not None
     assert "def " in detail["reference_code"]
+
+
+async def test_detail_reports_no_last_attempt_initially(client):
+    body = (await client.get("/api/problems/pair-sum-indices")).json()
+    assert body["last_attempt"] is None
+
+
+async def test_detail_returns_last_attempt_code(client):
+    code = "def pair_sum_indices(nums, target):\n    return []\n"
+    response = await client.post(
+        "/api/problems/pair-sum-indices/run",
+        json={"code": code, "mode": "run"},
+    )
+    assert response.status_code == 200
+    summary = response.json()["summary"]
+
+    body = (await client.get("/api/problems/pair-sum-indices")).json()
+    last = body["last_attempt"]
+    assert last is not None
+    assert last["code"] == code
+    assert last["mode"] == "run"
+    assert last["status"] == "failed"
+    assert last["passed"] == summary["passed"]
+    assert last["total"] == summary["total"]
+
+
+async def test_detail_returns_the_latest_attempt(client):
+    first = "def pair_sum_indices(nums, target):\n    return []\n"
+    second = "def pair_sum_indices(nums, target):\n    return [0, 1]\n"
+    await client.post(
+        "/api/problems/pair-sum-indices/run",
+        json={"code": first, "mode": "run"},
+    )
+    await client.post(
+        "/api/problems/pair-sum-indices/run",
+        json={"code": second, "mode": "submit"},
+    )
+
+    body = (await client.get("/api/problems/pair-sum-indices")).json()
+    assert body["last_attempt"]["code"] == second
+    assert body["last_attempt"]["mode"] == "submit"

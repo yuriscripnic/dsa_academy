@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -44,6 +45,16 @@ class ProblemSummaryOut(BaseModel):
     mastery_state: str
 
 
+class LastAttemptOut(BaseModel):
+    id: int
+    mode: str
+    status: str
+    passed: int
+    total: int
+    created_at: datetime
+    code: str
+
+
 class ProblemDetailOut(BaseModel):
     slug: str
     title: str
@@ -64,3 +75,4 @@ class ProblemDetailOut(BaseModel):
     reference_code: str | None = None
     mastery_state: str
     max_hint_level: int
+    last_attempt: LastAttemptOut | None = None

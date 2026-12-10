@@ -88,6 +88,17 @@ class RecentAttemptView:
 
 
 @dataclass
+class LastAttemptView:
+    id: int
+    mode: str
+    status: str
+    passed: int
+    total: int
+    created_at: datetime
+    code: str
+
+
+@dataclass
 class DashboardView:
     profile: ProfileView
     patterns: list[PatternSummary]
@@ -142,6 +153,27 @@ class ProgressService:
             max_hint_level=progress.max_hint_level,
             solve_count=progress.solve_count,
             first_solved_at=progress.first_solved_at,
+        )
+
+    async def latest_attempt(self, slug: str) -> LastAttemptView | None:
+        row = (
+            await self.session.execute(
+                select(Attempt)
+                .where(Attempt.problem_slug == slug)
+                .order_by(Attempt.created_at.desc(), Attempt.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            return None
+        return LastAttemptView(
+            id=row.id,
+            mode=row.mode,
+            status=row.status,
+            passed=row.passed,
+            total=row.total,
+            created_at=_aware(row.created_at),
+            code=row.code,
         )
 
     @staticmethod

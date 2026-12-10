@@ -7,6 +7,7 @@ from app.content.schema import PatternContent
 from app.schemas.catalog import (
     ExampleOut,
     HintOut,
+    LastAttemptOut,
     ParameterOut,
     PatternOut,
     ProblemDetailOut,
@@ -81,6 +82,20 @@ async def get_problem(
         raise HTTPException(status_code=404, detail="problem not found") from exc
 
     view = await service.progress_for(slug)
+    last = await service.latest_attempt(slug)
+    last_attempt = (
+        LastAttemptOut(
+            id=last.id,
+            mode=last.mode,
+            status=last.status,
+            passed=last.passed,
+            total=last.total,
+            created_at=last.created_at,
+            code=last.code,
+        )
+        if last is not None
+        else None
+    )
     revealed = [
         HintOut(level=hint.level, text=hint.text)
         for hint in problem.hints
@@ -115,4 +130,5 @@ async def get_problem(
         ),
         mastery_state=view.mastery_state,
         max_hint_level=view.max_hint_level,
+        last_attempt=last_attempt,
     )

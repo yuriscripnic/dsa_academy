@@ -1,14 +1,15 @@
 import { useState } from "react";
 
+import { streamSse } from "../lib/sse";
+
 export interface TutorChatMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-interface StreamEvent {
-  type: "delta" | "done" | "error";
-  text?: string;
-  message?: string;
+export interface TutorSendOptions {
+  mode?: "chat" | "debrief";
+  attemptId?: number;
 }
 
 export function useTutorStream(problemSlug: string) {
@@ -32,7 +33,11 @@ export function useTutorStream(problemSlug: string) {
     });
   };
 
-  const send = async (message: string, code: string) => {
+  const send = async (
+    message: string,
+    code: string,
+    options: TutorSendOptions = {},
+  ) => {
     setError(null);
     setStreaming(true);
     setMessages((previous) => [
@@ -41,52 +46,23 @@ export function useTutorStream(problemSlug: string) {
       { role: "assistant", content: "" },
     ]);
     try {
-      const response = await fetch("/api/tutor/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await streamSse(
+        "/api/tutor/chat",
+        {
           problem_slug: problemSlug,
           message,
           code,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(
-          (await response.text()) || `Tutor failed with status ${response.status}`,
-        );
-      }
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("Tutor returned no stream.");
-      }
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        buffer += decoder.decode(value, { stream: true });
-        const blocks = buffer.split("\n\n");
-        buffer = blocks.pop() ?? "";
-        for (const block of blocks) {
-          const dataLine = block
-            .split("\n")
-            .find((line) => line.startsWith("data:"));
-          if (!dataLine) {
-            continue;
-          }
-          const event = JSON.parse(dataLine.slice(5).trim()) as StreamEvent;
+          mode: options.mode ?? "chat",
+          attempt_id: options.attemptId ?? null,
+        },
+        (event) => {
           if (event.type === "delta" && event.text) {
             appendDelta(event.text);
           } else if (event.type === "error") {
             setError(event.message ?? "Tutor error");
-          } else if (event.type === "done") {
-            setStreaming(false);
-            return;
           }
-        }
-      }
+        },
+      );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Tutor failed.");
     } finally {

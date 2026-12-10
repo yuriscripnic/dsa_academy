@@ -7,6 +7,7 @@ interface ResultsPanelProps {
   summary: RunSummary;
   mistakeType: string | null;
   onClassify: (type: string) => void;
+  onDebrief?: () => void;
 }
 
 export function ResultsPanel({
@@ -15,6 +16,7 @@ export function ResultsPanel({
   summary,
   mistakeType,
   onClassify,
+  onDebrief,
 }: ResultsPanelProps) {
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-panel p-4">
@@ -26,6 +28,15 @@ export function ResultsPanel({
           {summary.passed}/{summary.total} passed · {summary.duration_ms} ms
         </span>
       </div>
+      {onDebrief ? (
+        <button
+          type="button"
+          onClick={onDebrief}
+          className="rounded-lg border border-white/15 px-3 py-2 text-sm hover:border-gold hover:text-gold"
+        >
+          Debrief with mentor
+        </button>
+      ) : null}
       <ul className="space-y-2">
         {cases.map((testCase) => (
           <li

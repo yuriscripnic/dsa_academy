@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 
 import { ResultsPanel } from "./ResultsPanel";
 
@@ -36,4 +37,22 @@ test("hidden cases render no expected or actual values", () => {
   expect(screen.getByTestId("case-visible")).toHaveTextContent("Expected");
   expect(screen.getByTestId("case-hidden")).not.toHaveTextContent("Expected");
   expect(screen.getByTestId("case-hidden")).not.toHaveTextContent("Actual");
+});
+
+test("offers a debrief when a handler is provided", () => {
+  const onDebrief = vi.fn();
+  render(
+    <ResultsPanel
+      status="failed"
+      mistakeType={null}
+      onClassify={() => {}}
+      onDebrief={onDebrief}
+      summary={{ total: 1, passed: 0, failed: 1, duration_ms: 1 }}
+      cases={[]}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /debrief with mentor/i }),
+  );
+  expect(onDebrief).toHaveBeenCalled();
 });

@@ -40,6 +40,10 @@ export function Problem() {
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<RunResponse | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
+  const [debrief, setDebrief] = useState<{
+    attemptId: number;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     setInitialized(false);
@@ -48,6 +52,7 @@ export function Problem() {
     setResult(null);
     setRunError(null);
     setElapsed(0);
+    setDebrief(null);
   }, [slug]);
 
   useEffect(() => {
@@ -164,6 +169,12 @@ export function Problem() {
                 onClassify={(type) =>
                   addMistake.mutate({ attemptId: result.attempt_id, type })
                 }
+                onDebrief={() =>
+                  setDebrief({
+                    attemptId: result.attempt_id,
+                    nonce: Date.now(),
+                  })
+                }
               />
             ) : null}
           </>
@@ -173,6 +184,7 @@ export function Problem() {
             problemSlug={slug}
             code={code}
             enabled={config.data?.tutor_enabled ?? false}
+            debrief={debrief}
           />
         }
       />

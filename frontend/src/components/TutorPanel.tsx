@@ -1,27 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import { useTutorStream } from "../hooks/useTutorStream";
+
+const QUICK_PROMPTS = [
+  "Help me understand this problem.",
+  "Why does this pattern fit?",
+  "Review my approach.",
+];
 
 interface TutorPanelProps {
   problemSlug: string;
   code: string;
   enabled: boolean;
+  debrief?: { attemptId: number; nonce: number } | null;
 }
 
-export function TutorPanel({ problemSlug, code, enabled }: TutorPanelProps) {
+export function TutorPanel({
+  problemSlug,
+  code,
+  enabled,
+  debrief,
+}: TutorPanelProps) {
   const { messages, send, clear, streaming, error } = useTutorStream(problemSlug);
   const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (!enabled || !debrief) {
+      return;
+    }
+    void send("Debrief my last submission.", code, {
+      mode: "debrief",
+      attemptId: debrief.attemptId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debrief?.nonce]);
 
   if (!enabled) {
     return (
       <section className="rounded-xl border border-white/10 bg-panel p-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-          Tutor
+          Mentor
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Tutor is not configured. Set ANTHROPIC_API_KEY to enable Socratic
-          coaching.
+          Mentor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY
+          to enable coaching.
         </p>
       </section>
     );
@@ -41,7 +64,7 @@ export function TutorPanel({ problemSlug, code, enabled }: TutorPanelProps) {
     <section className="space-y-3 rounded-xl border border-white/10 bg-panel p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-          Tutor
+          Mentor
         </h2>
         <button
           type="button"
@@ -68,6 +91,19 @@ export function TutorPanel({ problemSlug, code, enabled }: TutorPanelProps) {
         to the configured provider.
       </p>
       {error ? <p className="text-sm text-rose">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {QUICK_PROMPTS.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            disabled={streaming}
+            onClick={() => void send(prompt, code)}
+            className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted hover:border-gold hover:text-gold disabled:opacity-40"
+          >
+            {prompt}
+          </button>
+        ))}
+      </div>
       <form onSubmit={(event) => void submit(event)} className="flex gap-2">
         <input
           type="text"

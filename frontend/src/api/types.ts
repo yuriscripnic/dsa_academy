@@ -1,0 +1,129 @@
+export interface Profile {
+  total_xp: number;
+  level: number;
+  xp_into_level: number;
+  xp_for_next: number;
+  current_streak: number;
+  longest_streak: number;
+  solved_count: number;
+  mastered_count: number;
+}
+
+export interface PatternSummary {
+  slug: string;
+  title: string;
+  description: string;
+  recognition_signals: string[];
+  use_when: string[];
+  avoid_when: string[];
+  typical_complexity: string;
+  common_mistakes: string[];
+  order: number;
+  total_problems: number;
+  mastered: number;
+  solved_with_hints: number;
+  in_progress: number;
+  average_hint_level: number;
+}
+
+export interface ProblemSummary {
+  slug: string;
+  title: string;
+  pattern: string;
+  difficulty: string;
+  estimated_minutes: number;
+  mastery_state: string;
+}
+
+export interface RecentAttempt {
+  id: number;
+  problem_slug: string;
+  problem_title: string;
+  mode: string;
+  status: string;
+  passed: number;
+  total: number;
+  created_at: string;
+}
+
+export interface DashboardData {
+  profile: Profile;
+  patterns: PatternSummary[];
+  recent_attempts: RecentAttempt[];
+  continue_problem: string | null;
+  weakest_pattern: string | null;
+}
+
+export interface Parameter {
+  name: string;
+  type: string;
+}
+
+export interface Example {
+  args: unknown[];
+  expected: unknown;
+}
+
+export interface Hint {
+  level: number;
+  text: string;
+}
+
+export interface ProblemDetail {
+  slug: string;
+  title: string;
+  pattern: string;
+  difficulty: string;
+  estimated_minutes: number;
+  function_name: string;
+  parameters: Parameter[];
+  return_type: string;
+  time_complexity: string;
+  space_complexity: string;
+  tags: string[];
+  statement: string;
+  examples: Example[];
+  starter_code: string;
+  hints: Hint[];
+  reference_revealed: boolean;
+  mastery_state: string;
+  max_hint_level: number;
+}
+
+export interface CaseResult {
+  name: string;
+  visible: boolean;
+  passed: boolean;
+  duration_ms: number;
+  error_type: string | null;
+  error_message: string | null;
+  expected: unknown;
+  actual: unknown;
+}
+
+export interface RunSummary {
+  total: number;
+  passed: number;
+  failed: number;
+  duration_ms: number;
+}
+
+export interface Progress {
+  problem_slug: string;
+  mastery_state: string;
+  best_solve_hint_level: number | null;
+  max_hint_level: number;
+  solve_count: number;
+  first_solved_at: string | null;
+}
+
+export interface RunResponse {
+  attempt_id: number;
+  status: string;
+  cases: CaseResult[];
+  summary: RunSummary;
+  xp_awarded: number;
+  mistake_type: string | null;
+  profile: Profile;
+  progress: Progress;
+}

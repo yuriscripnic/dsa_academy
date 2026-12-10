@@ -22,9 +22,13 @@ deterministic, authored curriculum.
   submissions, per-case results, runtime measurement, and mistake
   classification.
 - XP, levels, current/longest streak, per-pattern mastery, and a dashboard.
-- Optional streaming Socratic tutor with hint-level guardrails.
+- Optional streaming Socratic mentor with hint-level guardrails, pattern
+  context, quick prompts, and a post-submission debrief.
+- Interview practice: a timed, pattern-hidden problem with a conversational
+  interviewer, hint lockout, and a written report.
 - Reopening a problem restores the code from your last run or submission.
-- Everything except the tutor works offline.
+- Everything except the mentor and conversational interviewer works offline;
+  the interview report falls back to run facts.
 
 ## Direction and priorities
 
@@ -73,23 +77,33 @@ make dev-backend
 
 Open <http://127.0.0.1:8000>; the backend serves the built SPA.
 
-## Tutor setup
+## LLM configuration
 
-The tutor is optional. Without credentials it reports itself as disabled and
-the rest of the app behaves normally.
+The mentor and interviewer use an OpenAI-compatible endpoint. The default is
+OpenCode Go with `deepseek-v4.1-flash`:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-# or, if you use the Anthropic CLI:
-ant auth login
+export OPENCODE_API_KEY=...            # or DSA_OPENAI_API_KEY
+export DSA_TUTOR_PROVIDER=openai       # the default
+export DSA_OPENAI_BASE_URL=https://opencode.ai/inference/go/openai/v1
+export DSA_OPENAI_MODEL=deepseek-v4.1-flash
 ```
 
-The default model is `claude-opus-5-5`; override with `DSA_TUTOR_MODEL`.
-To force fully offline behavior, set `DSA_TUTOR_PROVIDER=none`.
+Any OpenAI-compatible endpoint works. Remote URLs require an API key; local
+URLs (`localhost`, `127.0.0.1`, private IPs, `.local`) work without one.
+Set `DSA_TUTOR_PROVIDER=none` to disable all LLM features. Anthropic remains
+available with `DSA_TUTOR_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`;
+`DSA_TUTOR_MODEL` overrides the Anthropic model.
 
-When the tutor is enabled, chat requests send the problem statement, revealed
-hints, your current code, and recent chat messages to the configured provider.
-Nothing is sent unless you use the chat.
+When a provider is enabled, mentor chat sends the problem statement, pattern
+notes, revealed hints, your code, attempt summaries, and recent chat messages.
+The interviewer sends the problem, your code, attempt summaries, and the
+transcript. Hidden test details and the reference solution are never sent.
+Nothing goes to the provider unless you open the mentor or finish an
+interview.
+
+Without a provider, the mentor reports itself as disabled and the interview
+report uses run facts only.
 
 ## Security and privacy
 
@@ -101,7 +115,7 @@ Nothing is sent unless you use the chat.
   your filesystem and network access. A container is the right choice if you
   ever execute untrusted submissions.
 - Hidden test inputs, expected values, and actual values are never returned to
-  the client or included in tutor context.
+  the client or included in mentor or interview context.
 - API keys come from the environment and are never stored in the database.
 
 ## Commands

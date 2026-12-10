@@ -51,18 +51,20 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 - **Content**: `content/patterns/*.yaml`, `content/problems/<pattern>/<slug>/`, and `content/quizzes/<pattern>.yaml`. Loader and validation are in `app/content/registry.py`; schema models are in `schema.py`. Content is the source of truth and is validated at startup.
 - **Runner**: `app/services/runner.py` + `harness_source.py`. Each submission runs in a temp dir as `python -I` with POSIX limits and a wall timeout; the harness writes JSONL results per case so partial results survive a kill. `app/services/grading.py` maps content to cases and redacts hidden details.
 - **Domain rules**: pure functions in `app/core/` (XP/levels, streaks, hint attribution, mastery). `app/services/progress.py` owns persistence, XP awards, mastery, mistakes, profile, dashboard, and pattern summaries.
-- **Tutor**: `app/services/tutor.py` builds a bounded context and streams events; `tutor_providers.py` has Anthropic and disabled providers; `tutor_prompts.py` holds the guardrails. The Anthropic default model string is exactly `claude-opus-5-5`.
-- **Frontend**: `frontend/src/`. Pages are Dashboard, Patterns, Problem, and Quiz; hooks in `hooks/queries.ts` use TanStack Query; the tutor stream is in `hooks/useTutorStream.ts`. CodeMirror and react-markdown are bundled. Python completion lives in `components/pythonCompletion.ts`; it merges the language package's scope and built-in sources with CodeMirror's document-word source and adds heuristic attribute completion after a dot.
+- **LLM**: `app/services/tutor.py` builds a bounded mentor context and streams events; `tutor_providers.py` has the default `OpenAICompatibleProvider` (`deepseek-v4.1-flash` on OpenCode Go), the Anthropic provider, and a disabled provider; `tutor_prompts.py` holds the guardrails. Remote OpenAI-compatible endpoints require a key; keyless operation is allowed only for loopback, private, or `.local` URLs. The Anthropic default model string is exactly `claude-opus-5-5`.
+- **Interview**: `app/services/interview.py` selects a random problem by difficulty, hides the pattern, streams the interviewer chat and report, and persists sessions. `app/api/interview.py` exposes `/api/interview/sessions`; tables are `interview_sessions` and `interview_messages`.
+- **Frontend**: `frontend/src/`. Pages are Dashboard, Patterns, Problem, Quiz, and Interview; hooks in `hooks/queries.ts` use TanStack Query; the mentor and interview streams share `lib/sse.ts` and live in `hooks/useTutorStream.ts` and `hooks/useInterviewStream.ts`. CodeMirror and react-markdown are bundled. Python completion lives in `components/pythonCompletion.ts`; it merges the language package's scope and built-in sources with CodeMirror's document-word source and adds heuristic attribute completion after a dot.
 
 ## Domain rules to preserve
 
 - Hints reveal strictly in order 1→5. Level 5 returns `reference.py` and makes the problem ineligible for independent mastery.
 - XP is awarded only on the first passing `submit`. The multiplier uses the highest hint level revealed **since the previous passing submit** (all hints for the first pass). Later hints never change a past award.
 - Mastery is best-solve-ever: a passing submit with attributed hint level 0 is mastered; later hints do not demote; an independent re-solve upgrades a hinted solve and awards no extra XP.
-- Hidden test inputs, expected values, and actual values never leave the server — not in run responses, not in tutor context.
+- Hidden test inputs, expected values, and actual values never leave the server — not in run responses, not in mentor or interview context.
 - Streaks count any local day with an attempt. Manual mistake classifications upsert by `attempt_id`.
 - Every problem has exactly four hints, at least two visible and four hidden cases, and a reference that passes every case through the real runner.
 - Quiz content lives in `content/quizzes/<pattern>.yaml`. Each question has exactly one `wrong`, one `brute`, and one `interview` option, and is graded in the browser; quiz answers award no XP and write no database rows.
+- Interview sessions omit the pattern, tags, complexity, hints, and reference until finished. In-session attempts are those with `created_at >= started_at`. The report verdict is parsed from its first `Verdict:` line. Interview submissions count as normal attempts. There is no server-side hint lockout; the UI never offers hints.
 
 ## Local-only safety
 

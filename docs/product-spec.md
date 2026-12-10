@@ -43,11 +43,16 @@ product is undecided; optimize for learning value, not for a future launch.
    Quiz page: answers and explanations are graded in the browser, and quiz
    results award no XP and store nothing in the database.
 3. **Mentoring.** Grow the Socratic tutor into an ongoing mentoring
-   experience. The existing tutor is the starting point; the exact scope is
+   experience. **Initial version delivered 2026-12-10:** the problem-page chat
+   is now a mentor with pattern context, attempt history, quick prompts, and a
+   post-submission debrief. Ongoing mentoring beyond a single problem is still
    open.
 4. **Interview simulation.** Timed, no-hint, interview-style practice with
    follow-up questions, complexity discussion, and a written report, as
-   described in §8.
+   described in §8. **Initial version delivered 2026-12-10** as the Interview
+   page: a random hidden-pattern problem, timer, conversational interviewer,
+   hint lockout, and a written report. Full eight-dimension evaluation, voice,
+   and analytics remain open.
 
 ### Not current priorities
 

@@ -7,14 +7,17 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool
 
 from app.db import models as _models  # noqa: F401  (register tables)
 from app.db.base import Base
 
 
-def _create_engine(db_path: Path) -> AsyncEngine:
+def create_engine(db_path: Path) -> AsyncEngine:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_async_engine(f"sqlite+aiosqlite:///{db_path}")
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{db_path}", poolclass=NullPool
+    )
 
     @event.listens_for(engine.sync_engine, "connect")
     def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
@@ -26,15 +29,20 @@ def _create_engine(db_path: Path) -> AsyncEngine:
     return engine
 
 
-async def init_db(db_path: Path) -> None:
-    engine = _create_engine(db_path)
+async def init_db(db_path: Path, engine: AsyncEngine | None = None) -> None:
+    own_engine = engine is None
+    engine = engine or create_engine(db_path)
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
     finally:
-        await engine.dispose()
+        if own_engine:
+            await engine.dispose()
 
 
-def session_factory(db_path: Path) -> async_sessionmaker[AsyncSession]:
-    engine = _create_engine(db_path)
-    return async_sessionmaker(engine, expire_on_commit=False)
+def session_factory(
+    db_path: Path, engine: AsyncEngine | None = None
+) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(
+        engine or create_engine(db_path), expire_on_commit=False
+    )

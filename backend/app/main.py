@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import catalog, meta, problems, profile
 from app.config import Settings
 from app.content.registry import ContentRegistry, load_content
-from app.db.session import init_db, session_factory
+from app.db.session import create_engine, init_db, session_factory
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -14,11 +14,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        await init_db(settings.db_path)
+        engine = create_engine(settings.db_path)
+        await init_db(settings.db_path, engine=engine)
         app.state.settings = settings
         app.state.content = ContentRegistry(load_content(settings.content_dir))
-        app.state.session_factory = session_factory(settings.db_path)
-        yield
+        app.state.engine = engine
+        app.state.session_factory = session_factory(settings.db_path, engine=engine)
+        try:
+            yield
+        finally:
+            await engine.dispose()
 
     app = FastAPI(
         title="DSA Academy",

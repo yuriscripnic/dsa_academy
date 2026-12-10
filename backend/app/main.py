@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import catalog, meta, problems, profile
+from app.api import catalog, meta, problems, profile, tutor
 from app.config import Settings
 from app.content.registry import ContentRegistry, load_content
 from app.db.session import create_engine, init_db, session_factory
+from app.services.tutor_providers import build_provider
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.content = ContentRegistry(load_content(settings.content_dir))
         app.state.engine = engine
         app.state.session_factory = session_factory(settings.db_path, engine=engine)
+        app.state.tutor_provider = build_provider(settings)
         try:
             yield
         finally:
@@ -41,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog.router)
     app.include_router(problems.router)
     app.include_router(profile.router)
+    app.include_router(tutor.router)
     return app
 
 

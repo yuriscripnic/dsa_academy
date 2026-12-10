@@ -70,3 +70,6 @@ class Problem(BaseModel):
 class ContentBundle(BaseModel):
     patterns: dict[str, PatternContent]
     problems: dict[str, Problem]
+
+    def problem(self, slug: str) -> Problem:
+        return self.problems[slug]

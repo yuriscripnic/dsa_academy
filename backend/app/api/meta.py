@@ -1,12 +1,11 @@
 """Health and configuration endpoints."""
 
-import os
-
 from fastapi import APIRouter, Depends
 
 from app.api.deps import get_settings
 from app.config import Settings
 from app.schemas.common import ConfigOut, HealthOut
+from app.services.tutor_providers import has_anthropic_credentials
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -18,12 +17,9 @@ def health(settings: Settings = Depends(get_settings)) -> HealthOut:
 
 @router.get("/config", response_model=ConfigOut)
 def config(settings: Settings = Depends(get_settings)) -> ConfigOut:
-    if settings.tutor_provider == "anthropic":
-        enabled = bool(os.environ.get("ANTHROPIC_API_KEY"))
-    elif settings.tutor_provider == "openai":
-        enabled = bool(os.environ.get("OPENAI_API_KEY"))
-    else:
-        enabled = False
+    enabled = (
+        settings.tutor_provider == "anthropic" and has_anthropic_credentials()
+    )
     return ConfigOut(
         tutor_enabled=enabled,
         tutor_provider=settings.tutor_provider,

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.content.registry import ContentRegistry
 from app.services.progress import ProgressService
+from app.services.tutor_providers import TutorProvider
 
 
 def get_settings(request: Request) -> Settings:
@@ -30,3 +31,7 @@ def get_progress_service(
     session: AsyncSession = Depends(get_session),
 ) -> ProgressService:
     return ProgressService(session, content, ZoneInfo(settings.timezone))
+
+
+def get_tutor_provider(request: Request) -> TutorProvider:
+    return request.app.state.tutor_provider

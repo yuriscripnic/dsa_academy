@@ -53,6 +53,16 @@ export interface RecentAttempt {
   created_at: string;
 }
 
+export interface LastAttempt {
+  id: number;
+  mode: "run" | "submit";
+  status: string;
+  passed: number;
+  total: number;
+  created_at: string;
+  code: string;
+}
+
 export interface DashboardData {
   profile: Profile;
   patterns: PatternSummary[];
@@ -96,6 +106,7 @@ export interface ProblemDetail {
   reference_code: string | null;
   mastery_state: string;
   max_hint_level: number;
+  last_attempt: LastAttempt | null;
 }
 
 export interface CaseResult {

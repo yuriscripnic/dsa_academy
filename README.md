@@ -18,6 +18,7 @@ deterministic, authored curriculum.
   per-case results, runtime measurement, and mistake classification.
 - XP, levels, current/longest streak, per-pattern mastery, and a dashboard.
 - Optional streaming Socratic tutor with hint-level guardrails.
+- Reopening a problem restores the code from your last run or submission.
 - Everything except the tutor works offline.
 
 ## Prerequisites

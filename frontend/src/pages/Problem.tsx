@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
-import type { RunResponse } from "../api/types";
+import type { LastAttempt, RunResponse } from "../api/types";
 import { CodeEditor } from "../components/CodeEditor";
 import { EmptyState } from "../components/EmptyState";
 import { HintLadder } from "../components/HintLadder";
@@ -18,6 +18,13 @@ import {
   useRunProblem,
 } from "../hooks/queries";
 
+function formatTime(value: string): string {
+  return new Date(value).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function Problem() {
   const { slug: routeSlug } = useParams();
   const slug = routeSlug ?? "";
@@ -29,6 +36,7 @@ export function Problem() {
 
   const [code, setCode] = useState("");
   const [initialized, setInitialized] = useState(false);
+  const [restoredFrom, setRestoredFrom] = useState<LastAttempt | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<RunResponse | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -36,6 +44,7 @@ export function Problem() {
   useEffect(() => {
     setInitialized(false);
     setCode("");
+    setRestoredFrom(null);
     setResult(null);
     setRunError(null);
     setElapsed(0);
@@ -43,7 +52,10 @@ export function Problem() {
 
   useEffect(() => {
     if (problem.data && !initialized) {
-      setCode(problem.data.starter_code);
+      const last = problem.data.last_attempt;
+      const restored = last && last.code.trim() ? last : null;
+      setCode(restored ? restored.code : problem.data.starter_code);
+      setRestoredFrom(restored);
       setInitialized(true);
     }
   }, [problem.data, initialized]);
@@ -68,6 +80,7 @@ export function Problem() {
   const data = problem.data;
   const execute = async (mode: "run" | "submit") => {
     setRunError(null);
+    setRestoredFrom(null);
     try {
       const response = await runProblem.mutateAsync({ code, mode });
       setResult(response);
@@ -108,6 +121,29 @@ export function Problem() {
         }
         center={
           <>
+            {restoredFrom ? (
+              <div
+                data-testid="restore-notice"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-muted"
+              >
+                <span>
+                  Restored your last{" "}
+                  {restoredFrom.mode === "submit" ? "submission" : "run"} ·{" "}
+                  {restoredFrom.status} {restoredFrom.passed}/
+                  {restoredFrom.total} · {formatTime(restoredFrom.created_at)}
+                </span>
+                <button
+                  type="button"
+                  className="text-gold hover:underline"
+                  onClick={() => {
+                    setCode(data.starter_code);
+                    setRestoredFrom(null);
+                  }}
+                >
+                  Use starter code
+                </button>
+              </div>
+            ) : null}
             <CodeEditor value={code} onChange={setCode} />
             <RunControls
               pending={runProblem.isPending}

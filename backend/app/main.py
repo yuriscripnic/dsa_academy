@@ -1,16 +1,41 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api import catalog, meta, problems, profile
 from app.config import Settings
+from app.content.registry import ContentRegistry, load_content
+from app.db.session import init_db, session_factory
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    app = FastAPI(title="DSA Academy", version=settings.app_version)
 
-    @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "version": settings.app_version}
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        await init_db(settings.db_path)
+        app.state.settings = settings
+        app.state.content = ContentRegistry(load_content(settings.content_dir))
+        app.state.session_factory = session_factory(settings.db_path)
+        yield
 
+    app = FastAPI(
+        title="DSA Academy",
+        version=settings.app_version,
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[settings.cors_origin],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(meta.router)
+    app.include_router(catalog.router)
+    app.include_router(problems.router)
+    app.include_router(profile.router)
     return app
 
 

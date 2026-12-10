@@ -37,7 +37,11 @@ async def chat(
 
     async def events():
         async for event in service.stream(
-            request.problem_slug, request.code, request.message
+            request.problem_slug,
+            request.code,
+            request.message,
+            mode=request.mode,
+            attempt_id=request.attempt_id,
         ):
             yield f"data: {json.dumps(event)}\n\n"
 

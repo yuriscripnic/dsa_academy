@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
 from app.content.registry import ContentRegistry, load_content
 from app.db.models import Attempt
@@ -13,23 +14,32 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_prompt_hides_unrevealed_hints_and_reference():
-    problem = load_content(ROOT / "content").problem("pair-sum-indices")
-    context = build_context(problem, [], 0, "code", None, [], 6000)
+    bundle = load_content(ROOT / "content")
+    problem = bundle.problem("pair-sum-indices")
+    pattern = bundle.patterns[problem.meta.pattern]
+    context = build_context(problem, pattern, [], 0, "code", None, [], 6000)
     assert problem.reference_code not in context.system
     assert "Never provide a complete solution" in context.system
     assert "one meaningful question" in context.system.lower()
 
 
 def test_level_five_context_includes_the_reference():
-    problem = load_content(ROOT / "content").problem("pair-sum-indices")
-    context = build_context(problem, list(problem.hints), 5, "code", None, [], 6000)
+    bundle = load_content(ROOT / "content")
+    problem = bundle.problem("pair-sum-indices")
+    pattern = bundle.patterns[problem.meta.pattern]
+    context = build_context(
+        problem, pattern, list(problem.hints), 5, "code", None, [], 6000
+    )
     assert problem.reference_code in context.system
 
 
 def test_context_drops_hidden_test_details():
-    problem = load_content(ROOT / "content").problem("pair-sum-indices")
+    bundle = load_content(ROOT / "content")
+    problem = bundle.problem("pair-sum-indices")
+    pattern = bundle.patterns[problem.meta.pattern]
     context = build_context(
         problem,
+        pattern,
         [],
         0,
         "code",
@@ -42,6 +52,66 @@ def test_context_drops_hidden_test_details():
     )
     assert "SECRET-INPUT" not in context.system
     assert "SECRET-EXPECTED" not in context.system
+
+
+def test_prompt_includes_pattern_context():
+    bundle = load_content(ROOT / "content")
+    problem = bundle.problem("pair-sum-indices")
+    pattern = bundle.patterns[problem.meta.pattern]
+    context = build_context(problem, pattern, [], 0, "code", None, [], 6000)
+    assert pattern.recognition_signals[0] in context.system
+    assert pattern.common_mistakes[0] in context.system
+
+
+class CapturingProvider:
+    def __init__(self) -> None:
+        self.system = ""
+
+    async def stream(self, system, messages):
+        self.system = system
+        yield "ok"
+
+
+async def test_debrief_uses_the_submitted_code(tmp_path):
+    db = tmp_path / "db.sqlite"
+    await init_db(db)
+    content = ContentRegistry(load_content(ROOT / "content"))
+    async with session_factory(db)() as session:
+        session.add(
+            Attempt(
+                problem_slug="pair-sum-indices",
+                mode="submit",
+                code="SUBMITTED-CODE",
+                passed=5,
+                total=7,
+                status="failed",
+                duration_ms=1,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        attempt_id = (
+            await session.execute(select(Attempt.id))
+        ).scalar_one()
+        provider = CapturingProvider()
+        service = TutorService(session, content, provider)
+        chunks = [
+            chunk
+            async for chunk in service.stream(
+                "pair-sum-indices",
+                "EDITOR-CODE",
+                "Debrief my last submission.",
+                mode="debrief",
+                attempt_id=attempt_id,
+            )
+        ]
+    text = "".join(
+        str(chunk["text"]) for chunk in chunks if chunk["type"] == "delta"
+    )
+    assert text == "ok"
+    assert "SUBMITTED-CODE" in provider.system
+    assert "EDITOR-CODE" not in provider.system
+    assert "debrief" in provider.system.lower()
 
 
 @pytest.mark.asyncio

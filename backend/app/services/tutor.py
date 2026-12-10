@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content.registry import ContentRegistry
-from app.content.schema import Hint, Problem
+from app.content.schema import Hint, PatternContent, Problem
 from app.db.models import Attempt, HintReveal, ProblemProgress, TutorMessage
 from app.services.tutor_prompts import render_system_prompt
 from app.services.tutor_providers import TutorProvider
@@ -22,22 +22,28 @@ class TutorContext:
 
 def build_context(
     problem: Problem,
+    pattern: PatternContent,
     revealed_hints: list[Hint],
     max_hint_level: int,
     code: str,
     last_attempt: dict | None,
     messages: list[dict[str, str]],
     max_tokens: int,
+    recent_attempts: list[dict] | None = None,
+    debrief: bool = False,
 ) -> TutorContext:
     visible_hints = [
         hint for hint in revealed_hints if hint.level <= max_hint_level
     ]
     system = render_system_prompt(
         problem=problem,
+        pattern=pattern,
         revealed_hints=visible_hints,
         max_hint_level=max_hint_level,
         code=code[:4000],
         last_attempt=last_attempt,
+        recent_attempts=recent_attempts,
+        debrief=debrief,
     )
     system = system[: max_tokens * 4]
     history: list[dict[str, str]] = []
@@ -101,6 +107,53 @@ class TutorService:
             "total": attempt.total,
         }
 
+    async def _recent_attempts(
+        self, slug: str, limit: int = 5
+    ) -> list[dict]:
+        rows = (
+            await self.session.execute(
+                select(Attempt)
+                .where(Attempt.problem_slug == slug)
+                .order_by(Attempt.id.desc())
+                .limit(limit)
+            )
+        ).scalars().all()
+        return [
+            {
+                "mode": row.mode,
+                "status": row.status,
+                "passed": row.passed,
+                "total": row.total,
+            }
+            for row in rows
+        ]
+
+    async def _attempt_for_debrief(
+        self, slug: str, attempt_id: int | None
+    ) -> tuple[dict, str] | None:
+        query = select(Attempt).where(Attempt.problem_slug == slug)
+        if attempt_id is not None:
+            query = query.where(Attempt.id == attempt_id)
+        attempt = (
+            await self.session.execute(
+                query.order_by(Attempt.id.desc()).limit(1)
+            )
+        ).scalar_one_or_none()
+        if attempt is None:
+            if attempt_id is not None:
+                raise ValueError(
+                    f"attempt {attempt_id} not found for this problem"
+                )
+            return None
+        return (
+            {
+                "status": attempt.status,
+                "passed": attempt.passed,
+                "total": attempt.total,
+            },
+            attempt.code,
+        )
+
     async def _history(self, slug: str) -> list[dict[str, str]]:
         rows = (
             await self.session.execute(
@@ -115,22 +168,40 @@ class TutorService:
         ]
 
     async def stream(
-        self, slug: str, code: str, message: str
+        self,
+        slug: str,
+        code: str,
+        message: str,
+        mode: str = "chat",
+        attempt_id: int | None = None,
     ) -> AsyncIterator[dict[str, object]]:
         try:
             problem = self.content.problem(slug)
+            pattern = self.content.pattern(problem.meta.pattern)
             max_level = await self._max_hint_level(slug)
             revealed = await self._revealed_hints(slug, problem)
-            last_attempt = await self._last_attempt(slug)
+            recent = await self._recent_attempts(slug)
+            last_attempt: dict | None = None
+            if mode == "debrief":
+                loaded = await self._attempt_for_debrief(slug, attempt_id)
+                if loaded is not None:
+                    last_attempt, code = loaded
+                else:
+                    last_attempt = await self._last_attempt(slug)
+            else:
+                last_attempt = await self._last_attempt(slug)
             history = await self._history(slug)
             context = build_context(
                 problem,
+                pattern,
                 revealed,
                 max_level,
                 code,
                 last_attempt,
                 history,
                 self.max_context_tokens,
+                recent_attempts=recent,
+                debrief=(mode == "debrief"),
             )
 
             self.session.add(

@@ -149,3 +149,41 @@ def load_content(content_dir: Path) -> ContentBundle:
         raise ContentError(f"{problems_dir}: no problems found")
 
     return ContentBundle(patterns=patterns, problems=problems)
+
+
+_DIFFICULTY_RANK = {"beginner": 0, "intermediate": 1, "advanced": 2}
+
+
+class ContentRegistry:
+    """Read-only access to validated patterns and problems."""
+
+    def __init__(self, bundle: ContentBundle) -> None:
+        self._bundle = bundle
+
+    @property
+    def bundle(self) -> ContentBundle:
+        return self._bundle
+
+    def problem(self, slug: str) -> Problem:
+        return self._bundle.problems[slug]
+
+    def pattern(self, slug: str) -> PatternContent:
+        return self._bundle.patterns[slug]
+
+    def patterns(self) -> list[PatternContent]:
+        return sorted(self._bundle.patterns.values(), key=lambda item: item.order)
+
+    def problems(self, pattern: str | None = None) -> list[Problem]:
+        items = [
+            problem
+            for problem in self._bundle.problems.values()
+            if pattern is None or problem.meta.pattern == pattern
+        ]
+        return sorted(
+            items,
+            key=lambda problem: (
+                self.pattern(problem.meta.pattern).order,
+                _DIFFICULTY_RANK.get(problem.meta.difficulty, 99),
+                problem.meta.title,
+            ),
+        )

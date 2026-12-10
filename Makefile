@@ -1,4 +1,4 @@
-.PHONY: install dev-backend dev-frontend test
+.PHONY: install dev-backend dev-frontend test validate-content
 
 install:
 	cd backend && uv sync
@@ -11,3 +11,6 @@ dev-frontend:
 
 test:
 	cd backend && .venv/bin/pytest
+
+validate-content:
+	cd backend && .venv/bin/python -m app.content.validate

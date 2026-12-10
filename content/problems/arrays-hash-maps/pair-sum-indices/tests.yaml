@@ -12,7 +12,7 @@ cases:
     expected: [0, 1]
     visible: false
   - name: no-pair
-    args: [[1, 5, 3, 8], 4]
+    args: [[1, 5, 3, 8], 20]
     expected: []
     visible: false
   - name: negative-values

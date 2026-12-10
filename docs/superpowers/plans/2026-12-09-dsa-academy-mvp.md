@@ -76,7 +76,7 @@ Expected: one passing test, no lint or type errors.
 - [ ] **Step 5: Initialize git and commit**
 
 ```bash
-cd /home/yss/workspace/dsa_gamefication
+cd /home/yss/workspace/dsa_academy
 git init -b main
 git add -A
 git commit -m "chore: scaffold backend and health endpoint"

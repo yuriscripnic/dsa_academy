@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Consider the longest increasing subsequence that ends at each index.
+      Which earlier index could it extend?
+  - level: 2
+    text: >-
+      A subsequence ending at `i` can follow any `j < i` where
+      `nums[j] < nums[i]`.
+  - level: 3
+    text: >-
+      Let `dp[i]` be the longest increasing subsequence ending at `i`,
+      initialized to 1. Then `dp[i] = 1 + max(dp[j])` over `j < i` with
+      `nums[j] < nums[i]`.
+  - level: 4
+    text: >-
+      Pseudocode: `dp = [1] * len(nums)`; for `i` in range(len(nums)): for `j`
+      in range(i): if `nums[j] < nums[i]`: `dp[i] = max(dp[i], dp[j] + 1)`;
+      return `max(dp)`.

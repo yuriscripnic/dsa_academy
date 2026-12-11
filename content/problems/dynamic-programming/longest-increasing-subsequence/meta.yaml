@@ -1,0 +1,13 @@
+slug: longest-increasing-subsequence
+title: Longest Increasing Subsequence
+pattern: dynamic-programming
+difficulty: intermediate
+estimated_minutes: 30
+function_name: length_of_lis
+parameters:
+  - name: nums
+    type: list[int]
+return_type: int
+time_complexity: O(n^2)
+space_complexity: O(n)
+tags: [dynamic-programming, sequence]

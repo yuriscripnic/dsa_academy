@@ -1,0 +1,13 @@
+slug: max-subarray
+title: Maximum Subarray
+pattern: dynamic-programming
+difficulty: beginner
+estimated_minutes: 15
+function_name: max_subarray
+parameters:
+  - name: nums
+    type: list[int]
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [dynamic-programming, kadane]

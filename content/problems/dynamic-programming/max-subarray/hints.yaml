@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Consider the best subarray that ends at each index. What can you do with
+      the best subarray ending at the previous index?
+  - level: 2
+    text: >-
+      Either extend the previous best subarray with the current value, or start
+      a new subarray here. Keep the larger of the two.
+  - level: 3
+    text: >-
+      Keep `current`, the best sum ending at the current index, and `best`, the
+      overall answer. Then `current = max(x, current + x)` and
+      `best = max(best, current)`.
+  - level: 4
+    text: >-
+      Pseudocode: `best = current = nums[0]`; for `x` in `nums[1:]`:
+      `current = max(x, current + x)`; `best = max(best, current)`; return
+      `best`.

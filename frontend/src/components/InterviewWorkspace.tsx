@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import type { RunResponse } from "../api/types";
 import {
@@ -135,24 +137,25 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
           ) : null}
         </div>
       </div>
+      <ProblemStatement
+        statement={session.problem.statement}
+        examples={session.problem.examples}
+        meta={{
+          title: session.problem.title,
+          difficulty: session.problem.difficulty,
+          estimated_minutes: session.problem.estimated_minutes,
+          function_name: session.problem.function_name,
+        }}
+      />
       <div
-        className={`grid gap-4 md:grid-cols-2 ${
+        data-testid="interview-grid"
+        className={`grid gap-4 ${
           chatExpanded
-            ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
-            : ""
+            ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+            : "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         }`}
       >
-        <div className="space-y-4">
-          <ProblemStatement
-            statement={session.problem.statement}
-            examples={session.problem.examples}
-            meta={{
-              title: session.problem.title,
-              difficulty: session.problem.difficulty,
-              estimated_minutes: session.problem.estimated_minutes,
-              function_name: session.problem.function_name,
-            }}
-          />
+        <div data-testid="code-panel" className="space-y-4">
           <CodeEditor value={code} onChange={setCode} disabled={locked} />
           <RunControls
             pending={runProblem.isPending}
@@ -200,16 +203,19 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
                 chatExpanded ? "max-h-[32rem]" : "max-h-72"
               }`}
             >
-              {stream.messages.map((message) => (
-                <p
-                  key={message.id}
-                  className={
-                    message.role === "user" ? "text-parchment" : "text-gold"
-                  }
-                >
-                  {message.content || "…"}
-                </p>
-              ))}
+              {stream.messages.map((message) =>
+                message.role === "user" ? (
+                  <p key={message.id} className="text-parchment">
+                    {message.content || "…"}
+                  </p>
+                ) : (
+                  <div key={message.id} className="mentor-markdown text-gold">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {message.content || "…"}
+                    </ReactMarkdown>
+                  </div>
+                ),
+              )}
             </div>
             {stream.error ? (
               <p className="text-sm text-rose">{stream.error}</p>

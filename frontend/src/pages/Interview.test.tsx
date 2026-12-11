@@ -196,13 +196,56 @@ test("expands and collapses the interviewer panel", async () => {
   mockApi();
   renderInterview("/interview/1");
   const panel = await screen.findByTestId("interviewer-panel");
+  const grid = screen.getByTestId("interview-grid");
+  expect(grid).toContainElement(screen.getByTestId("code-panel"));
+  expect(grid).toContainElement(panel);
   expect(panel).toHaveAttribute("data-expanded", "false");
+  expect(grid.className).toContain(
+    "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+  );
   fireEvent.click(
     screen.getByRole("button", { name: /expand interviewer/i }),
   );
   expect(panel).toHaveAttribute("data-expanded", "true");
+  expect(grid.className).toContain(
+    "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]",
+  );
   fireEvent.click(
     screen.getByRole("button", { name: /collapse interviewer/i }),
   );
   expect(panel).toHaveAttribute("data-expanded", "false");
+});
+
+test("renders interviewer markdown as rich text", async () => {
+  mockApi();
+  const fetchMock = vi.fn(
+    async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                'data: {"type":"delta","text":"**bold**\\n\\n- first\\n- second"}\n\n',
+              ),
+            );
+            controller.enqueue(
+              new TextEncoder().encode('data: {"type":"done"}\n\n'),
+            );
+            controller.close();
+          },
+        }),
+        { status: 200 },
+      ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  renderInterview("/interview/1");
+  fireEvent.change(
+    await screen.findByPlaceholderText(/ask or explain/i),
+    { target: { value: "explain" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: /send/i }));
+  const bold = await screen.findByText("bold");
+  expect(bold.tagName).toBe("STRONG");
+  expect(screen.getByText("first").tagName).toBe("LI");
+  expect(screen.queryByText("**bold**")).not.toBeInTheDocument();
 });

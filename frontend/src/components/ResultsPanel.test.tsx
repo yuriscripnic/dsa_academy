@@ -56,3 +56,18 @@ test("offers a debrief when a handler is provided", () => {
   );
   expect(onDebrief).toHaveBeenCalled();
 });
+
+test("renders a runner error message", () => {
+  render(
+    <ResultsPanel
+      status="error"
+      mistakeType={null}
+      onClassify={() => {}}
+      error={{ type: "ModuleNotFoundError", message: "No module named 'x'" }}
+      summary={{ total: 0, passed: 0, failed: 0, duration_ms: 1 }}
+      cases={[]}
+    />,
+  );
+  expect(screen.getByText("ModuleNotFoundError")).toBeInTheDocument();
+  expect(screen.getByText("No module named 'x'")).toBeInTheDocument();
+});

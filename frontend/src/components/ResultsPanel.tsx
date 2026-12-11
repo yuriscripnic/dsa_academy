@@ -1,4 +1,4 @@
-import type { CaseResult, RunSummary } from "../api/types";
+import type { CaseResult, RunError, RunSummary } from "../api/types";
 import { MistakePicker } from "./MistakePicker";
 
 interface ResultsPanelProps {
@@ -8,6 +8,7 @@ interface ResultsPanelProps {
   mistakeType: string | null;
   onClassify: (type: string) => void;
   onDebrief?: () => void;
+  error?: RunError | null;
 }
 
 export function ResultsPanel({
@@ -17,6 +18,7 @@ export function ResultsPanel({
   mistakeType,
   onClassify,
   onDebrief,
+  error,
 }: ResultsPanelProps) {
   return (
     <section className="space-y-3 rounded-xl border border-white/10 bg-panel p-4">
@@ -28,6 +30,14 @@ export function ResultsPanel({
           {summary.passed}/{summary.total} passed · {summary.duration_ms} ms
         </span>
       </div>
+      {error ? (
+        <div className="rounded-lg border border-rose/40 bg-rose/10 px-3 py-2 text-sm">
+          <p className="font-medium text-rose">{error.type}</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-muted">
+            {error.message}
+          </p>
+        </div>
+      ) : null}
       {onDebrief ? (
         <button
           type="button"

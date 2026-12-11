@@ -159,6 +159,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
               cases={result.cases}
               summary={result.summary}
               mistakeType={result.mistake_type}
+              error={result.error}
               onClassify={(type) =>
                 addMistake.mutate({ attemptId: result.attempt_id, type })
               }

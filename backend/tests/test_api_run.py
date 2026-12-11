@@ -121,3 +121,22 @@ async def test_health_responds_while_run_is_active(client):
     assert health.status_code == 200
     run = await task
     assert run.json()["status"] == "timeout"
+
+
+async def test_run_reports_fatal_error_message(client):
+    body = (
+        await client.post(
+            "/api/problems/pair-sum-indices/run",
+            json={
+                "code": (
+                    "import definitely_missing_module\n\n"
+                    "def pair_sum_indices(nums, target):\n"
+                    "    return []\n"
+                ),
+                "mode": "run",
+            },
+        )
+    ).json()
+    assert body["status"] == "error"
+    assert body["error"]["type"] == "ModuleNotFoundError"
+    assert "definitely_missing_module" in body["error"]["message"]

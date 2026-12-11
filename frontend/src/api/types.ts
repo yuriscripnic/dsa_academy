@@ -152,6 +152,11 @@ export interface Progress {
   first_solved_at: string | null;
 }
 
+export interface RunError {
+  type: string;
+  message: string;
+}
+
 export interface RunResponse {
   attempt_id: number;
   status: string;
@@ -161,6 +166,7 @@ export interface RunResponse {
   mistake_type: string | null;
   profile: Profile;
   progress: Progress;
+  error: RunError | null;
 }
 
 export type InterviewDifficulty = "senior" | "senior_plus" | "staff";

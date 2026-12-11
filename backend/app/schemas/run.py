@@ -38,6 +38,11 @@ class ProgressOut(BaseModel):
     first_solved_at: datetime | None
 
 
+class RunErrorOut(BaseModel):
+    type: str
+    message: str
+
+
 class RunResponse(BaseModel):
     attempt_id: int
     status: str
@@ -47,6 +52,7 @@ class RunResponse(BaseModel):
     mistake_type: str | None
     profile: ProfileOut
     progress: ProgressOut
+    error: RunErrorOut | None = None
 
 
 class MistakeRequest(BaseModel):

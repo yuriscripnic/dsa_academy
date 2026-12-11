@@ -60,6 +60,7 @@ class RunResult:
     duration_ms: int
     stdout: str
     stderr: str
+    fatal: dict[str, Any] | None = None
 
 
 class CodeRunner(Protocol):
@@ -193,6 +194,7 @@ class SubprocessRunner:
                 duration_ms=int((time.perf_counter() - started) * 1000),
                 stdout=stdout,
                 stderr=stderr,
+                fatal=fatal,
             )
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)

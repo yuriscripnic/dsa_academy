@@ -96,3 +96,15 @@ async def test_temp_directory_is_cleaned(monkeypatch):
         "def f():\n    return 1\n", [CaseSpec("x", [], 1, True)]
     )
     assert created and not Path(created[0]).exists()
+
+
+@pytest.mark.asyncio
+async def test_import_error_is_reported_as_fatal():
+    result = await SubprocessRunner().run(
+        "import definitely_missing_module\n\ndef f():\n    return 1\n",
+        [CaseSpec("x", [], 1, True)],
+    )
+    assert result.status == "error"
+    assert result.fatal is not None
+    assert result.fatal["fatal"] == "ModuleNotFoundError"
+    assert "definitely_missing_module" in result.fatal["message"]

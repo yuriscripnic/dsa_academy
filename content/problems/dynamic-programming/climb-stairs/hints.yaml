@@ -1,0 +1,18 @@
+hints:
+  - level: 1
+    text: >-
+      Count the number of ways for `n = 1, 2, 3, 4` by hand. What relationship
+      do the counts have?
+  - level: 2
+    text: >-
+      The final move is either one step from `n - 1` or two steps from
+      `n - 2`. Those two sets of sequences are disjoint, so their counts add.
+  - level: 3
+    text: >-
+      Let `ways[i]` be the number of ways to reach step `i`. Then
+      `ways[1] = 1`, `ways[2] = 2`, and
+      `ways[i] = ways[i - 1] + ways[i - 2]` for `i >= 3`.
+  - level: 4
+    text: >-
+      Pseudocode: `a, b = 1, 2`; if `n == 1` return `a`; for `i` from 3 to
+      `n`: `a, b = b, a + b`; return `b`.

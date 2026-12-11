@@ -1,0 +1,13 @@
+slug: climb-stairs
+title: Climbing Stairs
+pattern: dynamic-programming
+difficulty: beginner
+estimated_minutes: 10
+function_name: climb_stairs
+parameters:
+  - name: n
+    type: int
+return_type: int
+time_complexity: O(n)
+space_complexity: O(1)
+tags: [dynamic-programming, 1d-dp]

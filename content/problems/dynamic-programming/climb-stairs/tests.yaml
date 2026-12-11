@@ -1,0 +1,25 @@
+cases:
+  - name: two-steps
+    args: [2]
+    expected: 2
+    visible: true
+  - name: three-steps
+    args: [3]
+    expected: 3
+    visible: true
+  - name: one-step
+    args: [1]
+    expected: 1
+    visible: false
+  - name: five-steps
+    args: [5]
+    expected: 8
+    visible: false
+  - name: ten-steps
+    args: [10]
+    expected: 89
+    visible: false
+  - name: forty-five-steps
+    args: [45]
+    expected: 1836311903
+    visible: false

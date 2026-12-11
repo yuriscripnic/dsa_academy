@@ -1,0 +1,15 @@
+slug: coin-change
+title: Coin Change
+pattern: dynamic-programming
+difficulty: intermediate
+estimated_minutes: 25
+function_name: coin_change
+parameters:
+  - name: coins
+    type: list[int]
+  - name: amount
+    type: int
+return_type: int
+time_complexity: O(amount * len(coins))
+space_complexity: O(amount)
+tags: [dynamic-programming, unbounded-knapsack]

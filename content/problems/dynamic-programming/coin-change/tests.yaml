@@ -1,0 +1,25 @@
+cases:
+  - name: standard
+    args: [[1, 2, 5], 11]
+    expected: 3
+    visible: true
+  - name: impossible
+    args: [[2], 3]
+    expected: -1
+    visible: true
+  - name: zero-amount
+    args: [[1], 0]
+    expected: 0
+    visible: false
+  - name: four-coins
+    args: [[2, 5, 10, 1], 27]
+    expected: 4
+    visible: false
+  - name: large-amount
+    args: [[186, 419, 83, 408], 6249]
+    expected: 20
+    visible: false
+  - name: no-combination
+    args: [[3, 7], 5]
+    expected: -1
+    visible: false

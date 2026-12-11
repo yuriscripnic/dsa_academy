@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Solve every smaller amount first. What does the last coin tell you about
+      the amount that came before it?
+  - level: 2
+    text: >-
+      If the last coin has value `c`, the remaining amount is `amount - c`, and
+      the answer is one more than the best answer for that remainder.
+  - level: 3
+    text: >-
+      Let `dp[a]` be the fewest coins for `a`, with `dp[0] = 0` and infinity
+      for unreachable amounts. Then `dp[a] = min(dp[a - c] + 1)` over every coin
+      `c <= a`.
+  - level: 4
+    text: >-
+      Pseudocode: `dp = [0] + [inf] * amount`; for `a` in 1..amount: for `c` in
+      coins: if `c <= a`: `dp[a] = min(dp[a], dp[a - c] + 1)`; return `-1` if
+      `dp[amount]` is inf, else `dp[amount]`.

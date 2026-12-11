@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import { useTutorStream } from "../hooks/useTutorStream";
 
@@ -75,16 +77,19 @@ export function TutorPanel({
         </button>
       </div>
       <div aria-live="polite" className="max-h-72 space-y-2 overflow-y-auto text-sm">
-        {messages.map((message, index) => (
-          <p
-            key={index}
-            className={
-              message.role === "user" ? "text-parchment" : "text-gold"
-            }
-          >
-            {message.content || "…"}
-          </p>
-        ))}
+        {messages.map((message, index) =>
+          message.role === "user" ? (
+            <p key={index} className="text-parchment">
+              {message.content || "…"}
+            </p>
+          ) : (
+            <div key={index} className="mentor-markdown text-gold">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {message.content || "…"}
+              </ReactMarkdown>
+            </div>
+          ),
+        )}
       </div>
       <p className="text-xs text-muted">
         Chat sends the problem, revealed hints, your code, and recent messages

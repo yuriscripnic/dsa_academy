@@ -60,3 +60,28 @@ test("debrief sends the attempt id and debrief mode", async () => {
   expect(body.mode).toBe("debrief");
   expect(body.attempt_id).toBe(7);
 });
+
+test("renders mentor markdown as rich text", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(
+        new TextEncoder().encode(
+          'data: {"type":"delta","text":"**bold**\\n\\n- first\\n- second"}\n\n',
+        ),
+      );
+      controller.enqueue(new TextEncoder().encode('data: {"type":"done"}\n\n'));
+      controller.close();
+    },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(stream, { status: 200 })),
+  );
+  render(<TutorPanel problemSlug="pair-sum-indices" code="x" enabled />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "explain" } });
+  fireEvent.click(screen.getByRole("button", { name: /send/i }));
+  const bold = await screen.findByText("bold");
+  expect(bold.tagName).toBe("STRONG");
+  expect(screen.getByText("first").tagName).toBe("LI");
+  expect(screen.queryByText("**bold**")).not.toBeInTheDocument();
+});

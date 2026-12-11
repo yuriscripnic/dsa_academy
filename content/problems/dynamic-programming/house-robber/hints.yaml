@@ -1,0 +1,17 @@
+hints:
+  - level: 1
+    text: >-
+      For each house, decide whether to rob it. What does robbing it exclude?
+  - level: 2
+    text: >-
+      If you take house `i`, you cannot take `i - 1`, but you can take the best
+      result through `i - 2`.
+  - level: 3
+    text: >-
+      Let `dp[i]` be the best total through house `i`. Then
+      `dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])`, with `dp[-1] = 0` and
+      `dp[-2] = 0`.
+  - level: 4
+    text: >-
+      Pseudocode: `previous, current = 0, 0`; for each `x`: `previous,
+      current = current, max(current, previous + x)`; return `current`.

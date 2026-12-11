@@ -1,0 +1,25 @@
+cases:
+  - name: four-houses
+    args: [[1, 2, 3, 1]]
+    expected: 4
+    visible: true
+  - name: five-houses
+    args: [[2, 7, 9, 3, 1]]
+    expected: 12
+    visible: true
+  - name: one-house
+    args: [[5]]
+    expected: 5
+    visible: false
+  - name: pairs
+    args: [[2, 1, 1, 2]]
+    expected: 4
+    visible: false
+  - name: empty-values
+    args: [[0, 0, 0]]
+    expected: 0
+    visible: false
+  - name: ends
+    args: [[10, 1, 1, 10]]
+    expected: 20
+    visible: false

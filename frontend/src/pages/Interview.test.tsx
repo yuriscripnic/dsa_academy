@@ -191,3 +191,18 @@ test("sends a message to the interviewer and streams the reply", async () => {
   const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
   expect(body.message).toBe("A hash map.");
 });
+
+test("expands and collapses the interviewer panel", async () => {
+  mockApi();
+  renderInterview("/interview/1");
+  const panel = await screen.findByTestId("interviewer-panel");
+  expect(panel).toHaveAttribute("data-expanded", "false");
+  fireEvent.click(
+    screen.getByRole("button", { name: /expand interviewer/i }),
+  );
+  expect(panel).toHaveAttribute("data-expanded", "true");
+  fireEvent.click(
+    screen.getByRole("button", { name: /collapse interviewer/i }),
+  );
+  expect(panel).toHaveAttribute("data-expanded", "false");
+});

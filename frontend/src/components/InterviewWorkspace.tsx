@@ -31,6 +31,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const [result, setResult] = useState<RunResponse | null>(null);
   const [now, setNow] = useState(Date.now());
   const [finishedNow, setFinishedNow] = useState(false);
+  const [chatExpanded, setChatExpanded] = useState(false);
   const session = query.data;
   const slug = session?.problem.slug ?? "";
   const runProblem = useRunProblem(slug);
@@ -134,7 +135,13 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
           ) : null}
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div
+        className={`grid gap-4 md:grid-cols-2 ${
+          chatExpanded
+            ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
+            : ""
+        }`}
+      >
         <div className="space-y-4">
           <ProblemStatement
             statement={session.problem.statement}
@@ -167,13 +174,31 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
           ) : null}
         </div>
         <div className="space-y-4">
-          <section className="rounded-xl border border-white/10 bg-panel p-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Interviewer
-            </h2>
+          <section
+            data-testid="interviewer-panel"
+            data-expanded={chatExpanded ? "true" : "false"}
+            className="rounded-xl border border-white/10 bg-panel p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+                Interviewer
+              </h2>
+              <button
+                type="button"
+                aria-pressed={chatExpanded}
+                onClick={() => setChatExpanded((value) => !value)}
+                className="text-xs text-muted hover:text-parchment"
+              >
+                {chatExpanded
+                  ? "Collapse interviewer"
+                  : "Expand interviewer"}
+              </button>
+            </div>
             <div
               aria-live="polite"
-              className="mt-2 max-h-72 space-y-2 overflow-y-auto text-sm"
+              className={`mt-2 space-y-2 overflow-y-auto text-sm ${
+                chatExpanded ? "max-h-[32rem]" : "max-h-72"
+              }`}
             >
               {stream.messages.map((message) => (
                 <p

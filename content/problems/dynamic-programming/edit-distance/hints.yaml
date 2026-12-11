@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Compare prefixes of the two words. What does the last character of each
+      prefix tell you?
+  - level: 2
+    text: >-
+      When the last characters match, no operation is needed for them.
+      Otherwise the last edit is an insertion, a deletion, or a replacement.
+  - level: 3
+    text: >-
+      Let `dp[i][j]` be the distance between `word1[:i]` and `word2[:j]`. On a
+      match `dp[i][j] = dp[i-1][j-1]`; otherwise
+      `dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])`. The first row
+      and column are the base cases.
+  - level: 4
+    text: >-
+      Pseudocode: build an `(m+1) x (n+1)` table; set row 0 to `0..n` and
+      column 0 to `0..m`; fill row by row with the recurrence; return
+      `dp[m][n]`.

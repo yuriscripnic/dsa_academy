@@ -1,0 +1,15 @@
+slug: edit-distance
+title: Edit Distance
+pattern: dynamic-programming
+difficulty: advanced
+estimated_minutes: 40
+function_name: min_distance
+parameters:
+  - name: word1
+    type: str
+  - name: word2
+    type: str
+return_type: int
+time_complexity: O(mn)
+space_complexity: O(mn)
+tags: [dynamic-programming, 2d-dp, strings]

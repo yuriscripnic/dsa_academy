@@ -11,13 +11,13 @@ The vertical-slice MVP of **DSA Academy** is complete on `main` (developed on `f
 
 Read the relevant section of the design before changing behavior it defines. Recent feature work has its own design and plan under the same directories: restoring the last submitted code, the 2026-12-10 content expansion, and the pattern quiz.
 
-As of 2026-12-10 the curriculum has five patterns and 32 problems, the app has a Quiz page, and the editor completes document-wide identifiers plus attributes for common built-in types.
+As of 2026-12-10 the curriculum has six patterns and 38 problems, the app has a Quiz page, and the editor completes document-wide identifiers plus attributes for common built-in types.
 
 ## Product direction and priorities
 
 Authoritative statement: `docs/product-spec.md` §1a (2026-12-10). Priorities, in order:
 
-1. **Content expansion** — delivered 2026-12-10: five patterns, 32 problems.
+1. **Content expansion** — delivered 2026-12-10: six patterns, 38 problems.
 2. **Pattern multiple-choice trainer** — delivered 2026-12-10 as the Quiz page; clickable options contrast wrong, brute-force, and interview-level approaches.
 3. **Mentoring** — grow the tutor into an ongoing mentoring experience; explicit scope is still open.
 4. **Interview simulation** — timed, no-hint practice with follow-ups, complexity discussion, and a written report.
@@ -79,7 +79,7 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 ```text
 backend/app/       FastAPI app, content, core rules, services, schemas
 backend/tests/     pytest suite (runner, content, domain, API, tutor)
-content/           patterns, 32 problems, and the pattern quiz
+content/           patterns, 38 problems, and the pattern quiz
 frontend/src/      React SPA, components, hooks, API client
 data/              local SQLite database (gitignored)
 docs/              product spec, design, plan

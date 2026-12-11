@@ -11,9 +11,9 @@ deterministic, authored curriculum.
 
 ## What is included
 
-- Five pattern branches: Arrays & Hash Maps, Two Pointers, Sliding Window,
-  Binary Search, and Stack & Monotonic Stack.
-- 32 original problems with statements, constraints, four progressive hints,
+- Six pattern branches: Arrays & Hash Maps, Two Pointers, Sliding Window,
+  Binary Search, Stack & Monotonic Stack, and Dynamic Programming.
+- 38 original problems with statements, constraints, four progressive hints,
   visible and hidden tests, validated reference solutions, and starter code.
 - A pattern quiz whose clickable options contrast wrong, brute-force, and
   interview-level approaches, with an explanation after each answer.
@@ -35,7 +35,7 @@ deterministic, authored curriculum.
 This is primarily a **personal self-study tool**; a production release is not
 decided. Current priorities, in order:
 
-1. **Content expansion** — delivered 2026-12-10: five patterns and 32 problems.
+1. **Content expansion** — delivered 2026-12-10: six patterns and 38 problems.
 2. **Pattern multiple-choice trainer** — delivered 2026-12-10 as the Quiz page.
 3. **Mentoring** — grow the optional tutor into an ongoing mentoring
    experience.

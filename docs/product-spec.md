@@ -34,7 +34,7 @@ product is undecided; optimize for learning value, not for a future launch.
    and validated reference code — for all relevant patterns and problems, not
    only the initial 14-problem slice. A pattern is covered only when its
    problems and reference solutions are authored and validated. **Delivered
-   2026-12-10:** five patterns and 32 problems, all references validated.
+   2026-12-10:** six patterns and 38 problems, all references validated.
 2. **Pattern multiple-choice trainer.** A new questionnaire modality that
    works alongside the existing problem workspace. Each question presents a
    scenario or snippet with clickable options that contrast a **wrong**

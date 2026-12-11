@@ -1,0 +1,34 @@
+questions:
+  - id: dp-climb-state
+    prompt: >-
+      You can climb 1 or 2 steps at a time. How many distinct ways reach step
+      `n`? Which approach do you present?
+    options:
+      - kind: wrong
+        text: Return `n`, because each step is one of `n` positions.
+      - kind: interview
+        text: >-
+          Build `ways[i] = ways[i - 1] + ways[i - 2]` with two rolling values,
+          starting from `ways[1] = 1` and `ways[2] = 2`.
+      - kind: brute
+        text: Enumerate every sequence of 1s and 2s recursively.
+    explanation: >-
+      The last move is either one step from `n - 1` or two steps from `n - 2`,
+      so the counts add. Enumeration recomputes the same subproblems.
+  - id: dp-coin-greedy
+    prompt: >-
+      Find the fewest coins for an amount with arbitrary denominations. Which
+      plan is safe?
+    options:
+      - kind: interview
+        text: >-
+          Compute `dp[a] = min(dp[a - c] + 1)` over every coin `c <= a`, with
+          `dp[0] = 0` and infinity for unreachable amounts.
+      - kind: brute
+        text: Try every combination of coins recursively.
+      - kind: wrong
+        text: >-
+          Always take the largest coin that fits until the amount reaches zero.
+    explanation: >-
+      Greedy fails when a locally large coin blocks a better combination. The
+      DP considers every possible last coin for each amount.

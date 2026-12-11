@@ -1,0 +1,27 @@
+slug: dynamic-programming
+title: Dynamic Programming
+description: >-
+  Break a problem into overlapping subproblems, define a state, and reuse
+  solved states instead of recomputing them.
+notes:
+  - Define the state and the recurrence before writing loops.
+  - Overlapping subproblems and optimal substructure are the signal.
+  - Choose top-down memoization or bottom-up tabulation; both need a base case.
+recognition_signals:
+  - The same subproblem appears more than once.
+  - An optimal answer is built from optimal answers to smaller inputs.
+  - You are counting ways, minimizing or maximizing cost, or testing feasibility over choices.
+use_when:
+  - Sequences, grids, knapsack-style choices, or string alignment.
+  - A greedy choice is not obviously safe.
+  - The state space is small enough to compute every relevant state.
+avoid_when:
+  - The subproblems are independent, as in divide and conquer.
+  - A greedy exchange argument proves the local choice is safe.
+  - The state space is too large without compression.
+typical_complexity: O(states × transitions); often O(n), O(n²), or O(nm)
+common_mistakes:
+  - Missing or wrong base cases.
+  - Reading a state before it is computed, usually from the wrong loop order.
+  - Keeping dimensions that the recurrence does not need.
+order: 6

@@ -17,8 +17,9 @@ def test_loads_seed_content():
         "sliding-window",
         "binary-search",
         "stack-monotonic",
+        "dynamic-programming",
     }
-    assert len(bundle.problems) == 32
+    assert len(bundle.problems) == 38
     assert len(bundle.patterns["sliding-window"].notes) == 3
     assert {"pair-sum-indices", "sorted-pair-sum"} <= set(bundle.problems)
     problem = bundle.problems["pair-sum-indices"]

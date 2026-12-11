@@ -10,6 +10,7 @@ async def test_catalog_lists_patterns_and_problems(client):
         "sliding-window",
         "binary-search",
         "stack-monotonic",
+        "dynamic-programming",
     }
     notes = {pattern["slug"]: pattern["notes"] for pattern in patterns}
     assert notes["sliding-window"] == [

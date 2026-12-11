@@ -36,6 +36,12 @@ EXPECTED = {
     "daily-temperatures",
     "decode-string",
     "largest-rectangle-histogram",
+    "climb-stairs",
+    "max-subarray",
+    "house-robber",
+    "coin-change",
+    "longest-increasing-subsequence",
+    "edit-distance",
 }
 
 

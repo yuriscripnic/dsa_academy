@@ -26,6 +26,12 @@ class FakeProvider:
             yield "What is your approach?"
 
 
+class FailingProvider:
+    async def stream(self, system, messages):
+        raise RuntimeError("provider down")
+        yield ""
+
+
 async def make_service(tmp_path, provider=None):
     db = tmp_path / "db.sqlite"
     await init_db(db)
@@ -164,4 +170,56 @@ async def test_chat_after_finish_raises_closed(tmp_path):
             chunk
             async for chunk in service.stream_chat(created.id, "again", "code")
         ]
+    await service.session.close()
+
+
+async def test_finish_with_failing_provider_falls_back(tmp_path):
+    service = await make_service(tmp_path, FailingProvider())
+    created = await service.create_session("senior")
+    chunks = [
+        chunk async for chunk in service.stream_report(created.id, "code")
+    ]
+    assert any(chunk["type"] == "error" for chunk in chunks)
+    report = "".join(
+        str(chunk["text"]) for chunk in chunks if chunk["type"] == "delta"
+    )
+    stored = await service.get(created.id)
+    assert "Verdict:" in report
+    assert stored.status == "finished" and stored.report == report
+    await service.session.close()
+
+
+async def test_chat_requires_a_provider(tmp_path):
+    service = await make_service(tmp_path)
+    created = await service.create_session("senior")
+    chunks = [
+        chunk async for chunk in service.stream_chat(created.id, "hi", "code")
+    ]
+    assert chunks == [
+        {"type": "error", "message": "interviewer is not configured"}
+    ]
+    messages = await service.messages(created.id)
+    assert [message.role for message in messages] == ["assistant"]
+    await service.session.close()
+
+
+async def test_fallback_report_uses_a_passed_attempt(tmp_path):
+    service = await make_service(tmp_path)
+    created = await service.create_session("senior")
+    service.session.add(
+        Attempt(
+            problem_slug=created.problem_slug,
+            mode="submit",
+            code="x",
+            passed=7,
+            total=7,
+            status="passed",
+            duration_ms=1,
+            created_at=datetime.now(UTC),
+        )
+    )
+    await service.session.commit()
+    [chunk async for chunk in service.stream_report(created.id, "code")]
+    stored = await service.get(created.id)
+    assert stored.verdict == "solid"
     await service.session.close()

@@ -7,9 +7,10 @@ import { pythonCompletions } from "./pythonCompletion";
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }
 
-export function CodeEditor({ value, onChange }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, disabled }: CodeEditorProps) {
   return (
     <div
       data-testid="code-editor"
@@ -19,6 +20,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
         value={value}
         height="360px"
         theme="dark"
+        editable={!disabled}
         basicSetup={{ autocompletion: false }}
         extensions={[
           python(),

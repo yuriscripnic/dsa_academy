@@ -201,6 +201,9 @@ class InterviewService:
         session = await self.get(session_id)
         if session.status != "active":
             raise InterviewClosedError("interview is finished")
+        if isinstance(self.provider, DisabledProvider):
+            yield {"type": "error", "message": "interviewer is not configured"}
+            return
         problem = self.content.problem(session.problem_slug)
         history = await self.messages(session_id)
         attempts = await self._in_session_attempts(session)
@@ -325,6 +328,7 @@ class InterviewService:
                 session, problem, code, attempts, elapsed, messages
             )
             parts: list[str] = []
+            failed = False
             try:
                 async for chunk in self.provider.stream(
                     system, [{"role": "user", "content": "Write the report."}]
@@ -332,9 +336,20 @@ class InterviewService:
                     parts.append(chunk)
                     yield {"type": "delta", "text": chunk}
             except Exception as exc:  # noqa: BLE001 - surface a safe SSE error
+                failed = True
                 yield {"type": "error", "message": str(exc)}
-                return
-            report = "".join(parts)
+            partial = "".join(parts).strip()
+            if failed or not partial:
+                fallback = self._fallback_report(attempts, elapsed)
+                if partial:
+                    addition = f"\n\n---\n\n{fallback}"
+                    report = partial + addition
+                    yield {"type": "delta", "text": addition}
+                else:
+                    report = fallback
+                    yield {"type": "delta", "text": fallback}
+            else:
+                report = partial
         session.report = report
         session.verdict = parse_verdict(report)
         session.status = "finished"

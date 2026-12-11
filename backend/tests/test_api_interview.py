@@ -1,3 +1,9 @@
+from datetime import UTC, datetime
+
+from app.db.models import InterviewSession
+from app.db.session import session_factory
+
+
 class FakeProvider:
     async def stream(self, system, messages):
         if "interview report" in system.lower():
@@ -89,3 +95,33 @@ async def test_unknown_session_is_404(client):
     assert (
         await client.get("/api/interview/sessions/999")
     ).status_code == 404
+
+
+async def test_chat_requires_a_provider(client):
+    created = await create_session(client)
+    response = await client.post(
+        f"/api/interview/sessions/{created['id']}/chat",
+        json={"message": "hi", "code": "x"},
+    )
+    assert response.status_code == 503
+
+
+async def test_list_and_detail_tolerate_missing_content(app, client):
+    async with session_factory(app.state.settings.db_path)() as session:
+        row = InterviewSession(
+            problem_slug="removed-problem",
+            difficulty="senior",
+            time_limit_s=2100,
+            started_at=datetime.now(UTC),
+            status="finished",
+            report="Verdict: Solid",
+            verdict="solid",
+        )
+        session.add(row)
+        await session.commit()
+        session_id = row.id
+    listed = (await client.get("/api/interview/sessions")).json()
+    assert any(item["problem_title"] == "removed-problem" for item in listed)
+    detail = await client.get(f"/api/interview/sessions/{session_id}")
+    assert detail.status_code == 200
+    assert detail.json()["problem"]["slug"] == "removed-problem"

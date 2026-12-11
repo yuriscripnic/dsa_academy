@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { expect, test, vi } from "vitest";
 
@@ -58,13 +58,21 @@ const SESSION: InterviewSession = {
   verdict: null,
 };
 
-function mockApi() {
+function mockApi(session: InterviewSession = SESSION) {
   vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/config") {
+      return {
+        tutor_enabled: true,
+        tutor_provider: "openai",
+        tutor_model: "deepseek-v4.1-flash",
+        app_version: "0.1.0",
+      };
+    }
     if (path === "/api/interview/sessions") {
       return [SUMMARY];
     }
     if (path === "/api/interview/sessions/1") {
-      return SESSION;
+      return session;
     }
     throw new Error(`unexpected path ${path}`);
   });
@@ -129,4 +137,57 @@ test("finish streams and renders the report", async () => {
     await screen.findByRole("button", { name: /finish interview/i }),
   );
   expect(await screen.findByText(/Verdict: Solid/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /finish interview/i }),
+    ).toBeDisabled(),
+  );
+});
+
+test("locks the workspace when time is up", async () => {
+  mockApi({
+    ...SESSION,
+    started_at: new Date(Date.now() - 36 * 60_000).toISOString(),
+  });
+  renderInterview("/interview/1");
+  expect(await screen.findByText(/time is up/i)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /run visible tests/i }),
+  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: /submit/i })).toBeDisabled();
+});
+
+test("sends a message to the interviewer and streams the reply", async () => {
+  mockApi();
+  const fetchMock = vi.fn(
+    async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                'data: {"type":"delta","text":"What is your approach?"}\n\n',
+              ),
+            );
+            controller.enqueue(
+              new TextEncoder().encode('data: {"type":"done"}\n\n'),
+            );
+            controller.close();
+          },
+        }),
+        { status: 200 },
+      ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  renderInterview("/interview/1");
+  fireEvent.change(
+    await screen.findByPlaceholderText(/ask or explain/i),
+    { target: { value: "A hash map." } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: /send/i }));
+  expect(
+    await screen.findByText("What is your approach?"),
+  ).toBeInTheDocument();
+  const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  expect(body.message).toBe("A hash map.");
 });

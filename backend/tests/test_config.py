@@ -20,3 +20,12 @@ def test_invalid_timezone_raises():
 
 def test_default_timezone_is_resolved():
     assert Settings().tz is not None
+
+
+def test_openai_key_alias(monkeypatch):
+    monkeypatch.setenv("OPENCODE_API_KEY", "alias-key")
+    monkeypatch.delenv("DSA_OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.openai_api_key is not None
+    assert settings.openai_api_key.get_secret_value() == "alias-key"

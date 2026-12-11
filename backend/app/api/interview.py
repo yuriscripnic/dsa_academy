@@ -17,14 +17,36 @@ from app.schemas.interview import (
     InterviewSessionSummaryOut,
 )
 from app.services.interview import InterviewService
+from app.services.tutor_providers import DisabledProvider
 
 router = APIRouter(prefix="/api/interview", tags=["interview"])
+
+
+def _problem_title(service: InterviewService, slug: str) -> str:
+    try:
+        return service.content.problem(slug).meta.title
+    except KeyError:
+        return slug
 
 
 def _problem_out(
     service: InterviewService, slug: str
 ) -> InterviewProblemOut:
-    problem = service.content.problem(slug)
+    try:
+        problem = service.content.problem(slug)
+    except KeyError:
+        return InterviewProblemOut(
+            slug=slug,
+            title=slug,
+            difficulty="unknown",
+            estimated_minutes=0,
+            function_name="",
+            parameters=[],
+            return_type="",
+            statement="This problem is no longer in the curriculum.",
+            examples=[],
+            starter_code="",
+        )
     return InterviewProblemOut(**service.problem_payload(problem))
 
 
@@ -77,7 +99,7 @@ async def list_sessions(
     return [
         InterviewSessionSummaryOut(
             id=row.id,
-            problem_title=service.content.problem(row.problem_slug).meta.title,
+            problem_title=_problem_title(service, row.problem_slug),
             difficulty=row.difficulty,
             status=row.status,
             started_at=row.started_at,
@@ -113,6 +135,10 @@ async def chat(
         raise HTTPException(status_code=404, detail="interview not found") from exc
     if session.status != "active":
         raise HTTPException(status_code=409, detail="interview is finished")
+    if isinstance(service.provider, DisabledProvider):
+        raise HTTPException(
+            status_code=503, detail="interviewer is not configured"
+        )
     return StreamingResponse(
         _sse(service.stream_chat(session_id, request.message, request.code)),
         media_type="text/event-stream",

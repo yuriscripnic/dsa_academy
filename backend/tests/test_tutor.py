@@ -112,6 +112,32 @@ async def test_debrief_uses_the_submitted_code(tmp_path):
     assert "SUBMITTED-CODE" in provider.system
     assert "EDITOR-CODE" not in provider.system
     assert "debrief" in provider.system.lower()
+    assert "Recent attempts" in provider.system
+    assert "- submit failed 5/7" in provider.system
+
+
+async def test_debrief_rejects_an_unknown_attempt(tmp_path):
+    db = tmp_path / "db.sqlite"
+    await init_db(db)
+    content = ContentRegistry(load_content(ROOT / "content"))
+    async with session_factory(db)() as session:
+        service = TutorService(session, content, CapturingProvider())
+        chunks = [
+            chunk
+            async for chunk in service.stream(
+                "pair-sum-indices",
+                "code",
+                "Debrief.",
+                mode="debrief",
+                attempt_id=9999,
+            )
+        ]
+    assert chunks == [
+        {
+            "type": "error",
+            "message": "attempt 9999 not found for this problem",
+        }
+    ]
 
 
 @pytest.mark.asyncio

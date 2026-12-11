@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { RunResponse } from "../api/types";
 import {
   useAddMistake,
+  useConfig,
   useInterviewSession,
   useRunProblem,
 } from "../hooks/queries";
@@ -22,10 +24,13 @@ function formatTime(totalSeconds: number): string {
 export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const query = useInterviewSession(sessionId);
   const stream = useInterviewStream(sessionId);
+  const queryClient = useQueryClient();
+  const config = useConfig();
   const [code, setCode] = useState("");
   const [draft, setDraft] = useState("");
   const [result, setResult] = useState<RunResponse | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [finishedNow, setFinishedNow] = useState(false);
   const session = query.data;
   const slug = session?.problem.slug ?? "";
   const runProblem = useRunProblem(slug);
@@ -75,7 +80,9 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
     new Date(session.started_at).getTime() + session.time_limit_s * 1000;
   const remaining = Math.max(0, Math.floor((end - now) / 1000));
   const expired = remaining === 0;
-  const finished = session.status === "finished";
+  const finished = session.status === "finished" || finishedNow;
+  const locked = expired || finished;
+  const chatEnabled = config.data?.tutor_enabled ?? false;
   const report = stream.report || session.report || "";
 
   const execute = async (mode: "run" | "submit") => {
@@ -88,11 +95,20 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || stream.streaming) {
+    if (!text || stream.streaming || !chatEnabled || finished) {
       return;
     }
     setDraft("");
     await stream.send(text, code);
+  };
+
+  const finishInterview = async () => {
+    await stream.finish(code);
+    setFinishedNow(true);
+    void queryClient.invalidateQueries({
+      queryKey: ["interview-session", sessionId],
+    });
+    void queryClient.invalidateQueries({ queryKey: ["interview-sessions"] });
   };
 
   return (
@@ -130,11 +146,12 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
               function_name: session.problem.function_name,
             }}
           />
-          <CodeEditor value={code} onChange={setCode} />
+          <CodeEditor value={code} onChange={setCode} disabled={locked} />
           <RunControls
             pending={runProblem.isPending}
             onRun={() => void execute("run")}
             onSubmit={() => void execute("submit")}
+            disabled={locked}
           />
           {result ? (
             <ResultsPanel
@@ -171,6 +188,12 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
             {stream.error ? (
               <p className="text-sm text-rose">{stream.error}</p>
             ) : null}
+            {!chatEnabled ? (
+              <p className="text-xs text-muted">
+                The interviewer is not configured. You can still code, submit,
+                and finish for a report based on run facts.
+              </p>
+            ) : null}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -181,13 +204,15 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
               <input
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                disabled={stream.streaming || finished}
+                disabled={stream.streaming || finished || !chatEnabled}
                 placeholder="Ask or explain your approach…"
                 className="min-w-0 flex-1 rounded-lg border border-white/10 bg-ink px-3 py-2 text-sm outline-none focus:border-gold"
               />
               <button
                 type="submit"
-                disabled={stream.streaming || !draft.trim() || finished}
+                disabled={
+                  stream.streaming || !draft.trim() || finished || !chatEnabled
+                }
                 className="rounded-lg bg-gold px-3 py-2 text-sm font-semibold text-ink disabled:opacity-40"
               >
                 Send
@@ -197,8 +222,10 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
           <button
             type="button"
             disabled={stream.streaming || finished}
-            onClick={() => void stream.finish(code)}
-            className="rounded-lg bg-emerald px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
+            onClick={() => void finishInterview()}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40 ${
+              expired ? "bg-gold" : "bg-emerald"
+            }`}
           >
             Finish interview
           </button>

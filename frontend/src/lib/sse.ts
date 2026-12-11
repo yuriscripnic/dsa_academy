@@ -43,7 +43,7 @@ export async function streamSse(
       }
       const event = JSON.parse(dataLine.slice(5).trim()) as SseEvent;
       onEvent(event);
-      if (event.type === "done" || event.type === "error") {
+      if (event.type === "done") {
         return;
       }
     }

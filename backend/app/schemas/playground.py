@@ -54,6 +54,13 @@ class PlaygroundScenarioOut(BaseModel):
     args: list[Any]
 
 
+class PlaygroundComparisonApproachOut(BaseModel):
+    id: str
+    title: str
+    time_complexity: str
+    space_complexity: str
+
+
 class PlaygroundStageDetailOut(BaseModel):
     project_slug: str
     project_title: str
@@ -79,6 +86,7 @@ class PlaygroundStageDetailOut(BaseModel):
     progress: PlaygroundStageProgressOut
     last_code: str | None
     scenarios: list[PlaygroundScenarioOut]
+    comparison: list[PlaygroundComparisonApproachOut]
     prev_stage_slug: str | None
     next_stage_slug: str | None
 

@@ -56,6 +56,31 @@ DEFAULT_TESTS: list[dict[str, Any]] = [
 ]
 
 
+DEFAULT_APPROACHES: list[dict[str, Any]] = [
+    {
+        "id": "alpha",
+        "title": "Alpha",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1)",
+    },
+    {
+        "id": "beta",
+        "title": "Beta",
+        "time_complexity": "O(n log n)",
+        "space_complexity": "O(n)",
+    },
+]
+
+DEFAULT_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "two",
+        "title": "Double two",
+        "description": "Doubles two.",
+        "args": [2],
+    },
+]
+
+
 def write_fixture(
     root: Path,
     *,
@@ -65,6 +90,7 @@ def write_fixture(
     tests: list[dict[str, Any]] | None = None,
     scenarios: list[dict[str, Any]] | None = None,
     scenarios_text: str | None = None,
+    comparison: bool = False,
     overview: str = "# Demo\n",
     statement: str = "## Double\n",
     starter: str = "raise NotImplementedError\n",
@@ -101,6 +127,16 @@ def write_fixture(
         (stage_dir / "scenarios.yaml").write_text(
             yaml.safe_dump({"scenarios": scenarios}), encoding="utf-8"
         )
+    if comparison:
+        (stage_dir / "comparison.yaml").write_text(
+            yaml.safe_dump({"approaches": DEFAULT_APPROACHES}, sort_keys=False),
+            encoding="utf-8",
+        )
+        compare_dir = stage_dir / "compare"
+        compare_dir.mkdir(exist_ok=True)
+        approach_source = "def double(n):\n    return n * 2"
+        (compare_dir / "alpha.py").write_text(approach_source, encoding="utf-8")
+        (compare_dir / "beta.py").write_text(approach_source, encoding="utf-8")
     return root
 
 
@@ -219,4 +255,68 @@ def test_loads_route_planner_content():
 def test_rejects_non_identifier_function_name(tmp_path):
     write_fixture(tmp_path, stage={"function_name": "def"})
     with pytest.raises(PlaygroundContentError, match="identifier"):
+        load_playground(tmp_path)
+
+
+def test_loads_stage_comparison(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    approaches = load_playground(tmp_path).projects["demo"].stages[0].meta.comparison
+    assert [approach.id for approach in approaches] == ["alpha", "beta"]
+    assert approaches[0].code == "def double(n):\n    return n * 2"
+
+
+def test_rejects_single_comparison_approach(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    stage_dir = tmp_path / "demo" / "stages" / "intro"
+    (stage_dir / "comparison.yaml").write_text(
+        yaml.safe_dump({"approaches": DEFAULT_APPROACHES[:1]}), encoding="utf-8"
+    )
+    (stage_dir / "compare" / "beta.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_duplicate_comparison_ids(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    stage_dir = tmp_path / "demo" / "stages" / "intro"
+    duplicate = {**DEFAULT_APPROACHES[1], "id": "alpha"}
+    (stage_dir / "comparison.yaml").write_text(
+        yaml.safe_dump({"approaches": [DEFAULT_APPROACHES[0], duplicate]}),
+        encoding="utf-8",
+    )
+    (stage_dir / "compare" / "beta.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_missing_approach_file(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    (tmp_path / "demo" / "stages" / "intro" / "compare" / "alpha.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_orphan_compare_file(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    compare_dir = tmp_path / "demo" / "stages" / "intro" / "compare"
+    (compare_dir / "gamma.py").write_text(
+        "def double(n):\n    return n * 2\n", encoding="utf-8"
+    )
+    with pytest.raises(PlaygroundContentError, match="compare"):
+        load_playground(tmp_path)
+
+
+def test_rejects_comparison_without_scenarios(tmp_path):
+    write_fixture(tmp_path, comparison=True)
+    with pytest.raises(PlaygroundContentError, match="scenario"):
+        load_playground(tmp_path)
+
+
+def test_rejects_approach_missing_function(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    compare_dir = tmp_path / "demo" / "stages" / "intro" / "compare"
+    (compare_dir / "alpha.py").write_text(
+        "def other(n):\n    return n * 2\n", encoding="utf-8"
+    )
+    with pytest.raises(PlaygroundContentError, match="function"):
         load_playground(tmp_path)

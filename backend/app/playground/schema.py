@@ -16,6 +16,14 @@ class PlaygroundScenario(BaseModel):
     args: list[Any]
 
 
+class PlaygroundComparisonApproach(BaseModel):
+    id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    time_complexity: str = Field(min_length=1)
+    space_complexity: str = Field(min_length=1)
+    code: str = ""
+
+
 class PlaygroundProjectMeta(BaseModel):
     slug: str = Field(min_length=1)
     title: str = Field(min_length=1)
@@ -45,6 +53,7 @@ class PlaygroundStageMeta(BaseModel):
     time_complexity: str = Field(min_length=1)
     space_complexity: str = Field(min_length=1)
     visualization: PlaygroundVisualization = None
+    comparison: list[PlaygroundComparisonApproach] = Field(default_factory=list)
 
 
 class PlaygroundStage(BaseModel):

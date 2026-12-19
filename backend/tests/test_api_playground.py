@@ -57,6 +57,7 @@ async def test_stage_detail_hides_reference_and_unrevealed_hints(client):
     assert body["next_stage_slug"] == "dfs"
     assert body["last_code"] is None
     assert body["progress"]["max_hint_level"] == 0
+    assert body["comparison"] == []
 
 
 async def test_hint_ladder_and_reference_reveal(client):

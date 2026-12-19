@@ -6,6 +6,7 @@ from app.api.deps import get_playground_service
 from app.playground.schema import PlaygroundProject, PlaygroundStage
 from app.schemas.catalog import ExampleOut, HintOut, ParameterOut
 from app.schemas.playground import (
+    PlaygroundComparisonApproachOut,
     PlaygroundGraphOut,
     PlaygroundProjectDetailOut,
     PlaygroundProjectSummaryOut,
@@ -217,6 +218,15 @@ async def get_stage(
                 args=scenario.args,
             )
             for scenario in stage_obj.scenarios
+        ],
+        comparison=[
+            PlaygroundComparisonApproachOut(
+                id=approach.id,
+                title=approach.title,
+                time_complexity=approach.time_complexity,
+                space_complexity=approach.space_complexity,
+            )
+            for approach in meta.comparison
         ],
         prev_stage_slug=slugs[index - 1] if index > 0 else None,
         next_stage_slug=(

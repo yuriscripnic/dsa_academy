@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from app.content.schema import Hint, TestCase
 from app.playground.schema import (
     PlaygroundBundle,
+    PlaygroundComparisonApproach,
     PlaygroundProject,
     PlaygroundProjectMeta,
     PlaygroundScenario,
@@ -69,6 +70,101 @@ def _validate_models[T: BaseModel](
         raise PlaygroundContentError(f"{path}: invalid data ({exc})") from exc
 
 
+def _load_comparison(
+    stage_dir: Path,
+    *,
+    slug: str,
+    function_name: str,
+    has_scenarios: bool,
+) -> list[PlaygroundComparisonApproach]:
+    comparison_path = stage_dir / "comparison.yaml"
+    compare_dir = stage_dir / "compare"
+    if not comparison_path.exists():
+        if compare_dir.is_dir() and any(compare_dir.iterdir()):
+            raise PlaygroundContentError(
+                f"{compare_dir}: compare files are present without "
+                f"comparison.yaml (stage {slug})"
+            )
+        return []
+
+    raw_approaches = _load_yaml(comparison_path).get("approaches")
+    if not isinstance(raw_approaches, list):
+        raise PlaygroundContentError(
+            f"{comparison_path}: 'approaches' must be a list (stage {slug})"
+        )
+    if len(raw_approaches) < 2:
+        raise PlaygroundContentError(
+            f"{comparison_path}: at least 2 approaches are required (stage {slug})"
+        )
+
+    approaches: list[PlaygroundComparisonApproach] = []
+    seen_ids: set[str] = set()
+    for item in raw_approaches:
+        if not isinstance(item, dict):
+            raise PlaygroundContentError(
+                f"{comparison_path}: each approach must be a mapping (stage {slug})"
+            )
+        if "code" in item:
+            raise PlaygroundContentError(
+                f"{comparison_path}: approach code must not be in comparison.yaml; "
+                f"put it in compare/<id>.py (stage {slug})"
+            )
+        try:
+            approach = PlaygroundComparisonApproach.model_validate(item)
+        except ValidationError as exc:
+            raise PlaygroundContentError(
+                f"{comparison_path}: invalid approach ({exc}) (stage {slug})"
+            ) from exc
+        if approach.id in seen_ids:
+            raise PlaygroundContentError(
+                f"{comparison_path}: duplicate approach id '{approach.id}' "
+                f"(stage {slug})"
+            )
+        seen_ids.add(approach.id)
+        approaches.append(approach)
+
+    expected_files = {f"{approach.id}.py" for approach in approaches}
+    if compare_dir.exists():
+        if not compare_dir.is_dir():
+            raise PlaygroundContentError(
+                f"{compare_dir}: compare path must be a directory (stage {slug})"
+            )
+        for entry in sorted(compare_dir.iterdir()):
+            if entry.name not in expected_files or not entry.is_file():
+                raise PlaygroundContentError(
+                    f"{entry}: unexpected file in compare directory "
+                    f"(stage {slug})"
+                )
+
+    populated: list[PlaygroundComparisonApproach] = []
+    for approach in approaches:
+        approach_path = compare_dir / f"{approach.id}.py"
+        if not approach_path.is_file():
+            raise PlaygroundContentError(
+                f"{approach_path}: missing approach file for '{approach.id}' "
+                f"(stage {slug})"
+            )
+        source = _load_text(approach_path)
+        if not source.strip():
+            raise PlaygroundContentError(
+                f"{approach_path}: approach '{approach.id}' file must not be "
+                f"empty (stage {slug})"
+            )
+        if f"def {function_name}(" not in source:
+            raise PlaygroundContentError(
+                f"{approach_path}: approach '{approach.id}' does not define "
+                f"function '{function_name}' (stage {slug})"
+            )
+        populated.append(approach.model_copy(update={"code": source}))
+
+    if not has_scenarios:
+        raise PlaygroundContentError(
+            f"{comparison_path}: comparison requires at least one scenario "
+            f"(stage {slug})"
+        )
+    return populated
+
+
 def _load_stage(project_dir: Path, slug: str, position: int) -> PlaygroundStage:
     stage_dir = project_dir / "stages" / slug
     stage_yaml = stage_dir / "stage.yaml"
@@ -109,9 +205,15 @@ def _load_stage(project_dir: Path, slug: str, position: int) -> PlaygroundStage:
         reference_code=reference_code,
         stage_dir=stage_dir,
     )
+    comparison = _load_comparison(
+        stage_dir,
+        slug=slug,
+        function_name=meta.function_name,
+        has_scenarios=bool(scenarios),
+    )
     return PlaygroundStage(
         project_slug=project_dir.name,
-        meta=meta,
+        meta=meta.model_copy(update={"comparison": comparison}),
         statement=statement,
         hints=sorted(hints, key=lambda hint: hint.level),
         tests=tests,

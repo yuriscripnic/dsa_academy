@@ -4,10 +4,20 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.api import catalog, interview, meta, problems, profile, quiz, tutor
+from app.api import (
+    catalog,
+    interview,
+    meta,
+    playground,
+    problems,
+    profile,
+    quiz,
+    tutor,
+)
 from app.config import Settings
 from app.content.registry import ContentRegistry, load_content
 from app.db.session import create_engine, init_db, session_factory
+from app.playground.loader import PlaygroundRegistry, load_playground
 from app.services.tutor_providers import build_provider
 
 
@@ -20,6 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_db(settings.db_path, engine=engine)
         app.state.settings = settings
         app.state.content = ContentRegistry(load_content(settings.content_dir))
+        app.state.playground = PlaygroundRegistry(
+            load_playground(settings.content_dir / "playground")
+        )
         app.state.timezone = settings.tz
         app.state.engine = engine
         app.state.session_factory = session_factory(settings.db_path, engine=engine)
@@ -48,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(quiz.router)
     app.include_router(tutor.router)
     app.include_router(interview.router)
+    app.include_router(playground.router)
 
     dist = settings.frontend_dist
     if dist is not None and (dist / "index.html").is_file():

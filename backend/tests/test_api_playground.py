@@ -1,0 +1,248 @@
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+from app.playground.loader import PlaygroundContentError
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT = "/api/playground/projects/route-planner"
+
+
+async def _stage(client, stage="bfs"):
+    return (await client.get(f"{PROJECT}/stages/{stage}")).json()
+
+
+async def _reference_code(client, stage="bfs"):
+    for level in range(1, 6):
+        await client.post(f"{PROJECT}/stages/{stage}/hints/{level}")
+    return (await _stage(client, stage))["reference_code"]
+
+
+async def test_catalog_and_project_detail(client):
+    projects = (await client.get("/api/playground/projects")).json()
+    assert len(projects) == 1
+    summary = projects[0]
+    assert summary["slug"] == "route-planner"
+    assert summary["stages_total"] == 3
+    assert summary["stages_completed"] == 0
+    assert summary["started"] is False
+    assert summary["resume_stage_slug"] == "graph-representation"
+
+    detail = (await client.get(PROJECT)).json()
+    assert detail["overview"].strip()
+    assert detail["objectives"]
+    assert [stage["slug"] for stage in detail["stages"]] == [
+        "graph-representation",
+        "bfs",
+        "dfs",
+    ]
+
+
+async def test_stage_detail_hides_reference_and_unrevealed_hints(client):
+    body = await _stage(client, "bfs")
+    assert body["starter_code"].strip()
+    assert body["reference_revealed"] is False
+    assert body["reference_code"] is None
+    assert body["hints"] == []
+    assert body["visualization"] == "graph"
+    assert len(body["examples"]) == 2
+    scenarios = body["scenarios"]
+    assert len(scenarios) == 3
+    assert any(scenario["id"] == "city-center" for scenario in scenarios)
+    assert body["prev_stage_slug"] == "graph-representation"
+    assert body["next_stage_slug"] == "dfs"
+    assert body["last_code"] is None
+    assert body["progress"]["max_hint_level"] == 0
+
+
+async def test_hint_ladder_and_reference_reveal(client):
+    hints_url = f"{PROJECT}/stages/bfs/hints"
+    assert (await client.post(f"{hints_url}/2")).status_code == 409
+
+    first = (await client.post(f"{hints_url}/1")).json()
+    assert first["level"] == 1
+    assert first["text"]
+    again = (await client.post(f"{hints_url}/1")).json()
+    assert again["text"] == first["text"]
+
+    for level in (2, 3, 4):
+        assert (await client.post(f"{hints_url}/{level}")).status_code == 200
+    fourth = (await client.post(f"{hints_url}/4")).json()
+    assert fourth == (await client.post(f"{hints_url}/4")).json()
+
+    reference = (await client.post(f"{hints_url}/5")).json()
+    assert reference["level"] == 5
+    stage = await _stage(client, "bfs")
+    assert len(stage["hints"]) == 4
+    assert stage["reference_revealed"] is True
+    assert stage["reference_code"] is not None
+    assert reference["text"] == stage["reference_code"]
+
+    assert (await client.post(f"{hints_url}/6")).status_code == 422
+    assert (await client.post(f"{hints_url}/0")).status_code == 422
+
+
+async def test_run_visible_only_and_submit_redacts_hidden(client):
+    stage = await _stage(client, "bfs")
+    run = (
+        await client.post(
+            f"{PROJECT}/stages/bfs/run",
+            json={"code": stage["starter_code"], "mode": "run"},
+        )
+    ).json()
+    assert len(run["cases"]) == 2
+    assert all(case["visible"] for case in run["cases"])
+    assert run["status"] == "error"
+
+    submit = (
+        await client.post(
+            f"{PROJECT}/stages/bfs/run",
+            json={"code": stage["starter_code"], "mode": "submit"},
+        )
+    ).json()
+    assert len(submit["cases"]) == 8
+    hidden = [case for case in submit["cases"] if not case["visible"]]
+    visible = [case for case in submit["cases"] if case["visible"]]
+    assert hidden and len(visible) == 2
+    for case in hidden:
+        assert case["expected"] is None
+        assert case["actual"] is None
+        assert case["error_message"] is None
+    for case in visible:
+        assert case["expected"] is not None
+        assert case["error_message"] is not None
+
+    passed = (
+        await client.post(
+            f"{PROJECT}/stages/bfs/run",
+            json={"code": await _reference_code(client), "mode": "submit"},
+        )
+    ).json()
+    assert passed["status"] == "passed"
+    assert passed["progress"]["completed"] is True
+
+    profile = (await client.get("/api/profile")).json()
+    assert profile["total_xp"] == 0
+    dashboard = (await client.get("/api/dashboard")).json()
+    assert dashboard["recent_attempts"] == []
+    projects = (await client.get("/api/playground/projects")).json()
+    assert projects[0]["stages_completed"] == 1
+    assert projects[0]["started"] is True
+
+
+async def test_trace_with_scenario_returns_events_and_graph(client):
+    code = await _reference_code(client)
+    body = (
+        await client.post(
+            f"{PROJECT}/stages/bfs/trace",
+            json={"code": code, "scenario_id": "city-center"},
+        )
+    ).json()
+    assert body["status"] == "ok"
+    assert body["events"]
+    assert body["events"][0]["step"] == 1
+    assert body["visualization"]["type"] == "graph"
+    nodes = body["visualization"]["graph"]["nodes"]
+    assert "A" in nodes and "B" in nodes
+    assert body["visualization"]["graph"]["edges"]
+    assert body["progress"]["completed"] is False
+
+
+async def test_trace_defaults_custom_and_validation(client):
+    code = await _reference_code(client)
+    trace_url = f"{PROJECT}/stages/bfs/trace"
+
+    default = (await client.post(trace_url, json={"code": code})).json()
+    assert default["status"] == "ok"
+    assert default["events"]
+
+    custom = (
+        await client.post(
+            trace_url,
+            json={
+                "code": code,
+                "args": [{"A": ["B"], "B": ["A"]}, "A"],
+            },
+        )
+    ).json()
+    assert custom["status"] == "ok"
+
+    both = await client.post(
+        trace_url,
+        json={
+            "code": code,
+            "scenario_id": "city-center",
+            "args": [{"A": ["B"], "B": ["A"]}, "A"],
+        },
+    )
+    assert both.status_code == 422
+
+    unknown = await client.post(
+        trace_url, json={"code": code, "scenario_id": "missing"}
+    )
+    assert unknown.status_code == 404
+
+    wrong_arity = await client.post(
+        trace_url, json={"code": code, "args": ["A"]}
+    )
+    assert wrong_arity.status_code == 422
+
+    bad_type = await client.post(trace_url, json={"code": code, "args": "x"})
+    assert bad_type.status_code == 422
+
+    limited = (
+        await client.post(trace_url, json={"code": code, "event_limit": 2})
+    ).json()
+    assert len(limited["events"]) == 2
+    assert limited["truncated"] is True
+
+    assert (
+        await client.post(trace_url, json={"code": code, "event_limit": 0})
+    ).status_code == 422
+
+    oversized = await client.post(trace_url, json={"code": "x" * 65537})
+    assert oversized.status_code == 413
+
+
+async def test_unknown_project_or_stage_returns_404(client):
+    assert (await client.get("/api/playground/projects/nope")).status_code == 404
+    assert (await client.get(f"{PROJECT}/stages/nope")).status_code == 404
+    run_body = {"code": "def bfs(graph, start):\n    return []\n", "mode": "run"}
+    assert (
+        await client.post(
+            "/api/playground/projects/nope/stages/bfs/run", json=run_body
+        )
+    ).status_code == 404
+    assert (
+        await client.post(f"{PROJECT}/stages/nope/run", json=run_body)
+    ).status_code == 404
+    trace_body = {"code": "def bfs(graph, start):\n    return []\n"}
+    assert (
+        await client.post(f"{PROJECT}/stages/nope/trace", json=trace_body)
+    ).status_code == 404
+    assert (
+        await client.post(
+            "/api/playground/projects/nope/stages/bfs/trace", json=trace_body
+        )
+    ).status_code == 404
+
+
+def test_startup_fails_on_missing_playground_content(tmp_path):
+    content = tmp_path / "content"
+    shutil.copytree(ROOT / "content", content)
+    (content / "playground/route-planner/project.yaml").unlink()
+    app = create_app(
+        Settings(
+            db_path=tmp_path / "db.sqlite",
+            content_dir=content,
+            frontend_dist=None,
+            tutor_provider="none",
+            timezone="UTC",
+        )
+    )
+    with pytest.raises(PlaygroundContentError), TestClient(app):
+        pass

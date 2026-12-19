@@ -309,6 +309,19 @@ class PlaygroundService:
             for stage in project.stages
         }
 
+    async def stage_last_code(
+        self, project_slug: str, stage_slug: str
+    ) -> str | None:
+        self.playground.stage(project_slug, stage_slug)
+        return (
+            await self.session.execute(
+                select(PlaygroundStageProgress.last_code).where(
+                    PlaygroundStageProgress.project_slug == project_slug,
+                    PlaygroundStageProgress.stage_slug == stage_slug,
+                )
+            )
+        ).scalar_one_or_none()
+
     async def reveal_hint(
         self, project_slug: str, stage_slug: str, level: int
     ) -> str:

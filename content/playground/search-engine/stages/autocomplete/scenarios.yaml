@@ -1,0 +1,7 @@
+scenarios:
+  - id: word-list
+    title: Word list
+    description: A small dictionary with several words sharing the prefix "ca".
+    args:
+      - ["car", "cat", "cart", "dog"]
+      - "ca"

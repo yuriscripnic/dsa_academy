@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     tutor_max_context_tokens: int = 6000
     cors_origin: str = "http://localhost:5173"
     runner_timeout_s: float = 8.0
+    playground_trace_limit: int = Field(default=500, ge=1, le=2000)
     anthropic_api_key: SecretStr | None = Field(
         default=None, validation_alias="ANTHROPIC_API_KEY"
     )

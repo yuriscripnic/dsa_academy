@@ -1,0 +1,19 @@
+scenarios:
+  - id: weighted-city
+    title: Weighted city
+    description: Two roads connect A and C, and the cheaper route goes through B.
+    args:
+      - {"A": {"B": 1, "C": 4}, "B": {"A": 1, "C": 2}, "C": {"A": 4, "B": 2}}
+      - "A"
+  - id: detour
+    title: Detour
+    description: A small network where a two-road detour beats a direct road.
+    args:
+      - {"S": {"A": 2, "B": 5}, "A": {"S": 2, "B": 1, "T": 4}, "B": {"S": 5, "A": 1, "T": 1}, "T": {"A": 4, "B": 1}}
+      - "S"
+  - id: sparse-island
+    title: Sparse island
+    description: Start sits on an isolated location while another pair of islands links up.
+    args:
+      - {"A": {}, "B": {"C": 1}, "C": {"B": 1}}
+      - "A"

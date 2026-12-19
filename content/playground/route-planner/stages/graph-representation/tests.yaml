@@ -1,0 +1,60 @@
+cases:
+  - name: basic-route
+    args:
+      - [["A", "B"], ["B", "C"]]
+    expected:
+      A: ["B"]
+      B: ["A", "C"]
+      C: ["B"]
+    visible: true
+  - name: triangle
+    args:
+      - [["H", "A"], ["H", "B"], ["A", "B"]]
+    expected:
+      A: ["B", "H"]
+      B: ["A", "H"]
+      H: ["A", "B"]
+    visible: true
+  - name: empty
+    args: [[]]
+    expected: {}
+    visible: false
+  - name: single-road
+    args:
+      - [["X", "Y"]]
+    expected:
+      X: ["Y"]
+      Y: ["X"]
+    visible: false
+  - name: duplicate-roads
+    args:
+      - [["A", "B"], ["B", "A"], ["A", "B"]]
+    expected:
+      A: ["B"]
+      B: ["A"]
+    visible: false
+  - name: self-loop
+    args:
+      - [["A", "A"], ["A", "B"]]
+    expected:
+      A: ["B"]
+      B: ["A"]
+    visible: false
+  - name: disconnected
+    args:
+      - [["A", "B"], ["C", "D"], ["B", "C"]]
+    expected:
+      A: ["B"]
+      B: ["A", "C"]
+      C: ["B", "D"]
+      D: ["C"]
+    visible: false
+  - name: chain
+    args:
+      - [["D", "C"], ["C", "B"], ["B", "A"]]
+    expected:
+      A: ["B"]
+      B: ["A", "C"]
+      C: ["B", "D"]
+      D: ["C"]
+    visible: false

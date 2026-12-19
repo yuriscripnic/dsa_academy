@@ -1,0 +1,57 @@
+cases:
+  - name: direct-road
+    args:
+      - {"A": {"B": 3}, "B": {"A": 3}}
+      - "A"
+      - "B"
+    expected: ["A", "B"]
+    visible: true
+  - name: through-mid
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1, "C": 2}, "C": {"B": 2}}
+      - "A"
+      - "C"
+    expected: ["A", "B", "C"]
+    visible: true
+  - name: start-goal-missing
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "A"
+      - "Z"
+    expected: []
+    visible: false
+  - name: unreachable
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}, "C": {"D": 1}, "D": {"C": 1}}
+      - "A"
+      - "D"
+    expected: []
+    visible: false
+  - name: cheaper-detour
+    args:
+      - {"A": {"C": 10, "B": 1}, "B": {"A": 1, "C": 1}, "C": {"A": 10, "B": 1}}
+      - "A"
+      - "C"
+    expected: ["A", "B", "C"]
+    visible: false
+  - name: same-start-goal
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "A"
+      - "A"
+    expected: ["A"]
+    visible: false
+  - name: weighted-fork
+    args:
+      - {"S": {"A": 2, "B": 1}, "A": {"S": 2, "T": 4}, "B": {"S": 1, "T": 1}, "T": {"A": 4, "B": 1}}
+      - "S"
+      - "T"
+    expected: ["S", "B", "T"]
+    visible: false
+  - name: empty-graph
+    args:
+      - {}
+      - "A"
+      - "B"
+    expected: []
+    visible: false

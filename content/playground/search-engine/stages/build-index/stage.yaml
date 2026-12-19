@@ -1,0 +1,27 @@
+slug: build-index
+title: Inverted index
+order: 2
+objective: >-
+  Tokenize document text and build an inverted index mapping each term to the
+  sorted list of document ids that contain it.
+constraints:
+  - Lowercase text and split it into alphanumeric tokens; punctuation and whitespace separate tokens.
+  - Each term maps to its sorted, distinct list of document ids.
+  - Documents without any tokens contribute no entries.
+  - Empty input returns an empty dictionary.
+exploration_questions:
+  - Why does an inverted index make term lookup faster than scanning every document?
+  - Why sort each posting list and return terms in a deterministic order?
+  - How does punctuation such as `red, RED!` get handled by a tokenizer?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Tokens are lowercase alphanumeric runs; punctuation never appears in a term.
+  - Every posting list is sorted and contains no duplicate document ids.
+function_name: build_index
+parameters:
+  - name: docs
+    type: dict[str, str]
+return_type: dict[str, list[str]]
+time_complexity: O(N log N) time, where N is the total number of tokens
+space_complexity: O(N) space, where N is the total number of tokens
+visualization: list

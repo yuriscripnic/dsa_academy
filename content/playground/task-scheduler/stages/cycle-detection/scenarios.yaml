@@ -1,0 +1,11 @@
+scenarios:
+  - id: clean-dag
+    title: Clean DAG
+    description: A three-task dependency chain with no cycles.
+    args:
+      - {"build": ["deps"], "deps": [], "test": ["build"]}
+  - id: blocked-cycle
+    title: Blocked cycle
+    description: Two tasks that each depend on the other, forming a cycle.
+    args:
+      - {"build": ["test"], "test": ["build"]}

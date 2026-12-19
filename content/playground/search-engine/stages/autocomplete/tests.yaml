@@ -1,0 +1,49 @@
+cases:
+  - name: two-words
+    args:
+      - ["car", "cat"]
+      - "ca"
+    expected: ["car", "cat"]
+    visible: true
+  - name: no-match
+    args:
+      - ["dog"]
+      - "x"
+    expected: []
+    visible: true
+  - name: exact-word
+    args:
+      - ["car"]
+      - "car"
+    expected: ["car"]
+    visible: false
+  - name: empty-prefix
+    args:
+      - ["car"]
+      - ""
+    expected: []
+    visible: false
+  - name: sorted-output
+    args:
+      - ["car", "cat", "cab"]
+      - "ca"
+    expected: ["cab", "car", "cat"]
+    visible: false
+  - name: duplicates
+    args:
+      - ["car", "car"]
+      - "ca"
+    expected: ["car"]
+    visible: false
+  - name: empty-words
+    args:
+      - []
+      - "ca"
+    expected: []
+    visible: false
+  - name: deep-prefix
+    args:
+      - ["application", "apple", "apply", "app"]
+      - "app"
+    expected: ["app", "apple", "application", "apply"]
+    visible: false

@@ -1,0 +1,15 @@
+scenarios:
+  - id: cross-town
+    title: Cross town
+    description: A short chain of three locations where the only route runs through the middle.
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1, "C": 2}, "C": {"B": 2}}
+      - "A"
+      - "C"
+  - id: fork
+    title: Fork
+    description: Two branches leave S and rejoin at T, with the cheaper branch going through B.
+    args:
+      - {"S": {"A": 2, "B": 1}, "A": {"S": 2, "T": 4}, "B": {"S": 1, "T": 1}, "T": {"A": 4, "B": 1}}
+      - "S"
+      - "T"

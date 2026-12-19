@@ -1,0 +1,27 @@
+slug: task-queue
+title: Priority task queue
+order: 1
+objective: >-
+  Return task names in priority-queue dispatch order, highest priority first
+  with alphabetical ties.
+constraints:
+  - tasks maps each task name to an integer priority.
+  - Larger integer priorities are dispatched first.
+  - Ties break alphabetically by task name.
+  - An empty tasks mapping returns [].
+exploration_questions:
+  - Why does pushing (-priority, name) make Python's min-heap act like a max-heap?
+  - How does the name in the tuple make tie-breaking deterministic?
+  - What does the heap array look like after each push and each pop?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Higher priorities come first and equal priorities are alphabetical.
+  - Every trace event carries heap and popped state snapshots.
+function_name: order_tasks
+parameters:
+  - name: tasks
+    type: dict[str, int]
+return_type: list[str]
+time_complexity: O(T log T) time, where T is the number of tasks
+space_complexity: O(T) space for the heap
+visualization: heap

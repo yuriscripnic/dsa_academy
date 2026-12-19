@@ -10,7 +10,8 @@ import signal
 import sys
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -54,6 +55,15 @@ class CaseResult:
 
 
 @dataclass
+class IsolatedOutcome:
+    returncode: int | None
+    timed_out: bool
+    stdout: str
+    stderr: str
+    files: dict[str, str]
+
+
+@dataclass
 class RunResult:
     status: RunStatus
     cases: list[CaseResult]
@@ -79,6 +89,12 @@ def _semaphore() -> asyncio.Semaphore:
         semaphore = asyncio.Semaphore(2)
         _LOOP_SEMAPHORES[loop] = semaphore
     return semaphore
+
+
+@asynccontextmanager
+async def runner_slot() -> AsyncIterator[None]:
+    async with _semaphore():
+        yield
 
 
 def _apply_limits() -> None:
@@ -114,6 +130,66 @@ def _kill_group(process: asyncio.subprocess.Process) -> None:
         pass
 
 
+async def run_isolated(
+    files: Mapping[str, str],
+    entry: str,
+    output_files: Sequence[str] = (),
+    *,
+    timeout_s: float = 8.0,
+) -> IsolatedOutcome:
+    temp_dir = tempfile.mkdtemp(prefix="dsa-run-")
+    work = Path(temp_dir)
+    try:
+        for name, content in files.items():
+            target = work / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "PYTHONHASHSEED": "0",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+        }
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-I",
+            entry,
+            cwd=temp_dir,
+            env=env,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
+            preexec_fn=_apply_limits,
+        )
+        stdout_task = asyncio.create_task(_read_capped(process.stdout))
+        stderr_task = asyncio.create_task(_read_capped(process.stderr))
+        timed_out = False
+        try:
+            await asyncio.wait_for(process.wait(), timeout=timeout_s)
+        except TimeoutError:
+            timed_out = True
+            _kill_group(process)
+            await process.wait()
+        stdout = await stdout_task
+        stderr = await stderr_task
+        output: dict[str, str] = {}
+        for name in output_files:
+            path = work / name
+            if path.exists():
+                output[name] = path.read_text(encoding="utf-8", errors="replace")
+        return IsolatedOutcome(
+            returncode=process.returncode,
+            timed_out=timed_out,
+            stdout=stdout,
+            stderr=stderr,
+            files=output,
+        )
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 def _case_payload(cases: Sequence[CaseSpec]) -> list[dict[str, Any]]:
     return [
         {
@@ -141,71 +217,41 @@ class SubprocessRunner:
     ) -> RunResult:
         if len(code.encode("utf-8")) > MAX_CODE_BYTES:
             raise ValueError("solution code exceeds 64 KiB")
-        async with _semaphore():
+        async with runner_slot():
             return await self._execute(code, cases, timeout_s)
 
     async def _execute(
         self, code: str, cases: Sequence[CaseSpec], timeout_s: float
     ) -> RunResult:
         started = time.perf_counter()
-        temp_dir = tempfile.mkdtemp(prefix="dsa-run-")
-        work = Path(temp_dir)
-        try:
-            (work / "solution.py").write_text(code, encoding="utf-8")
-            (work / "harness.py").write_text(HARNESS_SOURCE, encoding="utf-8")
-            (work / "cases.json").write_text(
-                json.dumps(_case_payload(cases)), encoding="utf-8"
-            )
-            env = {
-                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-                "PYTHONHASHSEED": "0",
-                "PYTHONDONTWRITEBYTECODE": "1",
-                "LANG": "C.UTF-8",
-                "LC_ALL": "C.UTF-8",
-            }
-            process = await asyncio.create_subprocess_exec(
-                sys.executable,
-                "-I",
-                "harness.py",
-                cwd=temp_dir,
-                env=env,
-                stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                start_new_session=True,
-                preexec_fn=_apply_limits,
-            )
-            stdout_task = asyncio.create_task(_read_capped(process.stdout))
-            stderr_task = asyncio.create_task(_read_capped(process.stderr))
-            timed_out = False
-            try:
-                await asyncio.wait_for(process.wait(), timeout=timeout_s)
-            except TimeoutError:
-                timed_out = True
-                _kill_group(process)
-                await process.wait()
-            stdout = await stdout_task
-            stderr = await stderr_task
-            results, fatal = self._parse_results(work / "results.jsonl")
-            status = self._status(process.returncode, timed_out, cases, results, fatal)
-            return RunResult(
-                status=status,
-                cases=results,
-                duration_ms=int((time.perf_counter() - started) * 1000),
-                stdout=stdout,
-                stderr=stderr,
-                fatal=fatal,
-            )
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)
+        outcome = await run_isolated(
+            {
+                "solution.py": code,
+                "harness.py": HARNESS_SOURCE,
+                "cases.json": json.dumps(_case_payload(cases)),
+            },
+            "harness.py",
+            ["results.jsonl"],
+            timeout_s=timeout_s,
+        )
+        results, fatal = self._parse_results(outcome.files.get("results.jsonl", ""))
+        status = self._status(
+            outcome.returncode, outcome.timed_out, cases, results, fatal
+        )
+        return RunResult(
+            status=status,
+            cases=results,
+            duration_ms=int((time.perf_counter() - started) * 1000),
+            stdout=outcome.stdout,
+            stderr=outcome.stderr,
+            fatal=fatal,
+        )
 
     @staticmethod
-    def _parse_results(path: Path) -> tuple[list[CaseResult], dict[str, Any] | None]:
+    def _parse_results(text: str) -> tuple[list[CaseResult], dict[str, Any] | None]:
         results: list[CaseResult] = []
         fatal: dict[str, Any] | None = None
-        if not path.exists():
-            return results, fatal
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in text.splitlines():
             if not line.strip():
                 continue
             try:

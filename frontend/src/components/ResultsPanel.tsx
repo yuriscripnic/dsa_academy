@@ -5,8 +5,8 @@ interface ResultsPanelProps {
   status: string;
   cases: CaseResult[];
   summary: RunSummary;
-  mistakeType: string | null;
-  onClassify: (type: string) => void;
+  mistakeType?: string | null;
+  onClassify?: (type: string) => void;
   onDebrief?: () => void;
   error?: RunError | null;
 }
@@ -79,8 +79,8 @@ export function ResultsPanel({
           </li>
         ))}
       </ul>
-      {status !== "passed" ? (
-        <MistakePicker selected={mistakeType} onSelect={onClassify} />
+      {onClassify && status !== "passed" ? (
+        <MistakePicker selected={mistakeType ?? null} onSelect={onClassify} />
       ) : null}
     </section>
   );

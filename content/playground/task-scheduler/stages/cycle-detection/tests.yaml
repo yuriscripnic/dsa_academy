@@ -1,0 +1,41 @@
+cases:
+  - name: no-cycle
+    args:
+      - {"a": [], "b": ["a"]}
+    expected: []
+    visible: true
+  - name: self-cycle
+    args:
+      - {"a": ["a"]}
+    expected: ["a", "a"]
+    visible: true
+  - name: two-cycle
+    args:
+      - {"a": ["b"], "b": ["a"]}
+    expected: ["a", "b", "a"]
+    visible: false
+  - name: three-cycle
+    args:
+      - {"a": ["b"], "b": ["c"], "c": ["a"]}
+    expected: ["a", "b", "c", "a"]
+    visible: false
+  - name: dag-deep
+    args:
+      - {"a": [], "b": ["a"], "c": ["b"], "d": ["c"]}
+    expected: []
+    visible: false
+  - name: cycle-plus-tail
+    args:
+      - {"a": ["b"], "b": ["a"], "c": ["a"]}
+    expected: ["a", "b", "a"]
+    visible: false
+  - name: empty
+    args:
+      - {}
+    expected: []
+    visible: false
+  - name: partial-cycle-free
+    args:
+      - {"a": ["b"], "b": [], "c": ["a"]}
+    expected: []
+    visible: false

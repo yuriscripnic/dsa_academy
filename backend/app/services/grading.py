@@ -2,12 +2,17 @@
 
 from collections.abc import Sequence
 
-from app.content.schema import Problem
-from app.schemas.run import CaseOut
-from app.services.runner import ArgCheckSpec, CaseResult, CaseSpec
+from app.content.schema import Problem, TestCase
+from app.playground.schema import PlaygroundStage
+from app.schemas.run import CaseOut, RunErrorOut
+from app.services.runner import ArgCheckSpec, CaseResult, CaseSpec, RunResult
 
 
-def case_specs(problem: Problem, visible_only: bool = False) -> list[CaseSpec]:
+def case_specs_for(
+    function_name: str,
+    tests: Sequence[TestCase],
+    visible_only: bool = False,
+) -> list[CaseSpec]:
     return [
         CaseSpec(
             name=case.name,
@@ -22,11 +27,21 @@ def case_specs(problem: Problem, visible_only: bool = False) -> list[CaseSpec]:
                 )
                 for check in case.check_args_after
             ),
-            function_name=problem.meta.function_name,
+            function_name=function_name,
         )
-        for case in problem.tests
+        for case in tests
         if case.visible or not visible_only
     ]
+
+
+def stage_case_specs(
+    stage: PlaygroundStage, visible_only: bool = False
+) -> list[CaseSpec]:
+    return case_specs_for(stage.meta.function_name, stage.tests, visible_only)
+
+
+def case_specs(problem: Problem, visible_only: bool = False) -> list[CaseSpec]:
+    return case_specs_for(problem.meta.function_name, problem.tests, visible_only)
 
 
 def redact_for_client(results: Sequence[CaseResult]) -> list[CaseOut]:
@@ -43,4 +58,20 @@ def redact_for_client(results: Sequence[CaseResult]) -> list[CaseOut]:
         )
         for result in results
     ]
+
+
+def run_error(result: RunResult) -> RunErrorOut | None:
+    if result.fatal is not None:
+        return RunErrorOut(
+            type=str(result.fatal.get("fatal", "Error")),
+            message=str(result.fatal.get("message", "The runner failed.")),
+        )
+    if result.status == "error" and not any(
+        case.error_type for case in result.cases
+    ):
+        return RunErrorOut(
+            type="Error",
+            message="The runner exited without producing results.",
+        )
+    return None
 

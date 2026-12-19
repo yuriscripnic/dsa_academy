@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Think about checking each document one by one and keeping the documents
+      that contain the term.
+  - level: 2
+    text: >-
+      Lowercase both the search term and each document's text before comparing
+      so capitalization does not matter.
+  - level: 3
+    text: >-
+      Handle the empty term first: return an empty list so every document does
+      not match by accident. Iterate `docs.items()` to preserve insertion order
+      and keep ids where the lowercased term is a substring of the lowercased
+      text.
+  - level: 4
+    text: >-
+      Pseudocode: `needle = term.lower()`; if `not needle`: return `[]`;
+      return `[doc_id for doc_id, text in docs.items() if needle in
+      text.lower()]`.

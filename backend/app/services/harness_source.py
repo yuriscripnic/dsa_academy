@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import traceback
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results.jsonl")
@@ -20,6 +21,14 @@ def emit(payload):
 
 
 def load_solution():
+    if "playground_support" not in sys.modules:
+        support = types.ModuleType("playground_support")
+
+        def emit_event(*args, **kwargs):
+            return None
+
+        support.emit_event = emit_event
+        sys.modules["playground_support"] = support
     path = os.path.join(HERE, "solution.py")
     spec = importlib.util.spec_from_file_location("student_solution", path)
     if spec is None or spec.loader is None:

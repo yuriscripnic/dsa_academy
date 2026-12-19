@@ -1,0 +1,49 @@
+cases:
+  - name: single-hit
+    args:
+      - {"d1": "Graphs are fun", "d2": "Sorting algorithms"}
+      - "graph"
+    expected: ["d1"]
+    visible: true
+  - name: multiple-hits
+    args:
+      - {"a": "Red fox", "b": "The red carpet", "c": "Blue sky"}
+      - "red"
+    expected: ["a", "b"]
+    visible: true
+  - name: no-hit
+    args:
+      - {"a": "alpha"}
+      - "beta"
+    expected: []
+    visible: false
+  - name: empty-term
+    args:
+      - {"a": "alpha"}
+      - ""
+    expected: []
+    visible: false
+  - name: case-insensitive
+    args:
+      - {"a": "UPPER Case"}
+      - "upper"
+    expected: ["a"]
+    visible: false
+  - name: order-preserved
+    args:
+      - {"z": "red", "m": "red"}
+      - "red"
+    expected: ["z", "m"]
+    visible: false
+  - name: empty-docs
+    args:
+      - {}
+      - "x"
+    expected: []
+    visible: false
+  - name: substring
+    args:
+      - {"a": "rediscover"}
+      - "red"
+    expected: ["a"]
+    visible: false

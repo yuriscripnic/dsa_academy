@@ -1,0 +1,22 @@
+hints:
+  - level: 1
+    text: >-
+      Repeatedly remove the most urgent task from a priority structure until no
+      tasks remain.
+  - level: 2
+    text: >-
+      Python's `heapq` is a min-heap, so store `(-priority, name)` tuples. The
+      smallest tuple has the highest priority, and the name breaks ties
+      alphabetically.
+  - level: 3
+    text: >-
+      Return `[]` early when `tasks` is empty. Push every `(-priority, name)`
+      pair from `tasks.items()` onto the heap, then pop until it is empty and
+      collect the names in pop order.
+  - level: 4
+    text: >-
+      Pseudocode: `if not tasks: return []`; `heap = []`; for `name, priority`
+      in `tasks.items()`: `heappush(heap, (-priority, name))`; `result = []`;
+      while `heap`: `_, name = heappop(heap)`; append `name`; return `result`.
+      Emit `state = {"heap": [[neg, task], ...], "popped": name or None}` after
+      each push, pop, and at completion.

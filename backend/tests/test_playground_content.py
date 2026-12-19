@@ -1,0 +1,423 @@
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from app.playground.loader import (
+    PlaygroundContentError,
+    PlaygroundRegistry,
+    load_playground,
+)
+
+DEFAULT_PROJECT: dict[str, Any] = {
+    "slug": "demo",
+    "title": "Demo Project",
+    "domain": "Graphs",
+    "short_description": "A demo.",
+    "difficulty": "beginner",
+    "estimated_minutes": 30,
+    "objectives": ["Learn graphs"],
+    "related_patterns": ["BFS"],
+    "algorithms": ["BFS"],
+    "prerequisites": [],
+    "order": 1,
+    "stages": ["intro"],
+}
+
+DEFAULT_STAGE: dict[str, Any] = {
+    "slug": "intro",
+    "title": "Intro",
+    "order": 1,
+    "objective": "Demo objective",
+    "constraints": ["Be exact"],
+    "exploration_questions": ["What is a graph?"],
+    "completion_criteria": ["All tests pass"],
+    "function_name": "double",
+    "parameters": [{"name": "n", "type": "int"}],
+    "return_type": "int",
+    "time_complexity": "O(1)",
+    "space_complexity": "O(1)",
+    "visualization": None,
+}
+
+DEFAULT_HINTS: list[dict[str, Any]] = [
+    {"level": 1, "text": "Start with the input."},
+    {"level": 2, "text": "Think about arithmetic."},
+    {"level": 3, "text": "Multiply by two."},
+    {"level": 4, "text": "return n * 2"},
+]
+
+DEFAULT_TESTS: list[dict[str, Any]] = [
+    {"name": "two", "args": [2], "expected": 4, "visible": True},
+    {"name": "three", "args": [3], "expected": 6, "visible": True},
+    {"name": "zero", "args": [0], "expected": 0, "visible": False},
+    {"name": "negative", "args": [-1], "expected": -2, "visible": False},
+]
+
+
+DEFAULT_APPROACHES: list[dict[str, Any]] = [
+    {
+        "id": "alpha",
+        "title": "Alpha",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1)",
+    },
+    {
+        "id": "beta",
+        "title": "Beta",
+        "time_complexity": "O(n log n)",
+        "space_complexity": "O(n)",
+    },
+]
+
+DEFAULT_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "two",
+        "title": "Double two",
+        "description": "Doubles two.",
+        "args": [2],
+    },
+]
+
+
+def write_fixture(
+    root: Path,
+    *,
+    project: dict[str, Any] | None = None,
+    stage: dict[str, Any] | None = None,
+    hints: list[dict[str, Any]] | None = None,
+    tests: list[dict[str, Any]] | None = None,
+    scenarios: list[dict[str, Any]] | None = None,
+    scenarios_text: str | None = None,
+    comparison: bool = False,
+    overview: str = "# Demo\n",
+    statement: str = "## Double\n",
+    starter: str = "raise NotImplementedError\n",
+    reference: str = "def double(n):\n    return n * 2\n",
+) -> Path:
+    project_dir = root / "demo"
+    stage_dir = project_dir / "stages" / "intro"
+    stage_dir.mkdir(parents=True, exist_ok=True)
+
+    project_data = {**DEFAULT_PROJECT, **(project or {})}
+    stage_data = {**DEFAULT_STAGE, **(stage or {})}
+
+    (project_dir / "project.yaml").write_text(
+        yaml.safe_dump(project_data, sort_keys=False), encoding="utf-8"
+    )
+    (project_dir / "overview.md").write_text(overview, encoding="utf-8")
+    (stage_dir / "stage.yaml").write_text(
+        yaml.safe_dump(stage_data, sort_keys=False), encoding="utf-8"
+    )
+    (stage_dir / "statement.md").write_text(statement, encoding="utf-8")
+    (stage_dir / "hints.yaml").write_text(
+        yaml.safe_dump({"hints": hints if hints is not None else DEFAULT_HINTS}),
+        encoding="utf-8",
+    )
+    (stage_dir / "tests.yaml").write_text(
+        yaml.safe_dump({"cases": tests if tests is not None else DEFAULT_TESTS}),
+        encoding="utf-8",
+    )
+    (stage_dir / "starter.py").write_text(starter, encoding="utf-8")
+    (stage_dir / "reference.py").write_text(reference, encoding="utf-8")
+    if scenarios_text is not None:
+        (stage_dir / "scenarios.yaml").write_text(scenarios_text, encoding="utf-8")
+    elif scenarios is not None:
+        (stage_dir / "scenarios.yaml").write_text(
+            yaml.safe_dump({"scenarios": scenarios}), encoding="utf-8"
+        )
+    if comparison:
+        (stage_dir / "comparison.yaml").write_text(
+            yaml.safe_dump({"approaches": DEFAULT_APPROACHES}, sort_keys=False),
+            encoding="utf-8",
+        )
+        compare_dir = stage_dir / "compare"
+        compare_dir.mkdir(exist_ok=True)
+        approach_source = "def double(n):\n    return n * 2"
+        (compare_dir / "alpha.py").write_text(approach_source, encoding="utf-8")
+        (compare_dir / "beta.py").write_text(approach_source, encoding="utf-8")
+    return root
+
+
+def test_loads_minimal_project(tmp_path):
+    write_fixture(tmp_path)
+    bundle = load_playground(tmp_path)
+    assert set(bundle.projects) == {"demo"}
+    project = bundle.projects["demo"]
+    assert project.meta.slug == "demo"
+    assert project.meta.title == "Demo Project"
+    assert len(project.stages) == 1
+    stage = project.stages[0]
+    assert [hint.level for hint in stage.hints] == [1, 2, 3, 4]
+    registry = PlaygroundRegistry(bundle)
+    assert registry.stage("demo", "intro") is stage
+    assert registry.project("demo") is project
+    assert registry.projects() == [project]
+
+
+def test_rejects_missing_playground_directory(tmp_path):
+    with pytest.raises(PlaygroundContentError, match="playground directory"):
+        load_playground(tmp_path / "missing")
+
+
+def test_rejects_unknown_stage_in_project(tmp_path):
+    write_fixture(tmp_path, project={"stages": ["missing"]})
+    with pytest.raises(PlaygroundContentError, match="missing"):
+        load_playground(tmp_path)
+
+
+def test_rejects_hint_levels_not_1_to_4(tmp_path):
+    hints = [hint for hint in DEFAULT_HINTS if hint["level"] != 4]
+    write_fixture(tmp_path, hints=hints)
+    with pytest.raises(PlaygroundContentError, match="hint levels"):
+        load_playground(tmp_path)
+
+
+def test_rejects_insufficient_visible_or_hidden_cases(tmp_path):
+    tests = [dict(case) for case in DEFAULT_TESTS]
+    tests[0]["visible"] = False
+    write_fixture(tmp_path, tests=tests)
+    with pytest.raises(PlaygroundContentError, match="visible"):
+        load_playground(tmp_path)
+
+
+def test_rejects_arity_mismatch(tmp_path):
+    tests = [dict(case) for case in DEFAULT_TESTS]
+    tests[0]["args"] = []
+    write_fixture(tmp_path, tests=tests)
+    with pytest.raises(PlaygroundContentError, match="arity"):
+        load_playground(tmp_path)
+
+
+def test_rejects_non_json_scenario_args(tmp_path):
+    write_fixture(
+        tmp_path,
+        scenarios_text=(
+            "scenarios:\n"
+            "  - id: dated\n"
+            "    title: Dated\n"
+            "    description: A dated scenario.\n"
+            "    args: [2026-12-01]\n"
+        ),
+    )
+    with pytest.raises(PlaygroundContentError, match="JSON"):
+        load_playground(tmp_path)
+
+
+def test_requires_scenarios_for_graph_visualization(tmp_path):
+    write_fixture(tmp_path, stage={"visualization": "graph"})
+    with pytest.raises(PlaygroundContentError, match="scenarios"):
+        load_playground(tmp_path)
+
+
+def test_rejects_duplicate_scenario_ids(tmp_path):
+    scenarios = [
+        {
+            "id": "same",
+            "title": "First",
+            "description": "First scenario.",
+            "args": [1],
+        },
+        {
+            "id": "same",
+            "title": "Second",
+            "description": "Second scenario.",
+            "args": [2],
+        },
+    ]
+    write_fixture(tmp_path, stage={"visualization": "graph"}, scenarios=scenarios)
+    with pytest.raises(PlaygroundContentError, match="duplicate scenario"):
+        load_playground(tmp_path)
+
+
+def test_rejects_unknown_visualization(tmp_path):
+    write_fixture(tmp_path, stage={"visualization": "spreadsheet"})
+    with pytest.raises(PlaygroundContentError, match="visualization"):
+        load_playground(tmp_path)
+
+
+def test_accepts_tree_and_heap_visualizations(tmp_path):
+    write_fixture(tmp_path / "tree", stage={"visualization": "tree"})
+    tree_bundle = load_playground(tmp_path / "tree")
+    assert tree_bundle.projects["demo"].stages[0].meta.visualization == "tree"
+
+    write_fixture(tmp_path / "heap", stage={"visualization": "heap"})
+    heap_bundle = load_playground(tmp_path / "heap")
+    assert heap_bundle.projects["demo"].stages[0].meta.visualization == "heap"
+
+
+def test_accepts_list_visualization(tmp_path):
+    write_fixture(tmp_path, stage={"visualization": "list"})
+    bundle = load_playground(tmp_path)
+    assert bundle.projects["demo"].stages[0].meta.visualization == "list"
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_loads_route_planner_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    assert set(bundle.projects) == {
+        "route-planner",
+        "search-engine",
+        "task-scheduler",
+    }
+    project = bundle.projects["route-planner"]
+    assert [stage.meta.slug for stage in project.stages] == [
+        "graph-representation",
+        "bfs",
+        "dfs",
+        "weighted-graph",
+        "dijkstra",
+        "shortest-path",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4, 5, 6]
+
+
+def test_loads_search_engine_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["search-engine"]
+    assert project.meta.order == 2
+    assert project.meta.domain == "Search and Retrieval"
+    assert [stage.meta.slug for stage in project.stages] == [
+        "linear-search",
+        "build-index",
+        "autocomplete",
+        "top-k",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        None,
+        "list",
+        "tree",
+        "heap",
+    ]
+
+
+def test_build_index_has_scenarios():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["search-engine"].stages
+    }
+    stage = stages["build-index"]
+    assert stage.meta.visualization == "list"
+    assert [scenario.id for scenario in stage.scenarios] == [
+        "tiny-corpus",
+        "punctuation-corpus",
+    ]
+    assert [scenario.args for scenario in stage.scenarios] == [
+        [{"d1": "red fox", "d2": "red car"}],
+        [{"a": "red, RED! route 66"}],
+    ]
+
+
+def test_loads_task_scheduler_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["task-scheduler"]
+    assert project.meta.order == 3
+    assert project.meta.domain == "Scheduling and Optimization"
+    assert [stage.meta.slug for stage in project.stages] == [
+        "task-queue",
+        "cycle-detection",
+        "schedule",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        "heap",
+        "graph",
+        "graph",
+    ]
+
+
+def test_task_scheduler_stages_have_scenarios_for_graph():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {stage.meta.slug: stage for stage in bundle.projects["task-scheduler"].stages}
+    assert [scenario.id for scenario in stages["cycle-detection"].scenarios] == [
+        "clean-dag",
+        "blocked-cycle",
+    ]
+    assert [scenario.id for scenario in stages["schedule"].scenarios] == [
+        "release-train",
+        "blocked-cycle",
+    ]
+
+
+def test_loads_route_planner_dijkstra_comparison():
+    bundle = load_playground(ROOT / "content" / "playground")
+    dijkstra_stage = bundle.projects["route-planner"].stages[4]
+    assert dijkstra_stage.meta.slug == "dijkstra"
+    assert [approach.id for approach in dijkstra_stage.meta.comparison] == [
+        "dijkstra",
+        "bfs-hops",
+    ]
+
+
+def test_rejects_non_identifier_function_name(tmp_path):
+    write_fixture(tmp_path, stage={"function_name": "def"})
+    with pytest.raises(PlaygroundContentError, match="identifier"):
+        load_playground(tmp_path)
+
+
+def test_loads_stage_comparison(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    approaches = load_playground(tmp_path).projects["demo"].stages[0].meta.comparison
+    assert [approach.id for approach in approaches] == ["alpha", "beta"]
+    assert approaches[0].code == "def double(n):\n    return n * 2"
+
+
+def test_rejects_single_comparison_approach(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    stage_dir = tmp_path / "demo" / "stages" / "intro"
+    (stage_dir / "comparison.yaml").write_text(
+        yaml.safe_dump({"approaches": DEFAULT_APPROACHES[:1]}), encoding="utf-8"
+    )
+    (stage_dir / "compare" / "beta.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_duplicate_comparison_ids(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    stage_dir = tmp_path / "demo" / "stages" / "intro"
+    duplicate = {**DEFAULT_APPROACHES[1], "id": "alpha"}
+    (stage_dir / "comparison.yaml").write_text(
+        yaml.safe_dump({"approaches": [DEFAULT_APPROACHES[0], duplicate]}),
+        encoding="utf-8",
+    )
+    (stage_dir / "compare" / "beta.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_missing_approach_file(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    (tmp_path / "demo" / "stages" / "intro" / "compare" / "alpha.py").unlink()
+    with pytest.raises(PlaygroundContentError, match="approach"):
+        load_playground(tmp_path)
+
+
+def test_rejects_orphan_compare_file(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    compare_dir = tmp_path / "demo" / "stages" / "intro" / "compare"
+    (compare_dir / "gamma.py").write_text(
+        "def double(n):\n    return n * 2\n", encoding="utf-8"
+    )
+    with pytest.raises(PlaygroundContentError, match="compare"):
+        load_playground(tmp_path)
+
+
+def test_rejects_comparison_without_scenarios(tmp_path):
+    write_fixture(tmp_path, comparison=True)
+    with pytest.raises(PlaygroundContentError, match="scenario"):
+        load_playground(tmp_path)
+
+
+def test_rejects_approach_missing_function(tmp_path):
+    write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
+    compare_dir = tmp_path / "demo" / "stages" / "intro" / "compare"
+    (compare_dir / "alpha.py").write_text(
+        "def other(n):\n    return n * 2\n", encoding="utf-8"
+    )
+    with pytest.raises(PlaygroundContentError, match="function"):
+        load_playground(tmp_path)

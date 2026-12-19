@@ -1,0 +1,29 @@
+slug: autocomplete
+title: Autocomplete
+order: 3
+objective: >-
+  Build a trie from a word list and return every word that starts with a
+  prefix, sorted alphabetically.
+constraints:
+  - Build a trie whose root has label "*"; each edge is labeled with its character.
+  - Return every word that starts with prefix, sorted alphabetically.
+  - Duplicate words appear once in the result.
+  - An empty prefix or an empty word list returns [].
+exploration_questions:
+  - How does the trie share work between words that begin with the same characters?
+  - Why does sorting the matching words at the end give a deterministic result?
+  - How does the prefix walk stop early when a character is missing?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The result lists each matching word once in alphabetical order.
+  - Every trace event carries full tree_nodes, tree_edges, matches, and current snapshots.
+function_name: autocomplete
+parameters:
+  - name: words
+    type: list[str]
+  - name: prefix
+    type: str
+return_type: list[str]
+time_complexity: O(W * L) time, where W is the number of words and L is their average length
+space_complexity: O(W * L) space for the trie nodes
+visualization: tree

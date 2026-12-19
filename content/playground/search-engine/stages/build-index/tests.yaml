@@ -1,0 +1,52 @@
+cases:
+  - name: two-docs
+    args:
+      - {"d1": "red fox", "d2": "red car"}
+    expected:
+      car: ["d2"]
+      fox: ["d1"]
+      red: ["d1", "d2"]
+    visible: true
+  - name: single-doc
+    args:
+      - {"a": "Hello world"}
+    expected:
+      hello: ["a"]
+      world: ["a"]
+    visible: true
+  - name: empty
+    args:
+      - {}
+    expected: {}
+    visible: false
+  - name: punctuation
+    args:
+      - {"a": "red, RED! red?"}
+    expected:
+      red: ["a"]
+    visible: false
+  - name: sorted-ids
+    args:
+      - {"b": "x", "a": "x"}
+    expected:
+      x: ["a", "b"]
+    visible: false
+  - name: no-tokens
+    args:
+      - {"a": "!!!"}
+    expected: {}
+    visible: false
+  - name: mixed-docs
+    args:
+      - {"d1": "graph tree", "d2": "graph graph"}
+    expected:
+      graph: ["d1", "d2"]
+      tree: ["d1"]
+    visible: false
+  - name: numbers
+    args:
+      - {"a": "route 66 route"}
+    expected:
+      "66": ["a"]
+      route: ["a"]
+    visible: false

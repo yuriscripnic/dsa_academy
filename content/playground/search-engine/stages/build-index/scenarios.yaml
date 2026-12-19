@@ -1,0 +1,11 @@
+scenarios:
+  - id: tiny-corpus
+    title: Tiny corpus
+    description: Two short documents that share the term "red".
+    args:
+      - {"d1": "red fox", "d2": "red car"}
+  - id: punctuation-corpus
+    title: Punctuation corpus
+    description: One document with punctuation, mixed case, and a number.
+    args:
+      - {"a": "red, RED! route 66"}

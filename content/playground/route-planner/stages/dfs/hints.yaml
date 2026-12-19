@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Go as deep as you can down one route before returning to try the next
+      unvisited neighbor.
+  - level: 2
+    text: >-
+      Use recursion with a visited set, or an explicit stack; process each
+      node's neighbors in the order they are listed.
+  - level: 3
+    text: >-
+      Visit the start, mark it seen, append it to the result, then for each
+      neighbor in adjacency-list order: if it is unseen, visit it recursively.
+      Skip the traversal entirely when start is missing.
+  - level: 4
+    text: >-
+      Pseudocode: if `start` not in `graph` return `[]`; `seen = set()`,
+      `order = []`; define `visit(node)`: add `node` to `seen`, append `node`
+      to `order`; for `neighbor` in `graph[node]`: if `neighbor` not in `seen`:
+      `visit(neighbor)`; call `visit(start)`; return `order`.

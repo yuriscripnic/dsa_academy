@@ -1,0 +1,28 @@
+slug: cycle-detection
+title: Dependency cycle detection
+order: 2
+objective: >-
+  Find one dependency cycle in a task prerequisite map with depth-first
+  search, returning it as a path that starts and ends on the same task.
+constraints:
+  - prereqs maps each task to the tasks that must run before it.
+  - Follow dependency edges from a task to each listed prerequisite in adjacency order.
+  - Return one cycle as a path starting and ending on the repeated task, such as ["a", "b", "a"].
+  - Return [] when the dependencies are acyclic, including an empty mapping.
+  - A task that lists itself as a prerequisite returns ["a", "a"].
+exploration_questions:
+  - Why do three colors (unvisited, active, finished) distinguish a cycle from a shared dependency?
+  - Why does returning as soon as an active neighbor is seen guarantee a valid cycle path?
+  - How does adjacency-list order decide which cycle is reported first?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - An acyclic dependency graph returns [] and a cycle returns a closed path.
+  - Trace events carry the canonical graph state keys visited, frontier, current, and edge.
+function_name: find_cycle
+parameters:
+  - name: prereqs
+    type: dict[str, list[str]]
+return_type: list[str]
+time_complexity: O(V + E)
+space_complexity: O(V)
+visualization: graph

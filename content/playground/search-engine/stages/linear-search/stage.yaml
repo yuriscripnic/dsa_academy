@@ -1,0 +1,29 @@
+slug: linear-search
+title: Linear search
+order: 1
+objective: >-
+  Return the document ids whose text contains a search term as a
+  case-insensitive substring, preserving dictionary insertion order.
+constraints:
+  - Matching is case-insensitive substring matching.
+  - Return doc ids in the same order they appear in docs.
+  - An empty term matches nothing and returns [].
+  - A term that appears inside a larger word still counts as a substring match.
+exploration_questions:
+  - Why does lowercasing both sides make the comparison case-insensitive?
+  - What happens to the result order if you iterate over docs.items()?
+  - How does a substring scan differ from checking whole words?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Matching ignores case and returns ids in dictionary insertion order.
+  - Empty terms and empty docs return an empty list.
+function_name: linear_search
+parameters:
+  - name: docs
+    type: dict[str, str]
+  - name: term
+    type: str
+return_type: list[str]
+time_complexity: O(D * L) time, where D is the number of documents and L is the average document length
+space_complexity: O(D) space for the result list
+visualization: null

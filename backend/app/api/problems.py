@@ -12,32 +12,15 @@ from app.schemas.run import (
     MistakeOut,
     MistakeRequest,
     ProgressOut,
-    RunErrorOut,
     RunRequest,
     RunResponse,
     RunSummaryOut,
 )
-from app.services.grading import case_specs, redact_for_client
+from app.services.grading import case_specs, redact_for_client, run_error
 from app.services.progress import HintOrderError, ProgressService
-from app.services.runner import RunResult, SubprocessRunner
+from app.services.runner import SubprocessRunner
 
 router = APIRouter(prefix="/api", tags=["problems"])
-
-
-def _run_error(result: RunResult) -> RunErrorOut | None:
-    if result.fatal is not None:
-        return RunErrorOut(
-            type=str(result.fatal.get("fatal", "Error")),
-            message=str(result.fatal.get("message", "The runner failed.")),
-        )
-    if result.status == "error" and not any(
-        case.error_type for case in result.cases
-    ):
-        return RunErrorOut(
-            type="Error",
-            message="The runner exited without producing results.",
-        )
-    return None
 
 
 @router.post("/problems/{slug}/hints/{level}", response_model=HintOut)
@@ -96,7 +79,7 @@ async def run_problem(
         mistake_type=outcome.mistake_type,
         profile=ProfileOut(**asdict(outcome.profile)),
         progress=ProgressOut(**asdict(progress)),
-        error=_run_error(result),
+        error=run_error(result),
     )
 
 

@@ -1,0 +1,29 @@
+slug: bfs
+title: Breadth-first search
+order: 2
+objective: >-
+  Return the nodes reachable from a start node in breadth-first visit order,
+  exploring each adjacency list in its listed order.
+constraints:
+  - graph maps each node to its neighbors in adjacency-list order.
+  - Visit nodes in the order they are dequeued from the queue.
+  - Only nodes reachable from start are included in the result.
+  - If start is not present in graph, return an empty list.
+exploration_questions:
+  - How does the visit order change when a node's neighbor order changes?
+  - Why does a queue guarantee that nodes are visited by increasing distance?
+  - What happens in a graph with a cycle, such as the ring road scenario?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The result lists each reachable node exactly once in breadth-first visit order.
+  - A missing start node returns an empty list.
+function_name: bfs
+parameters:
+  - name: graph
+    type: dict[str, list[str]]
+  - name: start
+    type: str
+return_type: list[str]
+time_complexity: O(V + E)
+space_complexity: O(V)
+visualization: graph

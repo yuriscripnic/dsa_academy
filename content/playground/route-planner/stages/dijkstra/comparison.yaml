@@ -1,0 +1,9 @@
+approaches:
+  - id: dijkstra
+    title: Dijkstra (heapq)
+    time_complexity: O((V + E) log V)
+    space_complexity: O(V)
+  - id: bfs-hops
+    title: BFS hop count
+    time_complexity: O(V + E)
+    space_complexity: O(V)

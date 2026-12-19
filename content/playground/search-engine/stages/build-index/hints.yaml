@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Think of the result as a dictionary where each token points to the
+      documents that contain it.
+  - level: 2
+    text: >-
+      Lowercase each document, extract maximal runs of letters and digits, and
+      collect matching doc ids in sets so duplicates disappear.
+  - level: 3
+    text: >-
+      For each document, add its id to the set for every token. Then convert
+      each set into a sorted list and return the terms in sorted order.
+  - level: 4
+    text: >-
+      Pseudocode: `postings = {}`; for `doc_id, text` in `docs.items()`: for
+      `token` in `re.findall(r"[a-z0-9]+", text.lower())`:
+      `postings.setdefault(token, set()).add(doc_id)`; return
+      `{term: sorted(ids) for term, ids in sorted(postings.items())}`.

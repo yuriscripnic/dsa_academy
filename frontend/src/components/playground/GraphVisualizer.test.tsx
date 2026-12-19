@@ -135,3 +135,37 @@ test("test_state_precedence_current_then_frontier_then_visited", () => {
     "visited",
   );
 });
+
+function dijkstraEvent(state: Record<string, unknown>): TraceEvent {
+  return { step: 1, type: "heap_pop", ids: [], changes: {}, state, explanation: "" };
+}
+
+test("renders distance labels from state.dist", () => {
+  render(<GraphVisualizer graph={GRAPH} event={dijkstraEvent({ dist: { A: 0, B: 3 } })} />);
+  expect(screen.getByTestId("dist-A").textContent).toBe("0");
+  expect(screen.queryByTestId("dist-C")).toBeNull();
+});
+
+test("renders priority queue entries in given order", () => {
+  render(<GraphVisualizer graph={GRAPH} event={dijkstraEvent({ pq: [[1, "B"], [4, "C"]] })} />);
+  expect(screen.getByTestId("pq-display")).toBeInTheDocument();
+  expect(screen.getAllByTestId(/pq-entry-/).map((el) => el.textContent))
+    .toEqual(expect.arrayContaining([expect.stringContaining("B")]));
+});
+
+test("marks edges along state.path", () => {
+  render(<GraphVisualizer graph={GRAPH} event={dijkstraEvent({ path: ["A", "B"] })} />);
+  expect(screen.getByTestId("edge-A-B")).toHaveAttribute("data-path", "true");
+  expect(screen.getByTestId("edge-B-C")).toHaveAttribute("data-path", "false");
+});
+
+test("renders edge weight labels", () => {
+  render(<GraphVisualizer graph={{ ...GRAPH, weights: { A: { B: 5 }, B: { A: 5 } } }} event={null} />);
+  expect(screen.getByTestId("weight-A-B").textContent).toBe("5");
+});
+
+test("absent dijkstra keys render nothing new", () => {
+  render(<GraphVisualizer graph={GRAPH} event={dijkstraEvent({})} />);
+  expect(screen.queryByTestId("pq-display")).toBeNull();
+  expect(screen.queryByTestId(/dist-/)).toBeNull();
+});

@@ -300,6 +300,7 @@ export interface TraceEvent {
 export interface PlaygroundGraph {
   nodes: string[];
   edges: string[][];
+  weights?: Record<string, Record<string, number>>;
 }
 
 export interface PlaygroundVisualization {

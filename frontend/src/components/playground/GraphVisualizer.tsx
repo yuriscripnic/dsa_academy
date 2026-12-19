@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import type { PlaygroundGraph, TraceEvent } from "../../api/types";
 
 const CENTER_X = 200;
@@ -74,6 +76,44 @@ function edgePair(value: unknown): [string, string] | null {
   return null;
 }
 
+function distMap(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "number" && Number.isFinite(item)) result[key] = item;
+  }
+  return result;
+}
+
+function pqEntries(value: unknown): [number, string][] {
+  if (!Array.isArray(value)) return [];
+  const result: [number, string][] = [];
+  for (const item of value) {
+    if (
+      Array.isArray(item) &&
+      item.length === 2 &&
+      typeof item[0] === "number" &&
+      Number.isFinite(item[0]) &&
+      typeof item[1] === "string"
+    ) {
+      result.push([item[0], item[1]]);
+    }
+  }
+  return result;
+}
+
+function weightFor(
+  weights: PlaygroundGraph["weights"],
+  from: string,
+  to: string,
+): number | null {
+  const direct = weights?.[from]?.[to];
+  if (typeof direct === "number" && Number.isFinite(direct)) return direct;
+  const reverse = weights?.[to]?.[from];
+  if (typeof reverse === "number" && Number.isFinite(reverse)) return reverse;
+  return null;
+}
+
 function nodeStatus(
   id: string,
   visited: string[],
@@ -125,6 +165,15 @@ export function GraphVisualizer({
   const visited = stringList(state.visited);
   const frontier = stringList(state.frontier);
   const current = typeof state.current === "string" ? state.current : null;
+  const dist = distMap(state.dist);
+  const pq = pqEntries(state.pq);
+  const path = stringList(state.path);
+  const pathNodes = new Set(path);
+  const pathEdges = new Set<string>();
+  for (let index = 0; index < path.length - 1; index += 1) {
+    pathEdges.add(`${path[index]}>${path[index + 1]}`);
+    pathEdges.add(`${path[index + 1]}>${path[index]}`);
+  }
   const activeEdge = activeEdgeFrom(event);
   const positions = new Map<string, { x: number; y: number }>();
   nodes.forEach((id, index) => {
@@ -147,28 +196,56 @@ export function GraphVisualizer({
             activeEdge !== null &&
             ((activeEdge[0] === from && activeEdge[1] === to) ||
               (activeEdge[0] === to && activeEdge[1] === from));
+          const inPath = pathEdges.has(`${from}>${to}`);
+          const highlighted = active || inPath;
+          const weight = weightFor(graph.weights, from, to);
           return (
-            <line
-              key={`${from}-${to}-${index}`}
-              data-testid={`edge-${from}-${to}`}
-              data-active={active ? "true" : "false"}
-              x1={start.x}
-              y1={start.y}
-              x2={end.x}
-              y2={end.y}
-              stroke={
-                active ? "var(--color-gold)" : "rgba(154, 163, 178, 0.35)"
-              }
-              strokeWidth={active ? 3 : 1.5}
-            />
+            <Fragment key={`${from}-${to}-${index}`}>
+              <line
+                data-testid={`edge-${from}-${to}`}
+                data-active={active ? "true" : "false"}
+                data-path={inPath ? "true" : "false"}
+                x1={start.x}
+                y1={start.y}
+                x2={end.x}
+                y2={end.y}
+                stroke={
+                  highlighted ? "var(--color-gold)" : "rgba(154, 163, 178, 0.35)"
+                }
+                strokeWidth={highlighted ? 3 : 1.5}
+              />
+              {weight !== null && (
+                <text
+                  data-testid={`weight-${from}-${to}`}
+                  x={(start.x + end.x) / 2}
+                  y={(start.y + end.y) / 2 - 6}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="var(--color-parchment)"
+                  fontSize={11}
+                  fontFamily="var(--font-mono)"
+                >
+                  {weight}
+                </text>
+              )}
+            </Fragment>
           );
         })}
         {nodes.map((id) => {
           const position = positions.get(id) ?? { x: CENTER_X, y: CENTER_Y };
           const status = nodeStatus(id, visited, frontier, current);
           const style = STATUS_STYLE[status];
+          const inPath = pathNodes.has(id);
+          const distance = Object.prototype.hasOwnProperty.call(dist, id)
+            ? dist[id]
+            : null;
           return (
-            <g key={id} data-testid={`node-${id}`} data-status={status}>
+            <g
+              key={id}
+              data-testid={`node-${id}`}
+              data-status={status}
+              data-in-path={inPath ? "true" : "false"}
+            >
               <circle
                 cx={position.x}
                 cy={position.y}
@@ -191,10 +268,42 @@ export function GraphVisualizer({
               >
                 {id}
               </text>
+              {distance !== null && (
+                <text
+                  data-testid={`dist-${id}`}
+                  x={position.x}
+                  y={position.y + style.radius + 12}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="var(--color-gold)"
+                  fontSize={11}
+                  fontFamily="var(--font-mono)"
+                >
+                  {distance}
+                </text>
+              )}
             </g>
           );
         })}
       </svg>
+      {pq.length > 0 && (
+        <div
+          data-testid="pq-display"
+          className="flex flex-wrap items-center gap-2 text-xs text-muted"
+        >
+          <span>Priority queue</span>
+          {pq.map(([priority, id], index) => (
+            <span
+              key={`${index}-${id}`}
+              data-testid={`pq-entry-${index}`}
+              className="rounded border border-white/10 px-1.5 py-0.5"
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              ({priority}, {id})
+            </span>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
         {LEGEND.map((item) => {
           const style = STATUS_STYLE[item.status];

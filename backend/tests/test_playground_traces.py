@@ -4,7 +4,9 @@ import pytest
 
 from app.services.playground_traces import (
     MAX_TRACE_EVENT_LIMIT,
+    TraceEvent,
     TraceRunner,
+    visited_count,
 )
 
 TRACE_CODE = '''
@@ -165,3 +167,19 @@ async def test_shares_concurrency_cap_with_subprocess_runner(monkeypatch):
     )
     assert peak == 2
 
+
+
+def test_trace_result_reports_memory_kb():
+    result = asyncio.run(TraceRunner().trace(TRACE_CODE, "walk", [3]))
+    assert isinstance(result.memory_kb, int) and result.memory_kb > 0
+
+
+def test_visited_count_prefers_visited_then_matches_then_ids():
+    def event(state, ids=()):
+        return TraceEvent(1, "e", list(ids), {}, state, "")
+
+    assert visited_count([event({"visited": ["a"]}), event({"visited": ["a", "b", "c"]})]) == 3
+    assert visited_count([event({"matches": ["a", "b"]})]) == 2
+    assert visited_count([event({}, ids=["a", "b"]), event({}, ids=["b", "c"])]) == 3
+    assert visited_count([]) == 0
+    assert visited_count([event({"visited": "nope"}), event({}, ids=["x"])]) == 1

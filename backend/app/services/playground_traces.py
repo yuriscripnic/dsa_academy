@@ -36,6 +36,41 @@ class TraceResult:
     error_type: str | None
     error_message: str | None
     duration_ms: int
+    memory_kb: int | None = None
+
+
+def visited_count(events: Sequence[TraceEvent]) -> int:
+    """Derive a deterministic visited count from trace events (design §4.3).
+
+    Priority: maximum length of list-valued ``state["visited"]``; else maximum
+    length of list-valued ``state["matches"]``; else the number of distinct
+    string ids across all events. No events yields 0. Malformed state is
+    tolerated.
+    """
+    has_visited = False
+    max_visited = 0
+    has_matches = False
+    max_matches = 0
+    distinct_ids: set[str] = set()
+    for event in events:
+        state = event.state if isinstance(event.state, dict) else {}
+        visited = state.get("visited")
+        if isinstance(visited, list):
+            has_visited = True
+            max_visited = max(max_visited, len(visited))
+        matches = state.get("matches")
+        if isinstance(matches, list):
+            has_matches = True
+            max_matches = max(max_matches, len(matches))
+        if isinstance(event.ids, (list, tuple)):
+            for item in event.ids:
+                if isinstance(item, str):
+                    distinct_ids.add(item)
+    if has_visited:
+        return max_visited
+    if has_matches:
+        return max_matches
+    return len(distinct_ids)
 
 
 def json_safe(value: Any) -> Any:
@@ -61,6 +96,11 @@ import signal
 import sys
 import time
 import types
+
+try:
+    import resource as _resource
+except ImportError:
+    _resource = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVENTS_PATH = os.path.join(HERE, "trace_events.jsonl")
@@ -172,6 +212,13 @@ def main():
         "truncated": bool(_truncated),
         "duration_ms": int((time.perf_counter() - started) * 1000),
     }
+    if _resource is not None:
+        try:
+            payload["memory_kb"] = int(
+                _resource.getrusage(_resource.RUSAGE_SELF).ru_maxrss
+            )
+        except (AttributeError, OSError, ValueError):
+            pass
     if status == "error":
         payload["error_type"] = error_type
         payload["error_message"] = error_message
@@ -284,7 +331,11 @@ class TraceRunner:
         result: Any = None
         error_type: str | None = None
         error_message: str | None = None
+        memory_kb: int | None = None
         if result_payload is not None:
+            raw_memory = result_payload.get("memory_kb")
+            if isinstance(raw_memory, int) and not isinstance(raw_memory, bool):
+                memory_kb = raw_memory
             raw_duration = result_payload.get("duration_ms")
             if isinstance(raw_duration, int) and not isinstance(raw_duration, bool):
                 duration_ms = raw_duration
@@ -306,4 +357,5 @@ class TraceRunner:
             error_type=error_type,
             error_message=error_message,
             duration_ms=duration_ms,
+            memory_kb=memory_kb,
         )

@@ -36,8 +36,8 @@ def moving_sum(values: list[int], width: int) -> list[int]:
             total -= removed
             emit_event(
                 "dequeue",
-                ids=[i - width],
-                changes={"dequeued": i - width},
+                ids=[str(removed)],
+                changes={"dequeued": removed},
                 state={
                     "queue": list(queue),
                     "current": value,

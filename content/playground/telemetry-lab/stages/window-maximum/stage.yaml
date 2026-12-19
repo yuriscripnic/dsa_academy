@@ -12,7 +12,7 @@ constraints:
 exploration_questions:
   - Why does the front of a decreasing deque always hold the current window maximum?
   - Why can a smaller older value be evicted when a larger newer value arrives?
-  - How does the window behave for equal values such as [2, 2, 2]?
+  - How does the window behave when adjacent readings are equal?
 completion_criteria:
   - All visible and hidden tests pass on Submit.
   - Invalid widths return [] without scanning beyond the guard.
@@ -25,5 +25,5 @@ parameters:
     type: int
 return_type: list[int]
 time_complexity: O(n) time, because each index enters and leaves the deque at most once
-space_complexity: O(width) space for the deque and result
+space_complexity: O(width) auxiliary space for the deque plus O(n) space for the result
 visualization: queue

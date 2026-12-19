@@ -25,5 +25,5 @@ parameters:
     type: int
 return_type: list[int]
 time_complexity: O(n) time, where n is the length of values
-space_complexity: O(width) space for the queue and result
+space_complexity: O(width) auxiliary space for the queue plus O(n) space for the result
 visualization: queue

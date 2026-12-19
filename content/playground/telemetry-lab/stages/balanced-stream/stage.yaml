@@ -13,7 +13,7 @@ constraints:
 exploration_questions:
   - Why does the most recent unmatched opener have to be checked first?
   - What happens to the stack after each matched pair?
-  - Why does an interleaved string such as "([)]" fail even though every bracket has a partner?
+  - Why can interleaved brackets fail even when every bracket has a partner?
 completion_criteria:
   - All visible and hidden tests pass on Submit.
   - Non-bracket characters never change the balance result.

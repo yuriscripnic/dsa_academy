@@ -180,6 +180,7 @@ const TRACE_RESPONSE: PlaygroundTraceResponse = {
     type: "graph",
     graph: { nodes: ["A", "B"], edges: [["A", "B"]] },
     tree: null,
+    items: null,
   },
   progress: STAGE.progress,
 };

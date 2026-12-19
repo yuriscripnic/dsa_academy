@@ -5,6 +5,7 @@ import type {
 } from "../../api/types";
 import { GraphVisualizer } from "./GraphVisualizer";
 import { HeapVisualizer } from "./HeapVisualizer";
+import { ListVisualizer } from "./ListVisualizer";
 import { TreeVisualizer } from "./TreeVisualizer";
 
 export function VisualizationCanvas({
@@ -24,6 +25,9 @@ export function VisualizationCanvas({
   }
   if (stage.visualization === "heap") {
     return <HeapVisualizer event={event} />;
+  }
+  if (stage.visualization === "list" && payload?.items) {
+    return <ListVisualizer items={payload.items} event={event} />;
   }
   return (
     <p data-testid="visualization-fallback" className="text-sm text-muted">

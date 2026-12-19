@@ -28,6 +28,7 @@ test("dispatches graph payload to GraphVisualizer", () => {
     type: "graph",
     graph: { nodes: ["A", "B"], edges: [["A", "B"]] },
     tree: null,
+    items: null,
   };
   render(
     <VisualizationCanvas
@@ -39,6 +40,25 @@ test("dispatches graph payload to GraphVisualizer", () => {
 
   expect(screen.getByTestId("node-A")).toBeInTheDocument();
   expect(screen.getByTestId("node-B")).toBeInTheDocument();
+});
+
+test("dispatches list payload to ListVisualizer", () => {
+  const payload: PlaygroundVisualization = {
+    type: "list",
+    graph: null,
+    tree: null,
+    items: [{ id: "d1", label: "red fox" }],
+  };
+  render(
+    <VisualizationCanvas
+      stage={makeStage("list")}
+      payload={payload}
+      event={makeEvent("Check d1")}
+    />,
+  );
+
+  expect(screen.getByTestId("item-d1")).toBeInTheDocument();
+  expect(screen.getByTestId("item-d1")).toHaveTextContent("red fox");
 });
 
 test("visualization_fallback_for_unknown_type", () => {

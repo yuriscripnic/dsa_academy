@@ -89,7 +89,7 @@ Tests (assert with `pytest.raises(PlaygroundContentError, match=...)`):
 - `test_rejects_missing_playground_directory` — `load_playground(tmp_path / "missing")`, match `playground directory`.
 - `test_rejects_unknown_stage_in_project` — change `stages: [missing]`, match `missing`.
 - `test_rejects_hint_levels_not_1_to_4` — remove level 4, match `hint levels`.
-- `test_rejects_insufficient_visible_or_hidden_cases` — flip one visible to hidden and one hidden to visible so only 1 visible, match `visible`.
+- `test_rejects_insufficient_visible_or_hidden_cases` — flip one visible case to hidden so only 1 visible remains, match `visible`.
 - `test_rejects_arity_mismatch` — change one case to `args: []`, match `arity`.
 - `test_rejects_non_json_scenario_args` — add `scenarios.yaml` with `args` containing an unquoted YAML date `2026-12-01`, match `JSON`.
 - `test_requires_scenarios_for_graph_visualization` — set `visualization: graph`, no scenarios file, match `scenarios`.
@@ -323,7 +323,7 @@ Add the three tables to `db/models.py` using existing `Mapped`/`mapped_column` s
 - `_view(row)` returns `StageProgressView(completed=row.completed_at is not None, completed_at=row.completed_at, independent_completed=bool(row.independent_completed), max_hint_level=row.max_hint_level, reference_revealed=row.max_hint_level >= 5)`.
 - `projects` / `project_summary` compute `started` (any progress row for the project), completed count, `completed`, and `resume_stage_slug` = first stage in order without `completed_at`, else `None`.
 - `reveal_hint`: validate project/stage via registry; `level < 1 or level > 5` → `ValueError("hint level must be between 1 and 5")`; fetch/create progress; if `level <= max_hint_level` return `hint_text`; if `level != max_hint_level + 1` raise `PlaygroundHintOrderError(f"hint {level} cannot be revealed before hint {max_hint_level + 1}")`; insert `PlaygroundHintReveal`; set `max_hint_level = level`; update `updated_at`; commit; return text.
-- `record_run_result`: insert `PlaygroundAttempt(kind=mode, status=result.status, passed=sum(passed), total=len(cases), hint_level=max_hint_level, duration_ms=result.duration_ms, trace_events=0, created_at=now)`; update progress `last_code`, `last_attempt_at`, `updated_at`. When `mode == "submit" and result.status == "passed"`: load replay hint timestamps for stage; `attributed = attributed_hint_level(hints, aware(progress.last_pass_at))` (reuse `app.core.mastery.attributed_hint_level`); set `completed_at = progress.completed_at or now`; if `attributed == 0` set `independent_completed = True`; set `last_pass_at = now`. Commit; return view. (Do not touch `Attempt` or any other table.)
+- `record_run_result`: insert `PlaygroundAttempt(kind=mode, status=result.status, passed=sum(passed), total=len(cases), hint_level=max_hint_level, duration_ms=result.duration_ms, trace_events=0, created_at=now)`; update progress `last_code`, `last_attempt_at`, `updated_at`. When `mode == "submit" and result.status == "passed"`: load replay hint timestamps for stage; normalize SQLite datetimes to UTC-aware (mirror `_aware` in `services/progress.py`); compute `attributed = attributed_hint_level(hints, aware(progress.last_pass_at))` (reuse `app.core.mastery.attributed_hint_level`); set `completed_at = progress.completed_at or now`; if `attributed == 0` set `independent_completed = True`; set `last_pass_at = now`. Commit; return view. (Do not touch `Attempt` or any other table.)
 
 - [ ] **Step 5: Run tests and checks**
 
@@ -513,7 +513,7 @@ git commit -m "feat: add playground client hooks and optional mistake picker"
 - Test: `frontend/src/pages/Playground.test.tsx`, `frontend/src/App.test.tsx`
 
 **Interfaces:**
-- `Playground` page reads `useParams<{ project?: string; stage?: string }>()`; renders `<PlaygroundCatalog />` with no project, `<PlaygroundProjectView projectSlug={project} />` with project only, and (Task 9) `<PlaygroundWorkspace projectSlug={project} stageSlug={stage} />` with both.
+- `Playground` page reads `useParams<{ project?: string; stage?: string }>()`; renders `<PlaygroundCatalog />` with no project, `<PlaygroundProjectView projectSlug={project} />` with project only, and (Task 9) `<PlaygroundWorkspace projectSlug={project} stageSlug={stage} />` with both. In Task 8, render a minimal placeholder `<p data-testid="workspace-placeholder">Experiment workspace coming soon.</p>` for the stage route until Task 9 replaces it.
 - Routes: `playground`, `playground/:project`, `playground/:project/stages/:stage`. `AppShell` nav adds `<Link to="/playground">Playground</Link>`.
 - `PlaygroundCatalog` groups projects by `domain`, shows a card per project with title, short description, difficulty, estimated minutes, algorithms, `stages_completed/stages_total`, completed/resume badge, and a link to `/playground/${slug}` (label `Open project` or `Resume`).
 - `PlaygroundProjectView` renders back link to `/playground`, title, domain/difficulty/time, overview Markdown (`react-markdown` + `remark-gfm`), objectives list, related patterns/algorithms/prerequisites chips, ordered stage cards with status (`Completed`/`Independent` badges when applicable, else `Not started`), each linking to `/playground/${project}/stages/${stage.slug}`, and a Resume link to `${project}/stages/${resume_stage_slug}` when not complete.

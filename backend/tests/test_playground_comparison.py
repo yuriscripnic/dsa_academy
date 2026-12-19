@@ -98,6 +98,24 @@ async def test_a_star_pair_same_result_different_expansion(setup):
 
 
 @pytest.mark.asyncio
+async def test_compare_reports_median_visited_and_memory(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        first = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+        second = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+    assert first.approaches[0].median_visited == (
+        second.approaches[0].median_visited
+    )
+    assert first.approaches[0].median_visited != first.approaches[1].median_visited
+    assert first.approaches[0].median_memory_kb > 0
+
+
+@pytest.mark.asyncio
 async def test_a_star_pair_same_result_on_cross_town(setup):
     db, registry, settings = setup
     async with session_factory(db)() as session:

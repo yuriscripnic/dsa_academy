@@ -271,6 +271,8 @@ export interface PlaygroundApproachResult extends PlaygroundComparisonApproach {
   runs: number;
   median_ms: number;
   median_events: number;
+  median_visited: number;
+  median_memory_kb: number;
   result: unknown;
   truncated: boolean;
 }

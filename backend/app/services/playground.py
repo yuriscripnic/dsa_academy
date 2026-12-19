@@ -32,6 +32,7 @@ from app.services.playground_traces import (
     TraceResult,
     TraceRunner,
     json_safe,
+    visited_count,
 )
 from app.services.runner import RunResult, SubprocessRunner
 
@@ -112,6 +113,8 @@ class ApproachComparison:
     runs: int
     median_ms: float
     median_events: int
+    median_visited: int
+    median_memory_kb: float
     result: Any
     truncated: bool
 
@@ -770,6 +773,21 @@ class PlaygroundService:
                     [result.duration_ms for result in measured]
                 )
             )
+            median_visited = int(
+                statistics.median(
+                    [visited_count(result.events) for result in measured]
+                )
+            )
+            memory_values = [
+                result.memory_kb
+                for result in measured
+                if result.memory_kb is not None
+            ]
+            median_memory_kb = (
+                float(statistics.median(memory_values))
+                if memory_values
+                else 0.0
+            )
             last = measured[-1]
             comparisons.append(
                 ApproachComparison(
@@ -781,6 +799,8 @@ class PlaygroundService:
                     runs=runs,
                     median_ms=median_ms,
                     median_events=median_events,
+                    median_visited=median_visited,
+                    median_memory_kb=median_memory_kb,
                     result=json_safe(last.result),
                     truncated=any(result.truncated for result in measured),
                 )

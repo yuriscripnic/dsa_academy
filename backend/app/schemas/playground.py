@@ -176,6 +176,8 @@ class PlaygroundApproachResultOut(BaseModel):
     runs: int
     median_ms: float
     median_events: int
+    median_visited: int
+    median_memory_kb: float
     result: Any = None
     truncated: bool
 

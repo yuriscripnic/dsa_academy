@@ -143,6 +143,8 @@ def _comparison_out(outcome: ComparisonOutcome) -> PlaygroundComparisonOut:
                 runs=approach.runs,
                 median_ms=approach.median_ms,
                 median_events=approach.median_events,
+                median_visited=approach.median_visited,
+                median_memory_kb=approach.median_memory_kb,
                 result=approach.result,
                 truncated=approach.truncated,
             )

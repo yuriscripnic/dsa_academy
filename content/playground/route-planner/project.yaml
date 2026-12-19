@@ -3,7 +3,7 @@ title: Route Planner
 domain: Graphs and Pathfinding
 short_description: Build the graph engine behind a route-planning application.
 difficulty: intermediate
-estimated_minutes: 150
+estimated_minutes: 190
 objectives:
   - Represent an undirected road network as a deterministic adjacency list.
   - Traverse a connected component with breadth-first and depth-first search.
@@ -12,7 +12,7 @@ objectives:
   - Compute shortest weighted distances with a priority queue.
   - Reconstruct the minimum-weight route between two locations.
 related_patterns: [Graph traversal, BFS, DFS, Dijkstra]
-algorithms: [Adjacency list, Breadth-first search, Depth-first search, Weighted graphs, Dijkstra, Priority queues, Shortest path]
+algorithms: [Adjacency list, Breadth-first search, Depth-first search, Weighted graphs, Dijkstra, Priority queues, Shortest path, A*]
 prerequisites: [Python dictionaries and lists, Big-O basics]
 order: 1
-stages: [graph-representation, bfs, dfs, weighted-graph, dijkstra, shortest-path]
+stages: [graph-representation, bfs, dfs, weighted-graph, dijkstra, shortest-path, a-star]

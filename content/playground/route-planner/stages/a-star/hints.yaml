@@ -1,0 +1,37 @@
+hints:
+  - level: 1
+    text: >-
+      Grow a route outward from the start, but choose which candidate to expand
+      next by combining the travel cost already paid with the heuristic's guess
+      of the remaining cost to the goal.
+  - level: 2
+    text: >-
+      Keep a `dist` dictionary of best-known `g` costs, a `parent` dictionary
+      for rebuilding the route, a `visited` collection of expanded nodes, and a
+      min-heap of `(f, counter, node)` entries where `f = g + h` and `counter`
+      breaks equal-`f` ties in first-pushed order. Read `h` with
+      `heuristic.get(node, 0)`.
+  - level: 3
+    text: >-
+      If `start` or `goal` is missing from `graph`, return `[]`. Otherwise set
+      `dist[start] = 0`, `parent[start] = None`, and push
+      `(h(start), 0, start)`. While the heap is not empty, pop the smallest
+      entry; skip it if the node is already visited. Mark the node visited and
+      stop when it is `goal`. Otherwise relax each neighbor in adjacency-dict
+      order: when the new `g` is strictly smaller than the old one, update
+      `dist` and `parent`, then push `(new_g + h(neighbor), counter, neighbor)`.
+      Rebuild the path from `goal` back to `start` through `parent`, reverse it,
+      and return `[]` if the heap emptied before reaching `goal`.
+  - level: 4
+    text: >-
+      Pseudocode: `dist = {start: 0}`, `parent = {start: None}`,
+      `heap = [(heuristic.get(start, 0), 0, start)]`, `counter = 1`,
+      `visited = []`; while `heap`: `_, _, node = heappop(heap)`; if `node` in
+      `visited`: continue; add `node` to `visited`; if `node == goal`: break;
+      for `neighbor, weight` in `graph.get(node, {}).items()`: `candidate =
+      dist[node] + weight`; if `candidate < dist.get(neighbor, inf)`:
+      `dist[neighbor] = candidate`; `parent[neighbor] = node`;
+      `f = candidate + heuristic.get(neighbor, 0)`; `heappush(heap, (f,
+      counter, neighbor))`; `counter += 1`; if `goal` in `visited`: follow
+      `parent` from `goal` to `None`, reverse the collected nodes, and return
+      them; else return `[]`.

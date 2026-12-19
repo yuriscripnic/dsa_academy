@@ -215,14 +215,14 @@ async def test_resume_skips_completed_stages(setup):
         assert after_weighted.resume_stage_slug == "dijkstra"
         assert after_weighted.stages_completed == 4
 
-        for stage_slug in ("dijkstra", "shortest-path"):
+        for stage_slug in ("dijkstra", "shortest-path", "a-star"):
             await service.record_run_result(
                 "route-planner", stage_slug, "code", "submit", run_result(True)
             )
         complete = await service.project_summary("route-planner")
         assert complete.completed is True
         assert complete.resume_stage_slug is None
-        assert complete.stages_completed == 6
+        assert complete.stages_completed == 7
 
 
 @pytest.mark.asyncio

@@ -36,7 +36,7 @@ async def test_catalog_and_project_detail(client):
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
-    assert summary["stages_total"] == 6
+    assert summary["stages_total"] == 7
     assert summary["stages_completed"] == 0
     assert summary["started"] is False
     assert summary["resume_stage_slug"] == "graph-representation"
@@ -90,6 +90,7 @@ async def test_catalog_and_project_detail(client):
         "weighted-graph",
         "dijkstra",
         "shortest-path",
+        "a-star",
     ]
 
     search_detail = (await client.get("/api/playground/projects/search-engine")).json()

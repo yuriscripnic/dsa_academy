@@ -271,8 +271,9 @@ def test_loads_route_planner_content():
         "weighted-graph",
         "dijkstra",
         "shortest-path",
+        "a-star",
     ]
-    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4, 5, 6]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4, 5, 6, 7]
 
 
 def test_loads_search_engine_content():

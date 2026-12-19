@@ -24,7 +24,8 @@ hints:
       and return `[]` if the heap emptied before reaching `goal`.
   - level: 4
     text: >-
-      Pseudocode: `dist = {start: 0}`, `parent = {start: None}`,
+      Pseudocode: first return `[]` if `start` or `goal` is not in `graph`;
+      then `dist = {start: 0}`, `parent = {start: None}`,
       `heap = [(heuristic.get(start, 0), 0, start)]`, `counter = 1`,
       `visited = []`; while `heap`: `_, _, node = heappop(heap)`; if `node` in
       `visited`: continue; add `node` to `visited`; if `node == goal`: break;

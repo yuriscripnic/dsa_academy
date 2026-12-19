@@ -141,8 +141,10 @@ mentor, chat with a Playground stage coach, or finish an interview.
 
 Without a provider, the mentor reports itself as disabled, the Playground stage
 coach shows an unavailable state from `/api/config` (chat still returns 503
-and persists nothing, while saved stage history remains readable locally), and
-the interview report uses run facts only.
+and persists nothing), and the interview report uses run facts only. Saved
+stage-coach history is still available from
+`GET /api/playground/projects/{project}/stages/{stage}/messages` while the
+provider is disabled, even though the panel shows the unavailable state.
 
 ## Security and privacy
 
@@ -259,28 +261,23 @@ by stage and observing execution.
   unmeasured warm-up run plus `runs` measured runs (1–10, default 5). Visited
   count is derived per run from trace state (maximum `state.visited` length,
   else maximum `state.matches` length, else distinct event `ids`); memory is
-  the trace subprocess's peak RSS (`ru_maxrss`, whole harness, Linux KiB).
-  Both are observations, not measurements of the algorithm's allocation or
-  universal claims. Approaches in a pair return identical results on every
-  scenario by design; the delivered `dijkstra` vs `bfs-hops` pair is the
-  pinned exception (weighted distances vs BFS hop counts). The panel always
-  shows the fixed note: "Measured times are end-to-end subprocess times on
-  this dataset; treat them as observations, not proof. Theoretical complexity
-  is separate. No approach is universally faster." Approach source code is
-  never returned to the client.
-
-| Stage | Approaches | Results |
-|---|---|---|
-| `route-planner/dijkstra` | `dijkstra` vs `bfs-hops` | different by design (weighted distances vs hop counts) |
-| `route-planner/a-star` | `astar` vs `dijkstra-goal` | identical path; different expansion counts |
-| `search-engine/linear-search` | `linear-scan` vs `inverted-index` | identical |
-| `search-engine/autocomplete` | `trie` vs `sorted-scan` | identical |
-| `search-engine/top-k` | `heap-select` vs `full-sort` | identical |
-| `task-scheduler/schedule` | `heap-kahn` vs `sorted-kahn` | identical |
+  the trace subprocess's peak RSS (`ru_maxrss`, whole harness, Linux KiB),
+  recorded internally as `TraceResult.memory_kb` in `trace_result.json` and
+  surfaced to clients as the comparison's `median_memory_kb` (it is not a
+  trace API field). Both are observations, not measurements of the algorithm's
+  allocation or universal claims. Approaches in a pair return identical
+  results on every scenario by design; the delivered `dijkstra` vs `bfs-hops`
+  pair is the pinned exception (weighted distances vs BFS hop counts). The
+  panel always shows the fixed note: "Measured times are end-to-end subprocess
+  times on this dataset; treat them as observations, not proof. Theoretical
+  complexity is separate. No approach is universally faster." Approach source
+  code is never returned to the client.
 
 - Every stage has a **Stage coach** panel (optional streaming chat using the
-  configured tutor provider; shows an unavailable state from `/api/config`
-  when no provider is configured). Its context includes project/stage metadata,
+  configured tutor provider; when config disables the tutor, the panel shows an
+  unavailable state from `/api/config`, while persisted history remains
+  available from `GET /api/playground/projects/{project}/stages/{stage}/messages`).
+  Its context includes project/stage metadata,
   revealed hints only, your code, recent attempts, the current scenario, and
   recent stage messages — never hidden tests or hidden expected values, and
   the reference solution only after hint level 5 was revealed. Guardrails: no
@@ -296,6 +293,17 @@ by stage and observing execution.
   references viewed, attempts, and per-project rows) read from those
   `playground_*` tables only. Playground activity awards no XP and never
   changes problem mastery, streaks, or attempts.
+
+Shipped comparison pairs:
+
+| Stage | Approaches | Results |
+|---|---|---|
+| `route-planner/dijkstra` | `dijkstra` vs `bfs-hops` | different by design (weighted distances vs hop counts) |
+| `route-planner/a-star` | `astar` vs `dijkstra-goal` | identical path; different expansion counts |
+| `search-engine/linear-search` | `linear-scan` vs `inverted-index` | identical |
+| `search-engine/autocomplete` | `trie` vs `sorted-scan` | identical |
+| `search-engine/top-k` | `heap-select` vs `full-sort` | identical |
+| `task-scheduler/schedule` | `heap-kahn` vs `sorted-kahn` | identical |
 
 ### Playground API
 
@@ -398,8 +406,10 @@ provides a no-op `emit_event`, so the same reference code runs under tests and
 tracing. Tracing records at most 500 events by default
 (`DSA_PLAYGROUND_TRACE_LIMIT`, max 2000); custom JSON args are capped at 16,384
 characters of compact JSON, and graph/tree inputs and list items at 64. Each
-trace result also records the harness subprocess's peak RSS (`ru_maxrss`) as
-`memory_kb` when the platform exposes it.
+trace run internally records the harness subprocess's peak RSS (`ru_maxrss`) as
+`TraceResult.memory_kb` in `trace_result.json` when the platform exposes it;
+this is not exposed as a trace API field and reaches clients only as a
+comparison's `median_memory_kb`.
 
 ## Project layout
 

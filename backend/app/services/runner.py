@@ -10,7 +10,8 @@ import signal
 import sys
 import tempfile
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -88,6 +89,12 @@ def _semaphore() -> asyncio.Semaphore:
         semaphore = asyncio.Semaphore(2)
         _LOOP_SEMAPHORES[loop] = semaphore
     return semaphore
+
+
+@asynccontextmanager
+async def runner_slot() -> AsyncIterator[None]:
+    async with _semaphore():
+        yield
 
 
 def _apply_limits() -> None:
@@ -210,7 +217,7 @@ class SubprocessRunner:
     ) -> RunResult:
         if len(code.encode("utf-8")) > MAX_CODE_BYTES:
             raise ValueError("solution code exceeds 64 KiB")
-        async with _semaphore():
+        async with runner_slot():
             return await self._execute(code, cases, timeout_s)
 
     async def _execute(

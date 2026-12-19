@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from app.services.playground_traces import (
@@ -107,3 +109,35 @@ async def test_solution_without_emit_event_returns_empty_trace():
     assert result.result == 8
     assert result.events == []
     assert result.truncated is False
+
+
+@pytest.mark.asyncio
+async def test_shares_concurrency_cap_with_subprocess_runner(monkeypatch):
+    from app.services import playground_traces, runner
+    from app.services.runner import CaseSpec, IsolatedOutcome, SubprocessRunner
+
+    active = 0
+    peak = 0
+
+    async def fake_run_isolated(files, entry, output_files=(), *, timeout_s=8.0):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        try:
+            await asyncio.sleep(0.1)
+            return IsolatedOutcome(
+                returncode=0, timed_out=False, stdout="", stderr="", files={}
+            )
+        finally:
+            active -= 1
+
+    monkeypatch.setattr(runner, "run_isolated", fake_run_isolated)
+    monkeypatch.setattr(playground_traces, "run_isolated", fake_run_isolated)
+    await asyncio.gather(
+        TraceRunner().trace("def f():\n    pass\n", "f", []),
+        TraceRunner().trace("def f():\n    pass\n", "f", []),
+        SubprocessRunner().run("def f():\n    pass\n", [CaseSpec("x", [], None, True)]),
+        SubprocessRunner().run("def f():\n    pass\n", [CaseSpec("x", [], None, True)]),
+    )
+    assert peak == 2
+

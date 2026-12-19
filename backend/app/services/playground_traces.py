@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from app.services.runner import MAX_CODE_BYTES, run_isolated
+from app.services.runner import MAX_CODE_BYTES, run_isolated, runner_slot
 
 DEFAULT_TRACE_EVENT_LIMIT = 500
 MAX_TRACE_EVENT_LIMIT = 2000
@@ -236,12 +236,13 @@ class TraceRunner:
             ),
             "trace_harness.py": TRACE_HARNESS_SOURCE,
         }
-        outcome = await run_isolated(
-            files,
-            "trace_harness.py",
-            ["trace_events.jsonl", "trace_result.json"],
-            timeout_s=timeout_s,
-        )
+        async with runner_slot():
+            outcome = await run_isolated(
+                files,
+                "trace_harness.py",
+                ["trace_events.jsonl", "trace_result.json"],
+                timeout_s=timeout_s,
+            )
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         events = _parse_events(outcome.files.get("trace_events.jsonl", ""))
         result_payload = _parse_result(outcome.files.get("trace_result.json"))

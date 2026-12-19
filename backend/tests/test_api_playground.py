@@ -28,15 +28,18 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 3
+    assert len(projects) == 6
     assert [project["slug"] for project in projects] == [
         "route-planner",
         "search-engine",
         "task-scheduler",
+        "telemetry-lab",
+        "budget-planner",
+        "puzzle-solver",
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
-    assert summary["stages_total"] == 6
+    assert summary["stages_total"] == 7
     assert summary["stages_completed"] == 0
     assert summary["started"] is False
     assert summary["resume_stage_slug"] == "graph-representation"
@@ -80,6 +83,72 @@ async def test_catalog_and_project_detail(client):
         "Kahn's algorithm",
     ]
 
+    telemetry = projects[3]
+    assert telemetry["slug"] == "telemetry-lab"
+    assert telemetry["title"] == "Telemetry Lab"
+    assert telemetry["domain"] == "Data Processing and Streaming"
+    assert telemetry["difficulty"] == "intermediate"
+    assert telemetry["estimated_minutes"] == 75
+    assert telemetry["stages_total"] == 4
+    assert telemetry["stages_completed"] == 0
+    assert telemetry["started"] is False
+    assert telemetry["completed"] is False
+    assert telemetry["resume_stage_slug"] == "balanced-stream"
+    assert telemetry["related_patterns"] == [
+        "Stacks",
+        "Monotonic stack",
+        "Sliding window",
+    ]
+    assert telemetry["algorithms"] == [
+        "Balanced delimiters",
+        "Monotonic stack",
+        "Monotonic deque",
+        "Queue window",
+    ]
+
+    budget = projects[4]
+    assert budget["slug"] == "budget-planner"
+    assert budget["title"] == "Budget Planner"
+    assert budget["domain"] == "Dynamic Programming"
+    assert budget["difficulty"] == "intermediate"
+    assert budget["estimated_minutes"] == 75
+    assert budget["stages_total"] == 3
+    assert budget["stages_completed"] == 0
+    assert budget["started"] is False
+    assert budget["completed"] is False
+    assert budget["resume_stage_slug"] == "grid-routes"
+    assert budget["related_patterns"] == [
+        "Dynamic programming",
+        "Grid DP",
+        "Knapsack",
+    ]
+    assert budget["algorithms"] == [
+        "Grid path counting",
+        "0/1 knapsack",
+        "Cost climb",
+    ]
+
+    puzzle = projects[5]
+    assert puzzle["slug"] == "puzzle-solver"
+    assert puzzle["title"] == "Puzzle Solver"
+    assert puzzle["domain"] == "Search and Retrieval"
+    assert puzzle["difficulty"] == "intermediate"
+    assert puzzle["estimated_minutes"] == 70
+    assert puzzle["stages_total"] == 3
+    assert puzzle["stages_completed"] == 0
+    assert puzzle["started"] is False
+    assert puzzle["completed"] is False
+    assert puzzle["resume_stage_slug"] == "subset-claims"
+    assert puzzle["related_patterns"] == [
+        "Backtracking",
+        "Depth-first search",
+    ]
+    assert puzzle["algorithms"] == [
+        "Subset generation",
+        "Permutations",
+        "N-queens",
+    ]
+
     detail = (await client.get(PROJECT)).json()
     assert detail["overview"].strip()
     assert detail["objectives"]
@@ -90,6 +159,7 @@ async def test_catalog_and_project_detail(client):
         "weighted-graph",
         "dijkstra",
         "shortest-path",
+        "a-star",
     ]
 
     search_detail = (await client.get("/api/playground/projects/search-engine")).json()
@@ -119,6 +189,52 @@ async def test_catalog_and_project_detail(client):
         "task-queue",
         "cycle-detection",
         "schedule",
+    ]
+
+    telemetry_detail = (
+        await client.get("/api/playground/projects/telemetry-lab")
+    ).json()
+    assert telemetry_detail["overview"].strip()
+    assert telemetry_detail["objectives"]
+    assert telemetry_detail["prerequisites"] == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage["slug"] for stage in telemetry_detail["stages"]] == [
+        "balanced-stream",
+        "next-greater-signal",
+        "window-maximum",
+        "moving-sum",
+    ]
+
+    budget_detail = (
+        await client.get("/api/playground/projects/budget-planner")
+    ).json()
+    assert budget_detail["overview"].strip()
+    assert budget_detail["objectives"]
+    assert budget_detail["prerequisites"] == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage["slug"] for stage in budget_detail["stages"]] == [
+        "grid-routes",
+        "pack-budget",
+        "ladder-cost",
+    ]
+
+    puzzle_detail = (
+        await client.get("/api/playground/projects/puzzle-solver")
+    ).json()
+    assert puzzle_detail["overview"].strip()
+    assert puzzle_detail["objectives"]
+    assert puzzle_detail["prerequisites"] == [
+        "Python lists",
+        "Recursion basics",
+    ]
+    assert [stage["slug"] for stage in puzzle_detail["stages"]] == [
+        "subset-claims",
+        "permute-schedules",
+        "queen-guards",
     ]
 
 
@@ -447,6 +563,115 @@ async def test_clear_messages_204(app, client):
     cleared = await client.delete(f"{PROJECT}/stages/bfs/messages")
     assert cleared.status_code == 204
     assert await _tutor_message_count(app) == 0
+
+
+async def test_tutor_history_returns_rows_oldest_first(app, client):
+    app.state.tutor_provider = FakeProvider()
+    first = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "first question", "code": "x"},
+    )
+    assert first.status_code == 200
+    second = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "second question", "code": "x"},
+    )
+    assert second.status_code == 200
+
+    response = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert [(row["role"], row["content"]) for row in messages] == [
+        ("user", "first question"),
+        ("assistant", "Try tracking the visited set."),
+        ("user", "second question"),
+        ("assistant", "Try tracking the visited set."),
+    ]
+    assert [row["id"] for row in messages] == sorted(
+        row["id"] for row in messages
+    )
+    assert all(row["created_at"] for row in messages)
+
+
+async def test_tutor_history_empty_and_unknown(client):
+    fresh = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert fresh.status_code == 200
+    assert fresh.json() == {"messages": []}
+
+    unknown_stage = await client.get(f"{PROJECT}/stages/nope/messages")
+    assert unknown_stage.status_code == 404
+
+    unknown_project = await client.get(
+        "/api/playground/projects/nope/stages/bfs/messages"
+    )
+    assert unknown_project.status_code == 404
+
+
+async def test_tutor_history_disabled_provider_and_stage_scope(app, client):
+    app.state.tutor_provider = FakeProvider()
+    for stage, message in (("bfs", "bfs question"), ("dfs", "dfs question")):
+        response = await client.post(
+            f"{PROJECT}/stages/{stage}/chat",
+            json={"message": message, "code": "x"},
+        )
+        assert response.status_code == 200
+    before = await _tutor_message_count(app)
+    assert before == 4
+
+    app.state.tutor_provider = DisabledProvider()
+    response = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert [(row["role"], row["content"]) for row in messages] == [
+        ("user", "bfs question"),
+        ("assistant", "Try tracking the visited set."),
+    ]
+    assert all("dfs" not in row["content"] for row in messages)
+
+    blocked = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "blocked", "code": "x"},
+    )
+    assert blocked.status_code == 503
+    assert await _tutor_message_count(app) == before
+
+
+async def test_progress_endpoint(client):
+    empty = (await client.get("/api/playground/progress")).json()
+    for key in (
+        "projects_started",
+        "projects_completed",
+        "stages_completed",
+        "independent_completions",
+        "experiments_executed",
+        "comparisons_performed",
+        "hints_used",
+        "reference_views",
+        "total_attempts",
+    ):
+        assert empty[key] == 0
+    assert empty["stages_total"] == 24
+    assert [project["slug"] for project in empty["projects"]] == [
+        "route-planner",
+        "search-engine",
+        "task-scheduler",
+        "telemetry-lab",
+        "budget-planner",
+        "puzzle-solver",
+    ]
+    assert all(project["started"] is False for project in empty["projects"])
+    assert empty["projects"][0]["stages_total"] == 7
+    assert empty["projects"][0]["stages_completed"] == 0
+    assert empty["projects"][0]["completed"] is False
+    assert empty["projects"][0]["title"] == "Route Planner"
+
+    assert (
+        await client.post(f"{PROJECT}/stages/bfs/hints/1")
+    ).status_code == 200
+    after = (await client.get("/api/playground/progress")).json()
+    assert after["hints_used"] == 1
+    assert after["projects_started"] == 1
+    assert after["projects"][0]["started"] is True
 
 
 def test_startup_fails_on_missing_playground_content(tmp_path):

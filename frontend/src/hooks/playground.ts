@@ -8,6 +8,7 @@ import * as api from "../api/client";
 import type {
   Hint,
   PlaygroundComparisonResult,
+  PlaygroundProgress,
   PlaygroundProjectDetail,
   PlaygroundProjectSummary,
   PlaygroundRunResponse,
@@ -25,7 +26,16 @@ function useInvalidatePlaygroundStage(projectSlug: string, stageSlug: string) {
       queryKey: ["playground-project", projectSlug],
     });
     queryClient.invalidateQueries({ queryKey: ["playground-projects"] });
+    queryClient.invalidateQueries({ queryKey: ["playground-progress"] });
   };
+}
+
+export function usePlaygroundProgress() {
+  return useQuery({
+    queryKey: ["playground-progress"],
+    queryFn: () =>
+      api.apiGet<PlaygroundProgress>("/api/playground/progress"),
+  });
 }
 
 export function usePlaygroundProjects() {

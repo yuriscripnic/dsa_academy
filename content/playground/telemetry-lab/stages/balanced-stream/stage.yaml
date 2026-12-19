@@ -1,0 +1,28 @@
+slug: balanced-stream
+title: Balanced stream
+order: 1
+objective: >-
+  Return whether every bracket in a telemetry stream is closed by its matching
+  partner in the correct nested order.
+constraints:
+  - Only the brackets (), [], and {} are checked; all other characters are ignored.
+  - Each closing bracket must match the most recent unmatched opening bracket.
+  - A closing bracket with no unmatched opening bracket returns false.
+  - Any opening bracket still unmatched at the end returns false.
+  - An empty string returns true.
+exploration_questions:
+  - Why does the most recent unmatched opener have to be checked first?
+  - What happens to the stack after each matched pair?
+  - Why can interleaved brackets fail even when every bracket has a partner?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Non-bracket characters never change the balance result.
+  - Every trace event carries stack, current, and popped state snapshots.
+function_name: balanced_delimiters
+parameters:
+  - name: stream
+    type: str
+return_type: bool
+time_complexity: O(n) time, where n is the length of the stream
+space_complexity: O(n) space in the worst case for the stack
+visualization: stack

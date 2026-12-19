@@ -1,0 +1,41 @@
+cases:
+  - name: simple-pair
+    args:
+      - "()"
+    expected: true
+    visible: true
+  - name: nested-brackets
+    args:
+      - "[{()}]"
+    expected: true
+    visible: true
+  - name: empty
+    args:
+      - ""
+    expected: true
+    visible: false
+  - name: mismatched
+    args:
+      - "(]"
+    expected: false
+    visible: false
+  - name: close-without-open
+    args:
+      - "())"
+    expected: false
+    visible: false
+  - name: unclosed
+    args:
+      - "(()"
+    expected: false
+    visible: false
+  - name: interleaved-text
+    args:
+      - "a(b)c[d]{e}"
+    expected: true
+    visible: false
+  - name: wrong-order
+    args:
+      - "([)]"
+    expected: false
+    visible: false

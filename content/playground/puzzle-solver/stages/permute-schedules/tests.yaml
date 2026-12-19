@@ -1,0 +1,42 @@
+cases:
+  - name: two-items
+    args:
+      - ["a", "b"]
+    expected: [["a", "b"], ["b", "a"]]
+    visible: true
+  - name: single
+    args:
+      - ["x"]
+    expected: [["x"]]
+    visible: true
+  - name: empty
+    args:
+      - []
+    expected: [[]]
+    visible: false
+  - name: three-items
+    args:
+      - ["a", "b", "c"]
+    expected:
+      - ["a", "b", "c"]
+      - ["a", "c", "b"]
+      - ["b", "a", "c"]
+      - ["b", "c", "a"]
+      - ["c", "a", "b"]
+      - ["c", "b", "a"]
+    visible: false
+  - name: duplicates-kept
+    args:
+      - ["a", "a"]
+    expected: [["a", "a"], ["a", "a"]]
+    visible: false
+  - name: reversed-input
+    args:
+      - ["b", "a"]
+    expected: [["b", "a"], ["a", "b"]]
+    visible: false
+  - name: words
+    args:
+      - ["go", "stop"]
+    expected: [["go", "stop"], ["stop", "go"]]
+    visible: false

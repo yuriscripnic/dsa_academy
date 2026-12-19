@@ -1,0 +1,26 @@
+hints:
+  - level: 1
+    text: >-
+      Scan the stream from left to right and remember the opening brackets that
+      are still waiting to be closed. A closing bracket must match the most
+      recently opened one.
+  - level: 2
+    text: >-
+      Use a stack of opening bracket characters. Ignore characters that are not
+      brackets, push openers as you meet them, and map each closer to its
+      matching opener.
+  - level: 3
+    text: >-
+      For each character, push it if it is an opener. If it is a closer, return
+      false when the stack is empty or its top is not the matching opener;
+      otherwise pop the top. After the scan, return true only when the stack is
+      empty.
+  - level: 4
+    text: >-
+      Pseudocode: `closers = {")": "(", "]": "[", "}": "{"}`; `stack = []`; for
+      `char` in `stream`: if `char in "([{"`: push and emit `push`; elif
+      `char in closers`: reject and return false if `not stack` or
+      `stack[-1] != closers[char]`, else pop and emit `pop`; after the loop,
+      reject and return false if `stack` is non-empty, otherwise emit
+      `complete` and return true. Every event state has keys `stack`,
+      `current`, and `popped`.

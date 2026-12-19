@@ -1,0 +1,11 @@
+scenarios:
+  - id: clean-nesting
+    title: Clean nesting
+    description: Three nested bracket pairs with matching closers.
+    args:
+      - "[{()}]"
+  - id: mismatch
+    title: Mismatch
+    description: A round opener followed by a square closer.
+    args:
+      - "(]"

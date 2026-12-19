@@ -195,6 +195,8 @@ export function ComparisonPanel({ stage }: { stage: PlaygroundStageDetail }) {
                   <th className="py-1 pr-3">Approach</th>
                   <th className="py-1 pr-3">Theory</th>
                   <th className="py-1 pr-3">Measured</th>
+                  <th className="py-1 pr-3">Visited</th>
+                  <th className="py-1 pr-3">Memory</th>
                   <th className="py-1">Status</th>
                 </tr>
               </thead>
@@ -217,6 +219,18 @@ export function ComparisonPanel({ stage }: { stage: PlaygroundStageDetail }) {
                       <div>
                         <span>{approach.median_events}</span> events
                       </div>
+                    </td>
+                    <td
+                      data-testid={`comparison-visited-${approach.id}`}
+                      className="py-2 pr-3"
+                    >
+                      {approach.median_visited}
+                    </td>
+                    <td
+                      data-testid={`comparison-memory-${approach.id}`}
+                      className="py-2 pr-3"
+                    >
+                      {approach.median_memory_kb} KB
                     </td>
                     <td className="py-2">{statusLabel(approach)}</td>
                   </tr>

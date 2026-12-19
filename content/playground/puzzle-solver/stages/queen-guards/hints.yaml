@@ -1,0 +1,31 @@
+hints:
+  - level: 1
+    text: >-
+      Place queens row by row. For each row, try every column in ascending
+      order and keep only placements that do not share a column or diagonal
+      with earlier queens.
+  - level: 2
+    text: >-
+      Track occupied columns, occupied differences `row - col`, and occupied
+      sums `row + col`. A column is safe when none of those three sets contains
+      its value.
+  - level: 3
+    text: >-
+      Recurse to the next row after a safe placement and undo the placement
+      when the recursion returns. Record each placement as a node in the
+      decision tree, and when a branch produces no solutions add its placement
+      node to `pruned` while backtracking.
+  - level: 4
+    text: >-
+      Pseudocode: root `root`; `path=["root"]`, `tree_nodes=[["root","start"]]`,
+      `pruned=[]`, `solutions=[]`. `search(row, cols, diag1, diag2, chain)`
+      returns a count: if `row == size`: label = `"-".join(chain)`, append it to
+      `solutions`, emit `solution`, return 1. For `col` in `range(size)` in
+      ascending order: skip if conflicted; create node id `r{row}c{col}` with
+      edge label `c{col}`, append it to `path` and `chain`, emit `decide`;
+      `found = search(row+1, ...)`; if `found == 0` append the node id to
+      `pruned`; pop `path` and `chain`; emit `backtrack`; add `found` to the
+      total. Handle `size < 0` as zero arrangements and `size == 0` as the empty
+      base case, and emit `complete` with full tree snapshots when done. Every
+      state includes `tree_nodes`, `tree_edges`, `path`, `pruned`, and
+      `solutions`.

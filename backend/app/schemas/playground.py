@@ -47,6 +47,29 @@ class PlaygroundProjectDetailOut(PlaygroundProjectSummaryOut):
     stages: list[PlaygroundStageSummaryOut]
 
 
+class PlaygroundProgressProjectOut(BaseModel):
+    slug: str
+    title: str
+    stages_total: int
+    stages_completed: int
+    started: bool
+    completed: bool
+
+
+class PlaygroundProgressOut(BaseModel):
+    projects_started: int
+    projects_completed: int
+    stages_completed: int
+    stages_total: int
+    independent_completions: int
+    experiments_executed: int
+    comparisons_performed: int
+    hints_used: int
+    reference_views: int
+    total_attempts: int
+    projects: list[PlaygroundProgressProjectOut]
+
+
 class PlaygroundScenarioOut(BaseModel):
     id: str
     title: str
@@ -77,7 +100,19 @@ class PlaygroundStageDetailOut(BaseModel):
     return_type: str
     time_complexity: str
     space_complexity: str
-    visualization: Literal["graph", "tree", "heap", "list"] | None
+    visualization: (
+        Literal[
+            "graph",
+            "tree",
+            "heap",
+            "list",
+            "stack",
+            "queue",
+            "dp_table",
+            "backtracking",
+        ]
+        | None
+    )
     starter_code: str
     examples: list[ExampleOut]
     hints: list[HintOut]
@@ -160,6 +195,17 @@ class PlaygroundTutorChatRequest(BaseModel):
     scenario_id: str | None = None
 
 
+class PlaygroundTutorMessageOut(BaseModel):
+    id: int
+    role: str
+    content: str
+    created_at: datetime
+
+
+class PlaygroundTutorHistoryOut(BaseModel):
+    messages: list[PlaygroundTutorMessageOut]
+
+
 class PlaygroundCompareRequest(BaseModel):
     approach_a: str
     approach_b: str
@@ -176,6 +222,8 @@ class PlaygroundApproachResultOut(BaseModel):
     runs: int
     median_ms: float
     median_events: int
+    median_visited: int
+    median_memory_kb: float
     result: Any = None
     truncated: bool
 

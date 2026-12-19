@@ -59,11 +59,14 @@ async def test_catalog_starts_not_started_and_resumes_first_stage(setup):
     async with session_factory(db)() as session:
         service = PlaygroundService(session, registry, settings)
         summaries = await service.projects()
-        assert len(summaries) == 3
+        assert len(summaries) == 6
         assert [summary.project.meta.slug for summary in summaries] == [
             "route-planner",
             "search-engine",
             "task-scheduler",
+            "telemetry-lab",
+            "budget-planner",
+            "puzzle-solver",
         ]
         summary = summaries[0]
         assert summary.project.meta.slug == "route-planner"
@@ -83,6 +86,27 @@ async def test_catalog_starts_not_started_and_resumes_first_stage(setup):
         assert scheduler.stages_completed == 0
         assert scheduler.resume_stage_slug == "task-queue"
         assert scheduler.completed is False
+
+        telemetry = summaries[3]
+        assert telemetry.project.meta.slug == "telemetry-lab"
+        assert telemetry.started is False
+        assert telemetry.stages_completed == 0
+        assert telemetry.resume_stage_slug == "balanced-stream"
+        assert telemetry.completed is False
+
+        budget = summaries[4]
+        assert budget.project.meta.slug == "budget-planner"
+        assert budget.started is False
+        assert budget.stages_completed == 0
+        assert budget.resume_stage_slug == "grid-routes"
+        assert budget.completed is False
+
+        puzzle = summaries[5]
+        assert puzzle.project.meta.slug == "puzzle-solver"
+        assert puzzle.started is False
+        assert puzzle.stages_completed == 0
+        assert puzzle.resume_stage_slug == "subset-claims"
+        assert puzzle.completed is False
 
         assert await service.project_summary("route-planner") == summary
         with pytest.raises(KeyError):
@@ -215,14 +239,14 @@ async def test_resume_skips_completed_stages(setup):
         assert after_weighted.resume_stage_slug == "dijkstra"
         assert after_weighted.stages_completed == 4
 
-        for stage_slug in ("dijkstra", "shortest-path"):
+        for stage_slug in ("dijkstra", "shortest-path", "a-star"):
             await service.record_run_result(
                 "route-planner", stage_slug, "code", "submit", run_result(True)
             )
         complete = await service.project_summary("route-planner")
         assert complete.completed is True
         assert complete.resume_stage_slug is None
-        assert complete.stages_completed == 6
+        assert complete.stages_completed == 7
 
 
 @pytest.mark.asyncio
@@ -250,6 +274,66 @@ async def test_progress_persists_in_new_session(setup):
         ).scalar_one()
         assert row.last_code == "saved code"
         assert row.last_attempt_at is not None
+
+
+@pytest.mark.asyncio
+async def test_progress_summary_counts_and_isolation(setup):
+    db, registry, settings = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        await service.run_stage(
+            "route-planner",
+            "bfs",
+            "def bfs(graph, start):\n    return []\n",
+            "run",
+        )
+        await service.trace_stage(
+            "route-planner",
+            "bfs",
+            bfs_stage.reference_code,
+            scenario_id="city-center",
+        )
+        await service.run_stage(
+            "route-planner", "bfs", bfs_stage.reference_code, "submit"
+        )
+        await service.compare_stage(
+            "route-planner",
+            "dijkstra",
+            "dijkstra",
+            "bfs-hops",
+            "weighted-city",
+            1,
+        )
+        for level in range(1, 6):
+            await service.reveal_hint("route-planner", "dfs", level)
+
+        summary = await service.progress_summary()
+        assert summary.experiments_executed == 2
+        assert summary.comparisons_performed == 2
+        assert summary.total_attempts == 5
+        assert summary.hints_used == 5
+        assert summary.reference_views == 1
+        assert summary.stages_completed == 1
+        assert summary.independent_completions == 1
+        assert summary.projects_started == 1
+        assert summary.projects_completed == 0
+        assert summary.stages_total == sum(
+            len(project.stages) for project in registry.projects()
+        )
+        route = summary.projects[0]
+        assert route.slug == "route-planner"
+        assert route.stages_completed == 1
+        assert route.stages_total == 7
+        assert route.started is True
+        assert route.completed is False
+        assert all(
+            project.started is False and project.stages_completed == 0
+            for project in summary.projects[1:]
+        )
+
+        for model in (Attempt, ProblemProgress, XpEvent, HintReveal, Mistake):
+            assert await count_rows(session, model) == 0
 
 
 @pytest.mark.asyncio

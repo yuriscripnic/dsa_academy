@@ -1,0 +1,9 @@
+approaches:
+  - id: astar
+    title: A* (heapq)
+    time_complexity: O((V + E) log V)
+    space_complexity: O(V)
+  - id: dijkstra-goal
+    title: Dijkstra to goal (ignores heuristic)
+    time_complexity: O((V + E) log V)
+    space_complexity: O(V)

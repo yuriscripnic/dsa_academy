@@ -1,0 +1,20 @@
+scenarios:
+  - id: cross-town
+    title: Cross town
+    description: >-
+      A detour through A beats the expensive direct road from S to C.
+    args:
+      - {"S": {"A": 1, "B": 5}, "A": {"S": 1, "C": 2}, "B": {"S": 5, "C": 1}, "C": {"A": 2, "B": 1}}
+      - "S"
+      - "C"
+      - {"A": 2, "B": 1, "C": 0}
+  - id: detour-hint
+    title: Heuristic detour
+    description: >-
+      A branch with a cheaper g value is deprioritized by the heuristic, so
+      A* reaches G through A without expanding the long B-D-E detour.
+    args:
+      - {"S": {"A": 2, "B": 1}, "A": {"S": 2, "G": 2}, "B": {"S": 1, "D": 1}, "D": {"B": 1, "E": 1}, "E": {"D": 1, "G": 10}, "G": {"A": 2, "E": 10}}
+      - "S"
+      - "G"
+      - {"A": 2, "B": 9, "D": 8, "E": 10, "G": 0}

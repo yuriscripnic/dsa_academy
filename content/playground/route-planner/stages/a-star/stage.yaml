@@ -1,0 +1,37 @@
+slug: a-star
+title: A* search
+order: 7
+objective: >-
+  Find a minimum-weight route between two locations in a weighted undirected
+  graph using A* search guided by a per-node heuristic estimate.
+constraints:
+  - Every road is undirected with a positive integer weight, and graph maps each node to a dictionary of neighbor -> weight.
+  - Look up the heuristic for a node as heuristic.get(node, 0), so missing heuristic entries count as 0.
+  - Return an empty list when start or goal is missing from graph, when the graph is empty, or when goal is unreachable from start.
+  - When start equals goal and that node exists in graph, return a single-element path containing it.
+  - Expand each node at most once, skipping stale heap entries, and relax a neighbor only when the new g value is strictly smaller than its best known g.
+  - Reconstruct the path from the parent map when goal is popped, including both endpoints.
+  - Process neighbors in adjacency-dict order and break equal-f ties in first-pushed order with an incrementing heap counter.
+exploration_questions:
+  - How does a heuristic change which node the priority queue pops next?
+  - Why must the heap store f = g + h while the distance map records g alone?
+  - Why is it unsafe to relax an edge when the new g equals the existing g?
+  - What happens to correctness when a heuristic entry is missing and defaults to 0?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The returned path includes both endpoints, is minimal for the given graph, and is empty when no route exists.
+  - Trace events carry the canonical weighted-graph state keys plus dist, pq, and parent, and end with a path_completed event carrying state.path.
+function_name: a_star
+parameters:
+  - name: graph
+    type: dict[str, dict[str, int]]
+  - name: start
+    type: str
+  - name: goal
+    type: str
+  - name: heuristic
+    type: dict[str, int]
+return_type: list[str]
+time_complexity: O((V + E) log V)
+space_complexity: O(V)
+visualization: graph

@@ -1,0 +1,29 @@
+slug: grid-routes
+title: Grid routes
+order: 1
+objective: >-
+  Count right/down paths from the top-left cell to the bottom-right cell of a
+  grid while avoiding blocked cells.
+constraints:
+  - Each grid cell is 0 when open and 1 when blocked.
+  - Moves go only one cell right or one cell down.
+  - Blocked cells cannot be entered and contribute zero routes.
+  - A grid with no cells, a blocked start, or a blocked end has zero routes.
+  - Every route through open cells is counted once.
+exploration_questions:
+  - Why can the number of routes to a cell be written as the sum of the routes
+    to its upper and left neighbors?
+  - What happens to the dependencies when the current cell is blocked?
+  - Why is it safe to fill the grid row by row from the top-left corner?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Blocked cells stay at zero in the DP table.
+  - Every trace event carries table, current, and deps state snapshots.
+function_name: count_routes
+parameters:
+  - name: grid
+    type: list[list[int]]
+return_type: int
+time_complexity: O(rows * cols) time, visiting each grid cell once
+space_complexity: O(rows * cols) space for the DP table
+visualization: dp_table

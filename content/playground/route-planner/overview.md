@@ -31,13 +31,18 @@ later algorithm sees a consistent, deterministic structure.
    with a min-heap to compute the shortest total travel distance from a start.
 6. **Shortest path** — track predecessors during Dijkstra's search and rebuild
    the minimum-weight route between two locations.
+7. **A* search** — guide the same shortest-path search with a per-node
+   heuristic, expanding the most promising route first while still returning a
+   minimum-weight path.
 
 The traversal stages use deterministic neighbor order, so the same graph and
 start location always produce the same visit order—and the same trace.
 
 ## What comes next
 
-The weighted graph, Dijkstra's algorithm, and path reconstruction stages form
-a complete route-planning pipeline: store the roads, compute the distances,
-and recover the route that achieves them. Compare Dijkstra with a plain BFS
-hop count to see why ignoring weights can pick the wrong route.
+The weighted graph, Dijkstra's algorithm, path reconstruction, and A* search
+stages form a complete route-planning pipeline: store the roads, compute the
+distances, recover the route that achieves them, and steer the search with a
+heuristic. Compare Dijkstra with a plain BFS hop count to see why ignoring
+weights can pick the wrong route, and compare A* with goal-directed Dijkstra to
+see how a heuristic can cut down the work.

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -32,6 +32,7 @@ from app.services.playground_traces import (
     TraceResult,
     TraceRunner,
     json_safe,
+    visited_count,
 )
 from app.services.runner import RunResult, SubprocessRunner
 
@@ -112,6 +113,8 @@ class ApproachComparison:
     runs: int
     median_ms: float
     median_events: int
+    median_visited: int
+    median_memory_kb: float
     result: Any
     truncated: bool
 
@@ -123,6 +126,31 @@ class ComparisonOutcome:
     dataset_args: list[Any]
     approaches: list[ApproachComparison]
     note: str
+
+
+@dataclass
+class ProjectProgressView:
+    slug: str
+    title: str
+    stages_total: int
+    stages_completed: int
+    started: bool
+    completed: bool
+
+
+@dataclass
+class ProgressSummaryView:
+    projects_started: int
+    projects_completed: int
+    stages_completed: int
+    stages_total: int
+    independent_completions: int
+    experiments_executed: int
+    comparisons_performed: int
+    hints_used: int
+    reference_views: int
+    total_attempts: int
+    projects: list[ProjectProgressView]
 
 
 @dataclass
@@ -465,6 +493,69 @@ class PlaygroundService:
     async def projects(self) -> list[ProjectSummaryView]:
         return [await self._summary(project) for project in self.playground.projects()]
 
+    async def _count(self, query: Any) -> int:
+        return int((await self.session.execute(query)).scalar_one())
+
+    async def progress_summary(self) -> ProgressSummaryView:
+        summaries = await self.projects()
+        projects = [
+            ProjectProgressView(
+                slug=summary.project.meta.slug,
+                title=summary.project.meta.title,
+                stages_total=len(summary.project.stages),
+                stages_completed=summary.stages_completed,
+                started=summary.started,
+                completed=summary.completed,
+            )
+            for summary in summaries
+        ]
+        stages_completed = await self._count(
+            select(func.count())
+            .select_from(PlaygroundStageProgress)
+            .where(PlaygroundStageProgress.completed_at.is_not(None))
+        )
+        independent_completions = await self._count(
+            select(func.count())
+            .select_from(PlaygroundStageProgress)
+            .where(PlaygroundStageProgress.independent_completed.is_(True))
+        )
+        reference_views = await self._count(
+            select(func.count())
+            .select_from(PlaygroundStageProgress)
+            .where(PlaygroundStageProgress.max_hint_level >= 5)
+        )
+        total_attempts = await self._count(
+            select(func.count()).select_from(PlaygroundAttempt)
+        )
+        experiments_executed = await self._count(
+            select(func.count())
+            .select_from(PlaygroundAttempt)
+            .where(PlaygroundAttempt.kind.in_(("run", "trace")))
+        )
+        comparisons_performed = await self._count(
+            select(func.count())
+            .select_from(PlaygroundAttempt)
+            .where(PlaygroundAttempt.kind == "compare")
+        )
+        hints_used = await self._count(
+            select(func.count()).select_from(PlaygroundHintReveal)
+        )
+        return ProgressSummaryView(
+            projects_started=sum(1 for project in projects if project.started),
+            projects_completed=sum(
+                1 for project in projects if project.completed
+            ),
+            stages_completed=stages_completed,
+            stages_total=sum(project.stages_total for project in projects),
+            independent_completions=independent_completions,
+            experiments_executed=experiments_executed,
+            comparisons_performed=comparisons_performed,
+            hints_used=hints_used,
+            reference_views=reference_views,
+            total_attempts=total_attempts,
+            projects=projects,
+        )
+
     async def project_summary(self, project_slug: str) -> ProjectSummaryView:
         return await self._summary(self.playground.project(project_slug))
 
@@ -676,7 +767,7 @@ class PlaygroundService:
             event_limit=limit,
             timeout_s=self.settings.runner_timeout_s,
         )
-        if stage.meta.visualization == "tree":
+        if stage.meta.visualization in ("tree", "backtracking"):
             visualization = tree_visualization(result.events)
         progress = await self.record_trace_result(
             project_slug, stage_slug, code, result
@@ -770,6 +861,21 @@ class PlaygroundService:
                     [result.duration_ms for result in measured]
                 )
             )
+            median_visited = int(
+                statistics.median(
+                    [visited_count(result.events) for result in measured]
+                )
+            )
+            memory_values = [
+                result.memory_kb
+                for result in measured
+                if result.memory_kb is not None
+            ]
+            median_memory_kb = (
+                float(statistics.median(memory_values))
+                if memory_values
+                else 0.0
+            )
             last = measured[-1]
             comparisons.append(
                 ApproachComparison(
@@ -781,6 +887,8 @@ class PlaygroundService:
                     runs=runs,
                     median_ms=median_ms,
                     median_events=median_events,
+                    median_visited=median_visited,
+                    median_memory_kb=median_memory_kb,
                     result=json_safe(last.result),
                     truncated=any(result.truncated for result in measured),
                 )

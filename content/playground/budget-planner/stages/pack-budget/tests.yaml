@@ -1,0 +1,49 @@
+cases:
+  - name: two-items
+    args:
+      - [[2, 3], [3, 4]]
+      - 5
+    expected: 7
+    visible: true
+  - name: budget-too-small
+    args:
+      - [[5, 10]]
+      - 3
+    expected: 0
+    visible: true
+  - name: empty-items
+    args:
+      - []
+      - 5
+    expected: 0
+    visible: false
+  - name: single-fits
+    args:
+      - [[1, 7]]
+      - 2
+    expected: 7
+    visible: false
+  - name: choose-better
+    args:
+      - [[4, 10], [3, 8]]
+      - 4
+    expected: 10
+    visible: false
+  - name: negative-budget
+    args:
+      - [[1, 5]]
+      - -2
+    expected: 0
+    visible: false
+  - name: leave-room
+    args:
+      - [[2, 3], [3, 4], [4, 5]]
+      - 5
+    expected: 7
+    visible: false
+  - name: all-over-budget
+    args:
+      - [[6, 1], [7, 2]]
+      - 5
+    expected: 0
+    visible: false

@@ -87,6 +87,8 @@ const COMPARISON: PlaygroundComparisonResult = {
       runs: 3,
       median_ms: 12.5,
       median_events: 14,
+      median_visited: 11,
+      median_memory_kb: 2048.5,
       result: { A: 0, B: 1, C: 3 },
       truncated: false,
     },
@@ -99,6 +101,8 @@ const COMPARISON: PlaygroundComparisonResult = {
       runs: 3,
       median_ms: 8.25,
       median_events: 9,
+      median_visited: 7,
+      median_memory_kb: 1024.25,
       result: { A: 0, B: 1, C: 1 },
       truncated: false,
     },
@@ -160,12 +164,26 @@ test("renders theory and measured columns and verdict", async () => {
   expect(dijkstraRow).toHaveTextContent("O(V)");
   expect(dijkstraRow).toHaveTextContent("12.5");
   expect(dijkstraRow).toHaveTextContent("14");
+  expect(screen.getByText("Visited")).toBeInTheDocument();
+  expect(screen.getByText("Memory")).toBeInTheDocument();
+  expect(screen.getByTestId("comparison-visited-dijkstra")).toHaveTextContent(
+    "11",
+  );
+  expect(screen.getByTestId("comparison-memory-dijkstra")).toHaveTextContent(
+    "2048.5 KB",
+  );
   expect(screen.getByText("Theory")).toBeInTheDocument();
   expect(screen.getByText("Measured")).toBeInTheDocument();
 
   const bfsRow = screen.getByTestId("comparison-row-bfs-hops");
   expect(bfsRow).toHaveTextContent("O(V + E)");
   expect(bfsRow).toHaveTextContent("8.25");
+  expect(screen.getByTestId("comparison-visited-bfs-hops")).toHaveTextContent(
+    "7",
+  );
+  expect(screen.getByTestId("comparison-memory-bfs-hops")).toHaveTextContent(
+    "1024.25 KB",
+  );
   expect(screen.getByTestId("comparison-verdict")).toHaveTextContent(
     "Different results",
   );

@@ -1,0 +1,65 @@
+cases:
+  - name: direct-road
+    args:
+      - {"A": {"B": 4}, "B": {"A": 4}}
+      - "A"
+      - "B"
+      - {"B": 2}
+    expected: ["A", "B"]
+    visible: true
+  - name: cheaper-detour
+    args:
+      - {"S": {"A": 1, "B": 5}, "A": {"S": 1, "C": 2}, "B": {"S": 5, "C": 1}, "C": {"A": 2, "B": 1}}
+      - "S"
+      - "C"
+      - {"A": 2, "B": 1, "C": 0}
+    expected: ["S", "A", "C"]
+    visible: true
+  - name: start-missing
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "Z"
+      - "A"
+      - {}
+    expected: []
+    visible: false
+  - name: goal-missing
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "A"
+      - "Z"
+      - {}
+    expected: []
+    visible: false
+  - name: same-start-goal
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "A"
+      - "A"
+      - {}
+    expected: ["A"]
+    visible: false
+  - name: unreachable
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}, "C": {"D": 1}, "D": {"C": 1}}
+      - "A"
+      - "D"
+      - {}
+    expected: []
+    visible: false
+  - name: missing-heuristic-entries
+    args:
+      - {"A": {"B": 2}, "B": {"A": 2, "C": 2}, "C": {"B": 2}}
+      - "A"
+      - "C"
+      - {"A": 4}
+    expected: ["A", "B", "C"]
+    visible: false
+  - name: empty-graph
+    args:
+      - {}
+      - "A"
+      - "B"
+      - {}
+    expected: []
+    visible: false

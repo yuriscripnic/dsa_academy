@@ -11,6 +11,15 @@
  *   `current: id | null`.
  * - heap (M5): `heap: [[value, id], ...]` in array order, `popped: id | null`.
  * - list (M6): `current: id | null`, `matches: [id]`, `index: number | null`.
+ * - stack (M8): `stack: [item, ...]` (top = last entry), `current: item | null`,
+ *   `popped: item | null`.
+ * - queue (M8): `queue: [item, ...]` (front = first entry), `current: item | null`,
+ *   `dequeued: item | null`.
+ * - dp_table (M8): `table: [[cell, ...], ...]` (rows of numbers or strings;
+ *   1-D stages emit a single row), `current: [row, col] | null`,
+ *   `deps: [[row, col], ...]` (cells read by this step).
+ * - backtracking (M8): `tree_nodes`/`tree_edges` as `tree`, plus
+ *   `path: [id, ...]`, `pruned: [id, ...]`, `solutions: [label, ...]`.
  */
 
 import type { TraceEvent } from "../../api/types";
@@ -52,4 +61,30 @@ export function numberMap(value: unknown): Record<string, number> {
 export function pairList(value: unknown): unknown[][] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => (Array.isArray(item) ? item : [item]));
+}
+
+export function displayList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (item): item is string | number | boolean =>
+        typeof item === "string" ||
+        typeof item === "number" ||
+        typeof item === "boolean",
+    )
+    .map((item) => String(item));
+}
+
+export function cellRef(value: unknown): [number, number] | null {
+  if (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === "number" &&
+    Number.isFinite(value[0]) &&
+    typeof value[1] === "number" &&
+    Number.isFinite(value[1])
+  ) {
+    return [value[0], value[1]];
+  }
+  return null;
 }

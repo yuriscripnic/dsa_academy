@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 
 import * as api from "../api/client";
 import type {
+  PlaygroundProgress,
   PlaygroundProjectDetail,
   PlaygroundProjectSummary,
   PlaygroundStageDetail,
@@ -72,6 +73,29 @@ const PROJECT_SUMMARY: PlaygroundProjectSummary = {
   resume_stage_slug: "graph-representation",
 };
 
+const PROGRESS: PlaygroundProgress = {
+  projects_started: 1,
+  projects_completed: 0,
+  stages_completed: 3,
+  stages_total: 24,
+  independent_completions: 1,
+  experiments_executed: 4,
+  comparisons_performed: 2,
+  hints_used: 5,
+  reference_views: 1,
+  total_attempts: 7,
+  projects: [
+    {
+      slug: "route-planner",
+      title: "Route Planner",
+      stages_total: 3,
+      stages_completed: 2,
+      started: true,
+      completed: false,
+    },
+  ],
+};
+
 const PROJECT_DETAIL: PlaygroundProjectDetail = {
   ...PROJECT_SUMMARY,
   objectives: [
@@ -107,15 +131,20 @@ function mockApi({
   projects = [PROJECT_SUMMARY],
   detail = PROJECT_DETAIL,
   stage = STAGE,
+  progress = PROGRESS,
 }: {
   projects?: PlaygroundProjectSummary[];
   detail?: PlaygroundProjectDetail;
   stage?: PlaygroundStageDetail;
+  progress?: PlaygroundProgress;
 } = {}) {
   vi.restoreAllMocks();
   vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
     if (path === "/api/playground/projects") {
       return projects;
+    }
+    if (path === "/api/playground/progress") {
+      return progress;
     }
     if (path === "/api/playground/projects/route-planner") {
       return detail;
@@ -153,6 +182,18 @@ test("test_catalog_lists_projects_by_domain_with_progress", async () => {
   expect(screen.getByText("0/3")).toBeInTheDocument();
   const link = screen.getByRole("link", { name: "Open project" });
   expect(link).toHaveAttribute("href", "/playground/route-planner");
+
+  const summary = await screen.findByTestId("playground-progress-summary");
+  expect(screen.getByTestId("progress-stages")).toHaveTextContent(
+    "3/24 stages",
+  );
+  const domainHeading = screen.getByRole("heading", {
+    name: "Graphs and Pathfinding",
+  });
+  expect(
+    summary.compareDocumentPosition(domainHeading) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
 
 test("test_project_view_shows_overview_stages_and_resume", async () => {

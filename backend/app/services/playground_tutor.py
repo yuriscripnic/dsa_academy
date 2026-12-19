@@ -119,6 +119,22 @@ class PlaygroundTutorService:
             {"role": row.role, "content": row.content} for row in reversed(rows)
         ]
 
+    async def history(
+        self, project_slug: str, stage_slug: str
+    ) -> list[PlaygroundTutorMessage]:
+        return list(
+            (
+                await self.session.execute(
+                    select(PlaygroundTutorMessage)
+                    .where(
+                        PlaygroundTutorMessage.project_slug == project_slug,
+                        PlaygroundTutorMessage.stage_slug == stage_slug,
+                    )
+                    .order_by(PlaygroundTutorMessage.id)
+                )
+            ).scalars().all()
+        )
+
     async def _recent_attempts(
         self, project_slug: str, stage_slug: str
     ) -> list[dict]:

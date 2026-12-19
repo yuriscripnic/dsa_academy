@@ -534,6 +534,18 @@ async def test_heap_stage_payload_is_none(setup):
 
 
 @pytest.mark.asyncio
+async def test_stack_stage_payload_is_none(setup):
+    db, _, settings = setup
+    registry = _demo_registry("stack", "def double(n):\n    return n * 2\n")
+    stage = registry.stage("demo", "intro")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.trace_stage("demo", "intro", stage.reference_code)
+        assert outcome.result.status == "ok"
+        assert outcome.visualization is None
+
+
+@pytest.mark.asyncio
 async def test_trace_stage_returns_list_payload(setup):
     db, _, settings = setup
     registry = _demo_list_registry()
@@ -571,6 +583,39 @@ async def test_tree_stage_visualization_derived_after_trace(setup):
         service = PlaygroundService(session, registry, settings)
         outcome = await service.trace_stage("demo", "intro", stage.reference_code)
         assert outcome.result.status == "ok"
+        assert outcome.visualization == VisualizationView(
+            type="tree",
+            tree=TreeView(
+                nodes=[["t", "*"], ["t0", "c"]],
+                edges=[["t", "t0", "c"]],
+            ),
+        )
+
+
+@pytest.mark.asyncio
+async def test_backtracking_stage_derives_tree_payload(setup):
+    db, _, settings = setup
+    reference = (
+        "from playground_support import emit_event\n"
+        "\n"
+        "def double(n):\n"
+        "    emit_event(\n"
+        "        'node_added',\n"
+        "        state={\n"
+        "            'tree_nodes': [['t', '*'], ['t0', 'c']],\n"
+        "            'tree_edges': [['t', 't0', 'c']],\n"
+        "        },\n"
+        "    )\n"
+        "    return n * 2\n"
+    )
+    registry = _demo_registry("backtracking", reference)
+    stage = registry.stage("demo", "intro")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.trace_stage("demo", "intro", stage.reference_code)
+        assert outcome.result.status == "ok"
+        assert outcome.visualization is not None
+        assert outcome.visualization.type == "tree"
         assert outcome.visualization == VisualizationView(
             type="tree",
             tree=TreeView(

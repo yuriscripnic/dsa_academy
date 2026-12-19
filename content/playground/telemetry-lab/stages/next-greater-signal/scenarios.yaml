@@ -1,0 +1,11 @@
+scenarios:
+  - id: rise
+    title: Rising readings
+    description: Three strictly increasing readings resolve every stack entry.
+    args:
+      - [1, 2, 3]
+  - id: mixed
+    title: Mixed readings
+    description: Valley and peaks that pop several waiting indices at once.
+    args:
+      - [3, 1, 4, 1, 5]

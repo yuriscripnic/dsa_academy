@@ -1,0 +1,16 @@
+slug: puzzle-solver
+title: Puzzle Solver
+domain: Search and Retrieval
+short_description: Explore subsets, permutations, and N-queens boards with recursive backtracking.
+difficulty: intermediate
+estimated_minutes: 70
+objectives:
+  - List every subset of a list in exclude-then-include depth-first order.
+  - List every ordering of a list by choosing an unused item for each position.
+  - Count non-attacking N-queens placements row by row.
+  - Record each decision tree snapshot with its active path, pruned nodes, and solutions.
+related_patterns: [Backtracking, Depth-first search]
+algorithms: [Subset generation, Permutations, N-queens]
+prerequisites: [Python lists, Recursion basics]
+order: 6
+stages: [subset-claims, permute-schedules, queen-guards]

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { PlaygroundProjectSummary } from "../../api/types";
 import { usePlaygroundProjects } from "../../hooks/playground";
 import { EmptyState } from "../EmptyState";
+import { PlaygroundProgressPanel } from "./PlaygroundProgressPanel";
 
 function ProjectCard({ project }: { project: PlaygroundProjectSummary }) {
   const linkLabel =
@@ -82,6 +83,7 @@ export function PlaygroundCatalog() {
           see how data structures behave.
         </p>
       </div>
+      <PlaygroundProgressPanel />
       {domains.map((domain) => (
         <section key={domain} className="space-y-3">
           <h2 className="text-lg font-semibold text-parchment">{domain}</h2>

@@ -1,0 +1,30 @@
+slug: pack-budget
+title: Pack budget
+order: 2
+objective: >-
+  Select items with the highest total value whose combined cost does not exceed
+  the available budget.
+constraints:
+  - Each item is a two-element list [cost, value] of integers.
+  - Each item may be selected at most once.
+  - The total cost of the selected items must be at most budget.
+  - A budget of zero or less, or an empty item list, returns 0.
+exploration_questions:
+  - What does the table cell at row i and column w represent?
+  - Why must each row read from the previous row rather than from itself?
+  - How do the skip and take choices differ when an item fits the remaining
+    budget?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The table has one row per item prefix and one column per capacity.
+  - Every trace event carries table, current, and deps state snapshots.
+function_name: max_value
+parameters:
+  - name: items
+    type: list[list[int]]
+  - name: budget
+    type: int
+return_type: int
+time_complexity: O(n * budget) time, where n is the number of items
+space_complexity: O(n * budget) space for the DP table
+visualization: dp_table

@@ -25,6 +25,8 @@ from app.services.playground import (
 )
 from tests.test_playground_content import write_fixture
 
+ROOT = Path(__file__).resolve().parents[2]
+
 SCENARIOS = [
     {
         "id": "first",
@@ -45,6 +47,15 @@ def double(n):
 ERROR_SOURCE = '''def double(n):
     raise ValueError("boom")
 '''
+
+
+@pytest.fixture
+async def setup(tmp_path):
+    db = tmp_path / "db.sqlite"
+    await init_db(db)
+    registry = PlaygroundRegistry(load_playground(ROOT / "content" / "playground"))
+    settings = Settings(_env_file=None)
+    return db, registry, settings
 
 
 async def setup_service(
@@ -69,6 +80,115 @@ async def count_rows(session: AsyncSession, model: type) -> int:
             await session.execute(select(func.count()).select_from(model))
         ).scalar_one()
     )
+
+
+@pytest.mark.asyncio
+async def test_a_star_pair_same_result_different_expansion(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+    astar, dij = outcome.approaches
+    assert astar.result == dij.result == ["S", "A", "G"]
+    assert (astar.status, dij.status) == ("ok", "ok")
+    assert astar.median_events != dij.median_events
+    # no timing assertions of any kind
+
+
+@pytest.mark.asyncio
+async def test_compare_reports_median_visited_and_memory(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        first = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+        second = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+    assert first.approaches[0].median_visited == (
+        second.approaches[0].median_visited
+    )
+    assert first.approaches[0].median_visited != first.approaches[1].median_visited
+    assert first.approaches[0].median_memory_kb > 0
+
+
+@pytest.mark.asyncio
+async def test_a_star_pair_same_result_on_cross_town(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "cross-town", 3
+        )
+    astar, dij = outcome.approaches
+    assert astar.result == dij.result == ["S", "A", "C"]
+    assert (astar.status, dij.status) == ("ok", "ok")
+
+
+@pytest.mark.asyncio
+async def test_search_engine_pairs_have_identical_results(setup):
+    db, registry, settings = setup
+    pairs = [
+        ("linear-search", "linear-scan", "inverted-index"),
+        ("autocomplete", "trie", "sorted-scan"),
+        ("top-k", "heap-select", "full-sort"),
+    ]
+    expected = {
+        ("linear-search", "small-corpus"): ["d1", "d2"],
+        ("linear-search", "punctuation-corpus"): ["a"],
+        ("autocomplete", "word-list"): ["car", "cart", "cat"],
+        ("top-k", "score-board"): ["a", "c"],
+        ("top-k", "ties-board"): ["a", "b"],
+    }
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        for stage_slug, approach_a, approach_b in pairs:
+            stage = registry.stage("search-engine", stage_slug)
+            assert stage.scenarios
+            for scenario in stage.scenarios:
+                outcome = await service.compare_stage(
+                    "search-engine",
+                    stage_slug,
+                    approach_a,
+                    approach_b,
+                    scenario.id,
+                    1,
+                )
+                first, second = outcome.approaches
+                assert (first.status, second.status) == ("ok", "ok")
+                assert first.result == second.result
+                assert first.result == expected[(stage_slug, scenario.id)]
+                assert first.median_events != second.median_events
+
+
+@pytest.mark.asyncio
+async def test_schedule_pair_identical_results(setup):
+    db, registry, settings = setup
+    expected = {
+        "release-train": ["a", "c", "b", "d"],
+        "blocked-cycle": [],
+    }
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        for scenario_id, result in expected.items():
+            outcome = await service.compare_stage(
+                "task-scheduler",
+                "schedule",
+                "heap-kahn",
+                "sorted-kahn",
+                scenario_id,
+                3,
+            )
+            first, second = outcome.approaches
+            assert (first.status, second.status) == ("ok", "ok")
+            assert first.result == second.result == result
+            visited = 4 if scenario_id == "release-train" else 0
+            assert first.median_visited == second.median_visited == visited
+            if scenario_id == "release-train":
+                assert first.median_events != second.median_events
 
 
 @pytest.mark.asyncio

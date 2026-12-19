@@ -19,6 +19,8 @@ from app.schemas.playground import (
     PlaygroundComparisonOut,
     PlaygroundGraphOut,
     PlaygroundListItemOut,
+    PlaygroundProgressOut,
+    PlaygroundProgressProjectOut,
     PlaygroundProjectDetailOut,
     PlaygroundProjectSummaryOut,
     PlaygroundRunRequest,
@@ -31,6 +33,8 @@ from app.schemas.playground import (
     PlaygroundTraceResponse,
     PlaygroundTreeOut,
     PlaygroundTutorChatRequest,
+    PlaygroundTutorHistoryOut,
+    PlaygroundTutorMessageOut,
     PlaygroundVisualizationOut,
     TraceEventOut,
 )
@@ -42,6 +46,7 @@ from app.services.playground import (
     PlaygroundHintOrderError,
     PlaygroundInputError,
     PlaygroundService,
+    ProgressSummaryView,
     ProjectSummaryView,
     ScenarioNotFoundError,
     StageProgressView,
@@ -83,6 +88,34 @@ def _project_summary_out(
         started=view.started,
         completed=view.completed,
         resume_stage_slug=view.resume_stage_slug,
+    )
+
+
+def _progress_summary_out(
+    view: ProgressSummaryView,
+) -> PlaygroundProgressOut:
+    return PlaygroundProgressOut(
+        projects_started=view.projects_started,
+        projects_completed=view.projects_completed,
+        stages_completed=view.stages_completed,
+        stages_total=view.stages_total,
+        independent_completions=view.independent_completions,
+        experiments_executed=view.experiments_executed,
+        comparisons_performed=view.comparisons_performed,
+        hints_used=view.hints_used,
+        reference_views=view.reference_views,
+        total_attempts=view.total_attempts,
+        projects=[
+            PlaygroundProgressProjectOut(
+                slug=project.slug,
+                title=project.title,
+                stages_total=project.stages_total,
+                stages_completed=project.stages_completed,
+                started=project.started,
+                completed=project.completed,
+            )
+            for project in view.projects
+        ],
     )
 
 
@@ -143,6 +176,8 @@ def _comparison_out(outcome: ComparisonOutcome) -> PlaygroundComparisonOut:
                 runs=approach.runs,
                 median_ms=approach.median_ms,
                 median_events=approach.median_events,
+                median_visited=approach.median_visited,
+                median_memory_kb=approach.median_memory_kb,
                 result=approach.result,
                 truncated=approach.truncated,
             )
@@ -173,6 +208,14 @@ def _stage_or_404(
         raise HTTPException(
             status_code=404, detail="playground stage not found"
         ) from exc
+
+
+@router.get("/progress", response_model=PlaygroundProgressOut)
+async def get_progress(
+    service: PlaygroundService = Depends(get_playground_service),
+) -> PlaygroundProgressOut:
+    view = await service.progress_summary()
+    return _progress_summary_out(view)
 
 
 @router.get("/projects", response_model=list[PlaygroundProjectSummaryOut])
@@ -500,6 +543,30 @@ async def chat_with_playground_tutor(
             yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
+
+
+@router.get(
+    "/projects/{project}/stages/{stage}/messages",
+    response_model=PlaygroundTutorHistoryOut,
+)
+async def list_playground_tutor_messages(
+    project: str,
+    stage: str,
+    service: PlaygroundTutorService = Depends(get_playground_tutor_service),
+) -> PlaygroundTutorHistoryOut:
+    _tutor_stage_or_404(service, project, stage)
+    rows = await service.history(project, stage)
+    return PlaygroundTutorHistoryOut(
+        messages=[
+            PlaygroundTutorMessageOut(
+                id=row.id,
+                role=row.role,
+                content=row.content,
+                created_at=row.created_at,
+            )
+            for row in rows
+        ]
+    )
 
 
 @router.delete("/projects/{project}/stages/{stage}/messages", status_code=204)

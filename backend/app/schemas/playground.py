@@ -115,6 +115,7 @@ class TraceEventOut(BaseModel):
 class PlaygroundGraphOut(BaseModel):
     nodes: list[str]
     edges: list[list[str]]
+    weights: dict[str, dict[str, int]] = Field(default_factory=dict)
 
 
 class PlaygroundVisualizationOut(BaseModel):

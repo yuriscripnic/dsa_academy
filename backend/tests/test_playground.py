@@ -141,6 +141,56 @@ async def test_graph_visualization_derives_sorted_graph(setup):
 
 
 @pytest.mark.asyncio
+async def test_graph_visualization_accepts_weighted_adjacency(setup):
+    _, registry, _ = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    view = graph_visualization(
+        bfs_stage, [{"A": {"B": 5}, "B": {"A": 5, "C": 2}}, "A"]
+    )
+    assert (view.type, view.graph.nodes, view.graph.edges) == (
+        "graph",
+        ["A", "B", "C"],
+        [["A", "B"], ["B", "C"]],
+    )
+    assert view.graph.weights == {"A": {"B": 5}, "B": {"A": 5, "C": 2}}
+
+
+@pytest.mark.asyncio
+async def test_graph_visualization_min_weight_on_conflict(setup):
+    _, registry, _ = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    view = graph_visualization(bfs_stage, [{"A": {"B": 7}, "B": {"A": 3}}, "A"])
+    assert view.graph.weights == {"A": {"B": 3}, "B": {"A": 3}}
+
+
+@pytest.mark.asyncio
+async def test_graph_visualization_accepts_weighted_edge_triples(setup):
+    _, registry, _ = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    view = graph_visualization(bfs_stage, [[["A", "B", 4]], "A"])
+    assert view.graph.edges == [["A", "B"]]
+    assert view.graph.weights == {"A": {"B": 4}, "B": {"A": 4}}
+
+
+@pytest.mark.asyncio
+async def test_graph_visualization_unweighted_weights_empty(setup):
+    _, registry, _ = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    view = graph_visualization(bfs_stage, [{"A": ["B"], "B": ["A"]}, "A"])
+    assert view.graph.weights == {}
+
+
+@pytest.mark.asyncio
+async def test_graph_visualization_rejects_malformed_weighted_input(setup):
+    _, registry, _ = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    with pytest.raises(PlaygroundInputError):
+        graph_visualization(bfs_stage, [{"A": "B"}, "A"])  # neighbor not list/dict
+    with pytest.raises(PlaygroundInputError):
+        graph_visualization(bfs_stage, [{"A": {"B": "heavy"}}, "A"])  # non-int weight
+
+
+@pytest.mark.asyncio
 async def test_trace_stage_records_events_visualization_and_attempt(setup):
     db, registry, settings = setup
     stage = registry.stage("route-planner", "bfs")

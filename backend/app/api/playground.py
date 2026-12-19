@@ -84,7 +84,11 @@ def _visualization_out(
     if view is None:
         return None
     graph = (
-        PlaygroundGraphOut(nodes=view.graph.nodes, edges=view.graph.edges)
+        PlaygroundGraphOut(
+            nodes=view.graph.nodes,
+            edges=view.graph.edges,
+            weights=view.graph.weights,
+        )
         if view.graph is not None
         else None
     )

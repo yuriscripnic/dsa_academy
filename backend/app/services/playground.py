@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -45,6 +45,7 @@ class StageProgressView:
 class GraphView:
     nodes: list[str]
     edges: list[list[str]]
+    weights: dict[str, dict[str, int]] = field(default_factory=dict)
 
 
 @dataclass
@@ -133,30 +134,56 @@ def graph_visualization(
 
     nodes: set[str] = set()
     edges: set[tuple[str, str]] = set()
+    pair_weights: dict[tuple[str, str], int] = {}
+    weighted_directions: set[tuple[str, str]] = set()
 
-    def add_edge(left: object, right: object) -> None:
+    def add_edge(
+        left: object,
+        right: object,
+        weight: int | None = None,
+        *,
+        undirected_weight: bool = False,
+    ) -> None:
         left_id, right_id = str(left), str(right)
         nodes.add(left_id)
         nodes.add(right_id)
         edge = (left_id, right_id) if left_id <= right_id else (right_id, left_id)
         edges.add(edge)
+        if weight is not None:
+            pair_weights[edge] = min(pair_weights.get(edge, weight), weight)
+            weighted_directions.add((left_id, right_id))
+            if undirected_weight:
+                weighted_directions.add((right_id, left_id))
 
     raw = args[0]
     if isinstance(raw, dict):
         for node, neighbors in raw.items():
             node_id = str(node)
             nodes.add(node_id)
-            if not isinstance(neighbors, (list, tuple, set)):
+            if isinstance(neighbors, dict):
+                for neighbor, weight in neighbors.items():
+                    if not isinstance(weight, int) or isinstance(weight, bool):
+                        raise PlaygroundInputError(
+                            "edge weights must be integers"
+                        )
+                    add_edge(node_id, neighbor, weight)
+            elif isinstance(neighbors, (list, tuple, set)):
+                for neighbor in neighbors:
+                    add_edge(node_id, neighbor)
+            else:
                 raise PlaygroundInputError(
                     "graph adjacency values must be lists of neighbors"
                 )
-            for neighbor in neighbors:
-                add_edge(node_id, neighbor)
     elif isinstance(raw, (list, tuple)):
         for edge in raw:
-            if not isinstance(edge, (list, tuple)) or len(edge) != 2:
+            if not isinstance(edge, (list, tuple)) or len(edge) not in (2, 3):
                 raise PlaygroundInputError("graph edges must be [a, b] pairs")
-            add_edge(edge[0], edge[1])
+            edge_weight: int | None = None
+            if len(edge) == 3:
+                if not isinstance(edge[2], int) or isinstance(edge[2], bool):
+                    raise PlaygroundInputError("edge weights must be integers")
+                edge_weight = edge[2]
+            add_edge(edge[0], edge[1], edge_weight, undirected_weight=True)
     else:
         raise PlaygroundInputError(
             "graph input must be an adjacency map or edge list"
@@ -164,11 +191,16 @@ def graph_visualization(
 
     if len(nodes) > MAX_GRAPH_NODES:
         raise PlaygroundInputError("graph input exceeds 64 nodes")
+    weights: dict[str, dict[str, int]] = {}
+    for source, target in sorted(weighted_directions):
+        pair = (source, target) if source <= target else (target, source)
+        weights.setdefault(source, {})[target] = pair_weights[pair]
     return VisualizationView(
         type="graph",
         graph=GraphView(
             nodes=sorted(nodes),
             edges=[list(edge) for edge in sorted(edges)],
+            weights=weights,
         ),
     )
 

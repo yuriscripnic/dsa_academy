@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +20,16 @@ from app.db.models import (
 )
 from app.playground.loader import PlaygroundRegistry
 from app.playground.schema import PlaygroundProject, PlaygroundStage
-from app.services.runner import RunResult
+from app.services.grading import stage_case_specs
+from app.services.playground_traces import (
+    MAX_TRACE_EVENT_LIMIT,
+    TraceResult,
+    TraceRunner,
+)
+from app.services.runner import RunResult, SubprocessRunner
+
+MAX_TRACE_ARGS_CHARS = 16 * 1024
+MAX_GRAPH_NODES = 64
 
 
 @dataclass
@@ -27,6 +39,32 @@ class StageProgressView:
     independent_completed: bool
     max_hint_level: int
     reference_revealed: bool
+
+
+@dataclass
+class GraphView:
+    nodes: list[str]
+    edges: list[list[str]]
+
+
+@dataclass
+class VisualizationView:
+    type: str
+    graph: GraphView | None = None
+
+
+@dataclass
+class RunOutcome:
+    result: RunResult
+    progress: StageProgressView
+
+
+@dataclass
+class TraceOutcome:
+    result: TraceResult
+    visualization: VisualizationView | None
+    event_limit: int
+    progress: StageProgressView
 
 
 @dataclass
@@ -42,10 +80,97 @@ class PlaygroundHintOrderError(Exception):
     """Raised when a playground hint is requested out of order."""
 
 
+class PlaygroundInputError(ValueError):
+    """Raised when playground run or trace input is invalid."""
+
+
+class ScenarioNotFoundError(Exception):
+    """Raised when a playground scenario id is not found."""
+
+
 def hint_text(stage: PlaygroundStage, level: int) -> str:
     if level == 5:
         return stage.reference_code
     return next(hint.text for hint in stage.hints if hint.level == level)
+
+
+def resolve_trace_args(
+    stage: PlaygroundStage,
+    scenario_id: str | None,
+    args: list[Any] | None,
+) -> list[Any]:
+    if scenario_id is not None and args is not None:
+        raise PlaygroundInputError("provide either scenario_id or args")
+    if scenario_id is not None:
+        for scenario in stage.scenarios:
+            if scenario.id == scenario_id:
+                return list(scenario.args)
+        raise ScenarioNotFoundError(scenario_id)
+    if args is not None:
+        if not isinstance(args, list):
+            raise PlaygroundInputError("args must be a list")
+        if len(args) != len(stage.meta.parameters):
+            raise PlaygroundInputError(
+                f"args must have {len(stage.meta.parameters)} item(s)"
+            )
+        try:
+            encoded = json.dumps(args, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise PlaygroundInputError("args must be JSON-serializable") from exc
+        if len(encoded) > MAX_TRACE_ARGS_CHARS:
+            raise PlaygroundInputError("custom args exceed 16 KiB")
+        return args
+    return next(case.args for case in stage.tests if case.visible)
+
+
+def graph_visualization(
+    stage: PlaygroundStage, args: Sequence[Any]
+) -> VisualizationView | None:
+    if stage.meta.visualization != "graph":
+        return None
+    if not args:
+        raise PlaygroundInputError("graph input is missing")
+
+    nodes: set[str] = set()
+    edges: set[tuple[str, str]] = set()
+
+    def add_edge(left: object, right: object) -> None:
+        left_id, right_id = str(left), str(right)
+        nodes.add(left_id)
+        nodes.add(right_id)
+        edge = (left_id, right_id) if left_id <= right_id else (right_id, left_id)
+        edges.add(edge)
+
+    raw = args[0]
+    if isinstance(raw, dict):
+        for node, neighbors in raw.items():
+            node_id = str(node)
+            nodes.add(node_id)
+            if not isinstance(neighbors, (list, tuple, set)):
+                raise PlaygroundInputError(
+                    "graph adjacency values must be lists of neighbors"
+                )
+            for neighbor in neighbors:
+                add_edge(node_id, neighbor)
+    elif isinstance(raw, (list, tuple)):
+        for edge in raw:
+            if not isinstance(edge, (list, tuple)) or len(edge) != 2:
+                raise PlaygroundInputError("graph edges must be [a, b] pairs")
+            add_edge(edge[0], edge[1])
+    else:
+        raise PlaygroundInputError(
+            "graph input must be an adjacency map or edge list"
+        )
+
+    if len(nodes) > MAX_GRAPH_NODES:
+        raise PlaygroundInputError("graph input exceeds 64 nodes")
+    return VisualizationView(
+        type="graph",
+        graph=GraphView(
+            nodes=sorted(nodes),
+            edges=[list(edge) for edge in sorted(edges)],
+        ),
+    )
 
 
 def _aware(value: datetime) -> datetime:
@@ -269,3 +394,90 @@ class PlaygroundService:
 
         await self.session.commit()
         return self._view(progress)
+
+    async def run_stage(
+        self,
+        project_slug: str,
+        stage_slug: str,
+        code: str,
+        mode: str,
+    ) -> RunOutcome:
+        stage = self.playground.stage(project_slug, stage_slug)
+        result = await SubprocessRunner().run(
+            code,
+            stage_case_specs(stage, visible_only=(mode == "run")),
+            timeout_s=self.settings.runner_timeout_s,
+        )
+        progress = await self.record_run_result(
+            project_slug, stage_slug, code, mode, result
+        )
+        return RunOutcome(result=result, progress=progress)
+
+    async def record_trace_result(
+        self,
+        project_slug: str,
+        stage_slug: str,
+        code: str,
+        result: TraceResult,
+    ) -> StageProgressView:
+        self.playground.stage(project_slug, stage_slug)
+        progress = await self._get_or_create(project_slug, stage_slug)
+        now = datetime.now(UTC)
+        self.session.add(
+            PlaygroundAttempt(
+                project_slug=project_slug,
+                stage_slug=stage_slug,
+                kind="trace",
+                status=result.status,
+                passed=0,
+                total=0,
+                hint_level=progress.max_hint_level,
+                duration_ms=result.duration_ms,
+                trace_events=len(result.events),
+                created_at=now,
+            )
+        )
+        progress.last_code = code
+        progress.last_attempt_at = now
+        progress.updated_at = now
+        await self.session.commit()
+        return self._view(progress)
+
+    async def trace_stage(
+        self,
+        project_slug: str,
+        stage_slug: str,
+        code: str,
+        *,
+        scenario_id: str | None = None,
+        args: list[Any] | None = None,
+        event_limit: int | None = None,
+    ) -> TraceOutcome:
+        stage = self.playground.stage(project_slug, stage_slug)
+        resolved_args = resolve_trace_args(stage, scenario_id, args)
+        limit = (
+            self.settings.playground_trace_limit
+            if event_limit is None
+            else event_limit
+        )
+        if limit < 1 or limit > MAX_TRACE_EVENT_LIMIT:
+            raise PlaygroundInputError(
+                f"event_limit must be between 1 and {MAX_TRACE_EVENT_LIMIT}"
+            )
+        visualization = graph_visualization(stage, resolved_args)
+        result = await TraceRunner().trace(
+            code,
+            stage.meta.function_name,
+            resolved_args,
+            event_limit=limit,
+            timeout_s=self.settings.runner_timeout_s,
+        )
+        progress = await self.record_trace_result(
+            project_slug, stage_slug, code, result
+        )
+        return TraceOutcome(
+            result=result,
+            visualization=visualization,
+            event_limit=limit,
+            progress=progress,
+        )

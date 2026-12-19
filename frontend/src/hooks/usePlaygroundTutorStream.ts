@@ -34,6 +34,44 @@ export function usePlaygroundTutorStream(
     [],
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    const requestId = requestIdRef.current;
+    const loadHistory = async () => {
+      try {
+        const response = await fetch(
+          `/api/playground/projects/${projectSlug}/stages/${stageSlug}/messages`,
+        );
+        if (!response.ok) return;
+        const body = (await response.json()) as {
+          messages?: TutorChatMessage[];
+        };
+        if (cancelled || requestIdRef.current !== requestId) return;
+        const rows = Array.isArray(body.messages) ? body.messages : [];
+        setState((previous) => {
+          const base =
+            previous.key === location
+              ? previous
+              : { key: location, messages: [], streaming: false, error: null };
+          if (base.messages.length > 0 || base.streaming) return base;
+          return {
+            ...base,
+            messages: rows.map((row) => ({
+              role: row.role,
+              content: row.content,
+            })),
+          };
+        });
+      } catch {
+        // History load is best effort; the composer stays usable.
+      }
+    };
+    void loadHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [location, projectSlug, stageSlug]);
+
   const current =
     state.key === location
       ? state

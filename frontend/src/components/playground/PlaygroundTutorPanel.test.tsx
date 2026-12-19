@@ -150,6 +150,130 @@ test("clear deletes messages", async () => {
   expect(screen.queryByText("question")).not.toBeInTheDocument();
 });
 
+const DFS_MESSAGES_PATH =
+  "/api/playground/projects/route-planner/stages/dfs/messages";
+
+type HistoryRow = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+};
+
+function mockHistory(byPath: Record<string, HistoryRow[]>) {
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if ((init?.method ?? "GET") === "GET") {
+        return new Response(
+          JSON.stringify({ messages: byPath[url] ?? [] }),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+      return new Response(null, { status: 204 });
+    },
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+test("loads persisted history on mount without sending", async () => {
+  const fetchMock = mockHistory({
+    [MESSAGES_PATH]: [
+      {
+        id: 1,
+        role: "user",
+        content: "Earlier question",
+        created_at: "2026-12-19T10:00:00Z",
+      },
+      {
+        id: 2,
+        role: "assistant",
+        content: "Earlier answer",
+        created_at: "2026-12-19T10:00:01Z",
+      },
+    ],
+  });
+  renderPanel();
+
+  expect(await screen.findByText("Earlier question")).toBeInTheDocument();
+  expect(screen.getByText("Earlier answer")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith(MESSAGES_PATH);
+  expect(streamMock).not.toHaveBeenCalled();
+});
+
+test("clear deletes persisted history and empties", async () => {
+  const fetchMock = mockHistory({
+    [MESSAGES_PATH]: [
+      {
+        id: 1,
+        role: "user",
+        content: "Persisted question",
+        created_at: "2026-12-19T10:00:00Z",
+      },
+      {
+        id: 2,
+        role: "assistant",
+        content: "Persisted answer",
+        created_at: "2026-12-19T10:00:01Z",
+      },
+    ],
+  });
+  renderPanel();
+  expect(await screen.findByText("Persisted answer")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(MESSAGES_PATH, {
+      method: "DELETE",
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByText("Persisted answer")).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByText("Persisted question")).not.toBeInTheDocument();
+});
+
+test("refetches history when stage location changes", async () => {
+  const fetchMock = mockHistory({
+    [MESSAGES_PATH]: [
+      {
+        id: 1,
+        role: "user",
+        content: "BFS history",
+        created_at: "2026-12-19T10:00:00Z",
+      },
+    ],
+    [DFS_MESSAGES_PATH]: [
+      {
+        id: 2,
+        role: "user",
+        content: "DFS history",
+        created_at: "2026-12-19T10:01:00Z",
+      },
+    ],
+  });
+  const { rerender } = renderPanel();
+  expect(await screen.findByText("BFS history")).toBeInTheDocument();
+
+  rerender(
+    <PlaygroundTutorPanel
+      projectSlug="route-planner"
+      stageSlug="dfs"
+      code={"def dfs(graph, start):\n    pass\n"}
+      scenarioId="city-center"
+    />,
+  );
+
+  expect(await screen.findByText("DFS history")).toBeInTheDocument();
+  expect(screen.queryByText("BFS history")).not.toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith(DFS_MESSAGES_PATH);
+});
+
 test("ignores stale stream after stage change", async () => {
   let oldOnEvent!: (event: SseEvent) => void;
   let finishOld!: () => void;

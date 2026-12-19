@@ -133,6 +133,35 @@ async def test_history_is_scoped_to_stage(setup):
         assert messages == [{"role": "user", "content": "dfs question"}]
 
 
+async def test_history_method_scoped_and_ordered(setup):
+    db, registry, _settings = setup
+    provider = FakeProvider()
+    async with session_factory(db)() as session:
+        service = PlaygroundTutorService(session, registry, provider)
+        await collect(service, "route-planner", "bfs", "code", "first bfs")
+        await collect(service, "route-planner", "dfs", "code", "dfs only")
+        await collect(service, "route-planner", "bfs", "code", "second bfs")
+
+        bfs_rows = await service.history("route-planner", "bfs")
+        assert [(row.role, row.content) for row in bfs_rows] == [
+            ("user", "first bfs"),
+            ("assistant", "Think about the heap."),
+            ("user", "second bfs"),
+            ("assistant", "Think about the heap."),
+        ]
+        assert [row.id for row in bfs_rows] == sorted(
+            row.id for row in bfs_rows
+        )
+        assert all(row.created_at is not None for row in bfs_rows)
+
+        dfs_rows = await service.history("route-planner", "dfs")
+        assert [(row.role, row.content) for row in dfs_rows] == [
+            ("user", "dfs only"),
+            ("assistant", "Think about the heap."),
+        ]
+        assert await service.history("route-planner", "unknown") == []
+
+
 async def test_clear_deletes_stage_messages(setup):
     db, registry, _settings = setup
     provider = FakeProvider()

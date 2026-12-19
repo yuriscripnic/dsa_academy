@@ -565,6 +565,77 @@ async def test_clear_messages_204(app, client):
     assert await _tutor_message_count(app) == 0
 
 
+async def test_tutor_history_returns_rows_oldest_first(app, client):
+    app.state.tutor_provider = FakeProvider()
+    first = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "first question", "code": "x"},
+    )
+    assert first.status_code == 200
+    second = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "second question", "code": "x"},
+    )
+    assert second.status_code == 200
+
+    response = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert [(row["role"], row["content"]) for row in messages] == [
+        ("user", "first question"),
+        ("assistant", "Try tracking the visited set."),
+        ("user", "second question"),
+        ("assistant", "Try tracking the visited set."),
+    ]
+    assert [row["id"] for row in messages] == sorted(
+        row["id"] for row in messages
+    )
+    assert all(row["created_at"] for row in messages)
+
+
+async def test_tutor_history_empty_and_unknown(client):
+    fresh = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert fresh.status_code == 200
+    assert fresh.json() == {"messages": []}
+
+    unknown_stage = await client.get(f"{PROJECT}/stages/nope/messages")
+    assert unknown_stage.status_code == 404
+
+    unknown_project = await client.get(
+        "/api/playground/projects/nope/stages/bfs/messages"
+    )
+    assert unknown_project.status_code == 404
+
+
+async def test_tutor_history_disabled_provider_and_stage_scope(app, client):
+    app.state.tutor_provider = FakeProvider()
+    for stage, message in (("bfs", "bfs question"), ("dfs", "dfs question")):
+        response = await client.post(
+            f"{PROJECT}/stages/{stage}/chat",
+            json={"message": message, "code": "x"},
+        )
+        assert response.status_code == 200
+    before = await _tutor_message_count(app)
+    assert before == 4
+
+    app.state.tutor_provider = DisabledProvider()
+    response = await client.get(f"{PROJECT}/stages/bfs/messages")
+    assert response.status_code == 200
+    messages = response.json()["messages"]
+    assert [(row["role"], row["content"]) for row in messages] == [
+        ("user", "bfs question"),
+        ("assistant", "Try tracking the visited set."),
+    ]
+    assert all("dfs" not in row["content"] for row in messages)
+
+    blocked = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "blocked", "code": "x"},
+    )
+    assert blocked.status_code == 503
+    assert await _tutor_message_count(app) == before
+
+
 def test_startup_fails_on_missing_playground_content(tmp_path):
     content = tmp_path / "content"
     shutil.copytree(ROOT / "content", content)

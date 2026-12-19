@@ -172,6 +172,17 @@ class PlaygroundTutorChatRequest(BaseModel):
     scenario_id: str | None = None
 
 
+class PlaygroundTutorMessageOut(BaseModel):
+    id: int
+    role: str
+    content: str
+    created_at: datetime
+
+
+class PlaygroundTutorHistoryOut(BaseModel):
+    messages: list[PlaygroundTutorMessageOut]
+
+
 class PlaygroundCompareRequest(BaseModel):
     approach_a: str
     approach_b: str

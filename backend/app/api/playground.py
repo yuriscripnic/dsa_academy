@@ -31,6 +31,8 @@ from app.schemas.playground import (
     PlaygroundTraceResponse,
     PlaygroundTreeOut,
     PlaygroundTutorChatRequest,
+    PlaygroundTutorHistoryOut,
+    PlaygroundTutorMessageOut,
     PlaygroundVisualizationOut,
     TraceEventOut,
 )
@@ -502,6 +504,30 @@ async def chat_with_playground_tutor(
             yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
+
+
+@router.get(
+    "/projects/{project}/stages/{stage}/messages",
+    response_model=PlaygroundTutorHistoryOut,
+)
+async def list_playground_tutor_messages(
+    project: str,
+    stage: str,
+    service: PlaygroundTutorService = Depends(get_playground_tutor_service),
+) -> PlaygroundTutorHistoryOut:
+    _tutor_stage_or_404(service, project, stage)
+    rows = await service.history(project, stage)
+    return PlaygroundTutorHistoryOut(
+        messages=[
+            PlaygroundTutorMessageOut(
+                id=row.id,
+                role=row.role,
+                content=row.content,
+                created_at=row.created_at,
+            )
+            for row in rows
+        ]
+    )
 
 
 @router.delete("/projects/{project}/stages/{stage}/messages", status_code=204)

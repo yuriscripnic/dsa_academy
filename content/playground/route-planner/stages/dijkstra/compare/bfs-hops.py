@@ -15,6 +15,7 @@ def dijkstra(graph: dict[str, dict[str, int]], start: str) -> dict[str, int]:
 
     hops: dict[str, int] = {start: 0}
     visited: list[str] = []
+    seen: set[str] = {start}
     queue: deque[str] = deque([start])
 
     def snapshot(
@@ -29,8 +30,6 @@ def dijkstra(graph: dict[str, dict[str, int]], start: str) -> dict[str, int]:
 
     while queue:
         node = queue.popleft()
-        if node in visited:
-            continue
         visited.append(node)
         emit_event(
             "dequeue",
@@ -47,7 +46,8 @@ def dijkstra(graph: dict[str, dict[str, int]], start: str) -> dict[str, int]:
                 state=snapshot(node, [node, neighbor]),
                 explanation=f"Examine edge {node} -> {neighbor}, ignoring its weight.",
             )
-            if neighbor not in visited:
+            if neighbor not in seen:
+                seen.add(neighbor)
                 hops[neighbor] = hops[node] + 1
                 queue.append(neighbor)
 

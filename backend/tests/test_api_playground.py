@@ -269,7 +269,7 @@ async def test_compare_endpoint_on_dijkstra_stage(client):
     assert first["status"] == "ok" and second["status"] == "ok"
     assert first["median_events"] > 0 and second["median_events"] > 0
     assert first["result"] == {"A": 0, "B": 1, "C": 3}
-    assert second["result"] == {"A": 0, "B": 1, "C": 2}
+    assert second["result"] == {"A": 0, "B": 1, "C": 1}
 
 
 async def test_unknown_project_or_stage_returns_404(client):

@@ -6,7 +6,10 @@ from app.api.deps import get_playground_service
 from app.playground.schema import PlaygroundProject, PlaygroundStage
 from app.schemas.catalog import ExampleOut, HintOut, ParameterOut
 from app.schemas.playground import (
+    PlaygroundApproachResultOut,
+    PlaygroundCompareRequest,
     PlaygroundComparisonApproachOut,
+    PlaygroundComparisonOut,
     PlaygroundGraphOut,
     PlaygroundProjectDetailOut,
     PlaygroundProjectSummaryOut,
@@ -24,6 +27,8 @@ from app.schemas.playground import (
 from app.schemas.run import RunErrorOut, RunSummaryOut
 from app.services.grading import redact_for_client, run_error
 from app.services.playground import (
+    ApproachNotFoundError,
+    ComparisonOutcome,
     PlaygroundHintOrderError,
     PlaygroundInputError,
     PlaygroundService,
@@ -94,6 +99,30 @@ def _visualization_out(
         else None
     )
     return PlaygroundVisualizationOut(type=view.type, graph=graph)
+
+
+def _comparison_out(outcome: ComparisonOutcome) -> PlaygroundComparisonOut:
+    return PlaygroundComparisonOut(
+        dataset_id=outcome.dataset_id,
+        dataset_title=outcome.dataset_title,
+        dataset_args=outcome.dataset_args,
+        approaches=[
+            PlaygroundApproachResultOut(
+                id=approach.id,
+                title=approach.title,
+                time_complexity=approach.time_complexity,
+                space_complexity=approach.space_complexity,
+                status=approach.status,
+                runs=approach.runs,
+                median_ms=approach.median_ms,
+                median_events=approach.median_events,
+                result=approach.result,
+                truncated=approach.truncated,
+            )
+            for approach in outcome.approaches
+        ],
+        note=outcome.note,
+    )
 
 
 def _project_or_404(
@@ -356,3 +385,40 @@ async def trace_stage(
         visualization=_visualization_out(outcome.visualization),
         progress=_progress_out(outcome.progress),
     )
+
+
+@router.post(
+    "/projects/{project}/stages/{stage}/compare",
+    response_model=PlaygroundComparisonOut,
+)
+async def compare_stage(
+    project: str,
+    stage: str,
+    request: PlaygroundCompareRequest,
+    service: PlaygroundService = Depends(get_playground_service),
+) -> PlaygroundComparisonOut:
+    _stage_or_404(service, project, stage)
+    try:
+        outcome = await service.compare_stage(
+            project,
+            stage,
+            request.approach_a,
+            request.approach_b,
+            request.dataset_id,
+            request.runs,
+        )
+    except ApproachNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail="playground approach not found"
+        ) from exc
+    except ScenarioNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail="playground scenario not found"
+        ) from exc
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404, detail="playground stage not found"
+        ) from exc
+    except (PlaygroundInputError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _comparison_out(outcome)

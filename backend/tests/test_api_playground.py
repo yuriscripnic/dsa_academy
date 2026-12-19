@@ -222,6 +222,31 @@ async def test_hint_reveal_unknown_stage_returns_404(client):
     assert response.status_code == 404
 
 
+async def test_compare_endpoint_validation(client):
+    body = {
+        "approach_a": "dijkstra",
+        "approach_b": "bfs-hops",
+        "dataset_id": "city-center",
+    }
+    unknown_stage = await client.post(
+        f"{PROJECT}/stages/nope/compare", json=body
+    )
+    assert unknown_stage.status_code == 404
+    unknown_approach = await client.post(
+        f"{PROJECT}/stages/bfs/compare", json=body
+    )
+    assert unknown_approach.status_code == 404
+    zero_runs = await client.post(
+        f"{PROJECT}/stages/bfs/compare", json={**body, "runs": 0}
+    )
+    assert zero_runs.status_code == 422
+    same_approach = await client.post(
+        f"{PROJECT}/stages/bfs/compare",
+        json={**body, "approach_b": "dijkstra"},
+    )
+    assert same_approach.status_code == 422
+
+
 async def test_unknown_project_or_stage_returns_404(client):
     assert (await client.get("/api/playground/projects/nope")).status_code == 404
     assert (await client.get(f"{PROJECT}/stages/nope")).status_code == 404

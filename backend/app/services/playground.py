@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,17 +20,28 @@ from app.db.models import (
     PlaygroundStageProgress,
 )
 from app.playground.loader import PlaygroundRegistry
-from app.playground.schema import PlaygroundProject, PlaygroundStage
+from app.playground.schema import (
+    PlaygroundComparisonApproach,
+    PlaygroundProject,
+    PlaygroundStage,
+)
 from app.services.grading import stage_case_specs
 from app.services.playground_traces import (
     MAX_TRACE_EVENT_LIMIT,
     TraceResult,
     TraceRunner,
+    json_safe,
 )
 from app.services.runner import RunResult, SubprocessRunner
 
 MAX_TRACE_ARGS_CHARS = 16 * 1024
 MAX_GRAPH_NODES = 64
+MAX_COMPARE_RUNS = 10
+COMPARISON_NOTE = (
+    "Measured times are end-to-end subprocess times on this dataset; "
+    "treat them as observations, not proof. Theoretical complexity is "
+    "separate. No approach is universally faster."
+)
 
 
 @dataclass
@@ -69,6 +81,29 @@ class TraceOutcome:
 
 
 @dataclass
+class ApproachComparison:
+    id: str
+    title: str
+    time_complexity: str
+    space_complexity: str
+    status: Literal["ok", "error", "timeout"]
+    runs: int
+    median_ms: float
+    median_events: int
+    result: Any
+    truncated: bool
+
+
+@dataclass
+class ComparisonOutcome:
+    dataset_id: str
+    dataset_title: str
+    dataset_args: list[Any]
+    approaches: list[ApproachComparison]
+    note: str
+
+
+@dataclass
 class ProjectSummaryView:
     project: PlaygroundProject
     stages_completed: int
@@ -87,6 +122,10 @@ class PlaygroundInputError(ValueError):
 
 class ScenarioNotFoundError(Exception):
     """Raised when a playground scenario id is not found."""
+
+
+class ApproachNotFoundError(Exception):
+    """Raised when a playground comparison approach id is not found."""
 
 
 def hint_text(stage: PlaygroundStage, level: int) -> str:
@@ -525,4 +564,124 @@ class PlaygroundService:
             visualization=visualization,
             event_limit=limit,
             progress=progress,
+        )
+
+    async def compare_stage(
+        self,
+        project_slug: str,
+        stage_slug: str,
+        approach_a: str,
+        approach_b: str,
+        dataset_id: str,
+        runs: int = 5,
+    ) -> ComparisonOutcome:
+        stage = self.playground.stage(project_slug, stage_slug)
+        if approach_a == approach_b:
+            raise PlaygroundInputError("choose two different approaches")
+        if runs < 1 or runs > MAX_COMPARE_RUNS:
+            raise PlaygroundInputError(
+                f"runs must be between 1 and {MAX_COMPARE_RUNS}"
+            )
+        approaches_by_id = {
+            approach.id: approach for approach in stage.meta.comparison
+        }
+        selected: list[PlaygroundComparisonApproach] = []
+        for approach_id in (approach_a, approach_b):
+            approach = approaches_by_id.get(approach_id)
+            if approach is None:
+                raise ApproachNotFoundError(approach_id)
+            selected.append(approach)
+        scenario = next(
+            (item for item in stage.scenarios if item.id == dataset_id), None
+        )
+        if scenario is None:
+            raise ScenarioNotFoundError(dataset_id)
+        dataset_args = list(scenario.args)
+
+        hint_value = (
+            await self.session.execute(
+                select(PlaygroundStageProgress.max_hint_level).where(
+                    PlaygroundStageProgress.project_slug == project_slug,
+                    PlaygroundStageProgress.stage_slug == stage_slug,
+                )
+            )
+        ).scalar_one_or_none()
+        hint_level = int(hint_value) if hint_value is not None else 0
+
+        runner = TraceRunner()
+        now = datetime.now(UTC)
+        comparisons: list[ApproachComparison] = []
+        for approach in selected:
+            await runner.trace(
+                approach.code,
+                stage.meta.function_name,
+                dataset_args,
+                event_limit=MAX_TRACE_EVENT_LIMIT,
+                timeout_s=self.settings.runner_timeout_s,
+            )
+            measured: list[TraceResult] = []
+            for _ in range(runs):
+                measured.append(
+                    await runner.trace(
+                        approach.code,
+                        stage.meta.function_name,
+                        dataset_args,
+                        event_limit=MAX_TRACE_EVENT_LIMIT,
+                        timeout_s=self.settings.runner_timeout_s,
+                    )
+                )
+            statuses = [result.status for result in measured]
+            status: Literal["ok", "error", "timeout"]
+            if all(item == "ok" for item in statuses):
+                status = "ok"
+            elif "timeout" in statuses:
+                status = "timeout"
+            else:
+                status = "error"
+            median_events = int(
+                statistics.median(
+                    [len(result.events) for result in measured]
+                )
+            )
+            median_ms = float(
+                statistics.median(
+                    [result.duration_ms for result in measured]
+                )
+            )
+            last = measured[-1]
+            comparisons.append(
+                ApproachComparison(
+                    id=approach.id,
+                    title=approach.title,
+                    time_complexity=approach.time_complexity,
+                    space_complexity=approach.space_complexity,
+                    status=status,
+                    runs=runs,
+                    median_ms=median_ms,
+                    median_events=median_events,
+                    result=json_safe(last.result),
+                    truncated=any(result.truncated for result in measured),
+                )
+            )
+            self.session.add(
+                PlaygroundAttempt(
+                    project_slug=project_slug,
+                    stage_slug=stage_slug,
+                    kind="compare",
+                    status=status,
+                    passed=0,
+                    total=0,
+                    hint_level=hint_level,
+                    duration_ms=int(median_ms),
+                    trace_events=median_events,
+                    created_at=now,
+                )
+            )
+        await self.session.commit()
+        return ComparisonOutcome(
+            dataset_id=scenario.id,
+            dataset_title=scenario.title,
+            dataset_args=dataset_args,
+            approaches=comparisons,
+            note=COMPARISON_NOTE,
         )

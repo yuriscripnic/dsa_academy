@@ -140,3 +140,31 @@ class PlaygroundTraceResponse(BaseModel):
     event_limit: int
     visualization: PlaygroundVisualizationOut | None = None
     progress: PlaygroundStageProgressOut
+
+
+class PlaygroundCompareRequest(BaseModel):
+    approach_a: str
+    approach_b: str
+    dataset_id: str
+    runs: int = Field(default=5, ge=1, le=10)
+
+
+class PlaygroundApproachResultOut(BaseModel):
+    id: str
+    title: str
+    time_complexity: str
+    space_complexity: str
+    status: Literal["ok", "error", "timeout"]
+    runs: int
+    median_ms: float
+    median_events: int
+    result: Any = None
+    truncated: bool
+
+
+class PlaygroundComparisonOut(BaseModel):
+    dataset_id: str
+    dataset_title: str
+    dataset_args: list[Any]
+    approaches: list[PlaygroundApproachResultOut]
+    note: str

@@ -252,6 +252,29 @@ export interface PlaygroundProjectDetail extends PlaygroundProjectSummary {
   stages: PlaygroundStageSummary[];
 }
 
+export interface PlaygroundProgressProject {
+  slug: string;
+  title: string;
+  stages_total: number;
+  stages_completed: number;
+  started: boolean;
+  completed: boolean;
+}
+
+export interface PlaygroundProgress {
+  projects_started: number;
+  projects_completed: number;
+  stages_completed: number;
+  stages_total: number;
+  independent_completions: number;
+  experiments_executed: number;
+  comparisons_performed: number;
+  hints_used: number;
+  reference_views: number;
+  total_attempts: number;
+  projects: PlaygroundProgressProject[];
+}
+
 export interface PlaygroundScenario {
   id: string;
   title: string;

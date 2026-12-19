@@ -39,6 +39,7 @@ test("highlights popped entry", () => {
     "data-status",
     "current",
   );
+  expect(screen.queryByTestId("heap-popped")).not.toBeInTheDocument();
 });
 
 test("explains missing heap state", () => {
@@ -56,4 +57,34 @@ test("tolerates scalar entries", () => {
 
   expect(screen.getByTestId("heap-slot-0")).toHaveTextContent("5");
   expect(screen.getByTestId("heap-slot-1")).toHaveTextContent("task");
+});
+
+test("renders empty heap area and popped item when heap is recorded empty", () => {
+  render(<HeapVisualizer event={makeEvent({ heap: [], popped: "x" })} />);
+
+  expect(screen.queryByTestId("heap-empty")).not.toBeInTheDocument();
+  expect(screen.queryAllByTestId(/^heap-node-/)).toHaveLength(0);
+  expect(screen.getByTestId("heap-popped")).toHaveAttribute(
+    "data-status",
+    "current",
+  );
+  expect(screen.getByTestId("heap-popped")).toHaveTextContent("x");
+});
+
+test("shows popped item that is no longer in the remaining heap", () => {
+  render(
+    <HeapVisualizer
+      event={makeEvent({ heap: [["-1", "other"]], popped: "x" })}
+    />,
+  );
+
+  expect(screen.getByTestId("heap-node-0")).toHaveAttribute(
+    "data-status",
+    "unvisited",
+  );
+  expect(screen.getByTestId("heap-popped")).toHaveAttribute(
+    "data-status",
+    "current",
+  );
+  expect(screen.getByTestId("heap-popped")).toHaveTextContent("x");
 });

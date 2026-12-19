@@ -52,8 +52,11 @@ export function HeapVisualizer({ event }: { event: TraceEvent | null }) {
     event && event.state && typeof event.state === "object"
       ? event.state
       : {};
-  const entries = parseEntries(state.heap);
-  if (entries.length === 0) {
+  const heap = state.heap;
+  const entries = Array.isArray(heap) ? parseEntries(heap) : [];
+  const hasUnusableEntries =
+    Array.isArray(heap) && heap.length > 0 && entries.length === 0;
+  if (!Array.isArray(heap) || hasUnusableEntries) {
     return (
       <p data-testid="heap-empty" className="text-sm text-muted">
         No heap state recorded. Emit state.heap snapshots with emit_event.
@@ -61,16 +64,19 @@ export function HeapVisualizer({ event }: { event: TraceEvent | null }) {
     );
   }
   const popped = poppedLabel(state);
+  const poppedInHeap =
+    popped !== null && entries.some((entry) => entry.label === popped);
+  const showPopped = popped !== null && !poppedInHeap;
   const count = entries.length;
-  const levels = Math.floor(Math.log2(count)) + 1;
-  const maxSlots = 2 ** (levels - 1);
+  const levels = count > 0 ? Math.floor(Math.log2(count)) + 1 : 0;
+  const maxSlots = count > 0 ? 2 ** (levels - 1) : 0;
   const width = Math.max(
     MIN_WIDTH,
     maxSlots * MIN_NODE_SPACING + X_PADDING * 2,
   );
   const height = Math.max(
     MIN_HEIGHT,
-    TOP_PADDING + (levels - 1) * Y_SPACING + BOTTOM_PADDING,
+    TOP_PADDING + Math.max(0, levels - 1) * Y_SPACING + BOTTOM_PADDING,
   );
   const pointFor = (index: number) => {
     const depth = Math.floor(Math.log2(index + 1));
@@ -164,6 +170,19 @@ export function HeapVisualizer({ event }: { event: TraceEvent | null }) {
           );
         })}
       </div>
+      {showPopped ? (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <span>Popped</span>
+          <span
+            data-testid="heap-popped"
+            data-status="current"
+            className="rounded border border-gold px-1.5 py-0.5 text-gold"
+            style={{ fontFamily: "var(--font-mono)" }}
+          >
+            {popped}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

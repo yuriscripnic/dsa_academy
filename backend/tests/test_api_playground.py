@@ -28,11 +28,12 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 3
+    assert len(projects) == 4
     assert [project["slug"] for project in projects] == [
         "route-planner",
         "search-engine",
         "task-scheduler",
+        "telemetry-lab",
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
@@ -80,6 +81,29 @@ async def test_catalog_and_project_detail(client):
         "Kahn's algorithm",
     ]
 
+    telemetry = projects[3]
+    assert telemetry["slug"] == "telemetry-lab"
+    assert telemetry["title"] == "Telemetry Lab"
+    assert telemetry["domain"] == "Data Processing and Streaming"
+    assert telemetry["difficulty"] == "intermediate"
+    assert telemetry["estimated_minutes"] == 75
+    assert telemetry["stages_total"] == 4
+    assert telemetry["stages_completed"] == 0
+    assert telemetry["started"] is False
+    assert telemetry["completed"] is False
+    assert telemetry["resume_stage_slug"] == "balanced-stream"
+    assert telemetry["related_patterns"] == [
+        "Stacks",
+        "Monotonic stack",
+        "Sliding window",
+    ]
+    assert telemetry["algorithms"] == [
+        "Balanced delimiters",
+        "Monotonic stack",
+        "Monotonic deque",
+        "Queue window",
+    ]
+
     detail = (await client.get(PROJECT)).json()
     assert detail["overview"].strip()
     assert detail["objectives"]
@@ -120,6 +144,22 @@ async def test_catalog_and_project_detail(client):
         "task-queue",
         "cycle-detection",
         "schedule",
+    ]
+
+    telemetry_detail = (
+        await client.get("/api/playground/projects/telemetry-lab")
+    ).json()
+    assert telemetry_detail["overview"].strip()
+    assert telemetry_detail["objectives"]
+    assert telemetry_detail["prerequisites"] == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage["slug"] for stage in telemetry_detail["stages"]] == [
+        "balanced-stream",
+        "next-greater-signal",
+        "window-maximum",
+        "moving-sum",
     ]
 
 

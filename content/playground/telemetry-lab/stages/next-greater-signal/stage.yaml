@@ -1,0 +1,27 @@
+slug: next-greater-signal
+title: Next greater signal
+order: 2
+objective: >-
+  For each reading, find the next strictly greater reading to its right using a
+  monotonic stack, or -1 when none exists.
+constraints:
+  - A reading counts only when it is strictly greater; equal values do not qualify.
+  - The next greater reading is the nearest qualifying position to the right.
+  - Positions without a greater reading on the right return -1.
+  - An empty readings list returns [].
+exploration_questions:
+  - Why can a resolved index be popped from the stack and never revisited?
+  - Why must the stack hold indices with decreasing reading values?
+  - How does a plateau such as [4, 4, 5] behave when the final 5 arrives?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Every position receives the nearest strictly greater value on its right or -1.
+  - Every trace event carries stack, current, and popped state snapshots.
+function_name: next_greater
+parameters:
+  - name: readings
+    type: list[int]
+return_type: list[int]
+time_complexity: O(n) time, because each index is pushed and popped at most once
+space_complexity: O(n) space for the stack and result
+visualization: stack

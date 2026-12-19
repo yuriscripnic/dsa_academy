@@ -1,0 +1,13 @@
+scenarios:
+  - id: two-windows
+    title: Two windows
+    description: A width-two window slides across three increasing values.
+    args:
+      - [1, 2, 3]
+      - 2
+  - id: negatives
+    title: Negative readings
+    description: A width-two window containing positive and negative values.
+    args:
+      - [-1, 2, -3]
+      - 2

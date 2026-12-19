@@ -1,0 +1,49 @@
+cases:
+  - name: two-windows
+    args:
+      - [1, 2, 3]
+      - 2
+    expected: [3, 5]
+    visible: true
+  - name: single-window
+    args:
+      - [4, 5, 6]
+      - 3
+    expected: [15]
+    visible: true
+  - name: empty
+    args:
+      - []
+      - 1
+    expected: []
+    visible: false
+  - name: width-one
+    args:
+      - [1, 2]
+      - 1
+    expected: [1, 2]
+    visible: false
+  - name: width-zero
+    args:
+      - [1]
+      - 0
+    expected: []
+    visible: false
+  - name: width-exceeds
+    args:
+      - [1]
+      - 2
+    expected: []
+    visible: false
+  - name: negatives
+    args:
+      - [-1, 2, -3]
+      - 2
+    expected: [1, -1]
+    visible: false
+  - name: plateau
+    args:
+      - [5, 5, 5]
+      - 2
+    expected: [10, 10]
+    visible: false

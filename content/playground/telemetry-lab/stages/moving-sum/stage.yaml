@@ -1,0 +1,29 @@
+slug: moving-sum
+title: Moving sum
+order: 4
+objective: >-
+  Return the sum of every contiguous window of a fixed width using a FIFO queue
+  and a running total.
+constraints:
+  - Each window covers width consecutive values.
+  - Return one sum per window from left to right.
+  - If width <= 0 or width > len(values), return [].
+  - Enqueue each incoming value, dequeue the oldest value once the window exceeds width, and record the running total for each complete window.
+exploration_questions:
+  - Why does a running total avoid adding every element of a window again?
+  - What does the queue contain when the running total is recorded?
+  - Why must the oldest value leave before the window can slide further?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Negative values are handled correctly by the running total.
+  - Every trace event carries queue, current, and dequeued state snapshots.
+function_name: moving_sum
+parameters:
+  - name: values
+    type: list[int]
+  - name: width
+    type: int
+return_type: list[int]
+time_complexity: O(n) time, where n is the length of values
+space_complexity: O(width) space for the queue and result
+visualization: queue

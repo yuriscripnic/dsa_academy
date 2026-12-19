@@ -1,0 +1,13 @@
+scenarios:
+  - id: basic-window
+    title: Basic window
+    description: A width-two window slides across four readings.
+    args:
+      - [3, 1, 2, 5]
+      - 2
+  - id: descending
+    title: Descending readings
+    description: Strictly decreasing values keep the deque ordered as it slides.
+    args:
+      - [9, 7, 5, 3]
+      - 2

@@ -1,0 +1,24 @@
+hints:
+  - level: 1
+    text: >-
+      Avoid rescanning every window from scratch. As the window slides right,
+      only one value leaves and one value enters.
+  - level: 2
+    text: >-
+      Use a deque of indices whose values decrease from front to back. The
+      front index always points at the maximum of the current window.
+  - level: 3
+    text: >-
+      For each index, remove indices from the front that have fallen out of the
+      window, pop indices from the back whose values are less than or equal to
+      the current value, and append the current index. Once the window is full,
+      read the maximum from the front index.
+  - level: 4
+    text: >-
+      Pseudocode: return `[]` when `width <= 0 or width > len(values)`;
+      `deque = collections.deque()`; `result = []`; for `i, value` in
+      `enumerate(values)`: while `deque` and `deque[0] <= i - width`: popleft
+      and emit `dequeue`; while `deque` and `values[deque[-1]] <= value`: pop
+      and emit `evict`; `deque.append(i)` and emit `enqueue`; if
+      `i >= width - 1`: append `values[deque[0]]`; emit `complete`. Each event
+      state has keys `queue`, `current`, and `dequeued`.

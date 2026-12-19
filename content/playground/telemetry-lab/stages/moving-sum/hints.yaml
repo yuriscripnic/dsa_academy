@@ -1,0 +1,24 @@
+hints:
+  - level: 1
+    text: >-
+      Slide a window of fixed width from left to right and compute each sum
+      without adding the same values twice.
+  - level: 2
+    text: >-
+      Keep a FIFO queue of the values currently inside the window and track
+      their sum in a running total. Add each new value and remove the oldest
+      one when the queue becomes wider than the window.
+  - level: 3
+    text: >-
+      Return [] early when width is out of range. For each value, append it to
+      the queue and add it to the total. If the queue now holds more than width
+      values, pop from the front and subtract that value. Whenever the current
+      index is at least width - 1, append the total to the result.
+  - level: 4
+    text: >-
+      Pseudocode: return `[]` when `width <= 0 or width > len(values)`;
+      `queue = collections.deque()`; `total = 0`; `result = []`; for `i, value`
+      in `enumerate(values)`: `queue.append(value)`; `total += value`; emit
+      `enqueue`; if `len(queue) > width`: `removed = queue.popleft()` and emit
+      `dequeue`; if `i >= width - 1`: append `total`; emit `complete`. Each
+      event state has keys `queue`, `current`, and `dequeued`.

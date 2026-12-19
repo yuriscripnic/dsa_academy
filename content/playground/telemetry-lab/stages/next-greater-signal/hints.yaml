@@ -1,0 +1,24 @@
+hints:
+  - level: 1
+    text: >-
+      Scan the readings from left to right. A new reading can answer every
+      earlier position that is still waiting for something larger.
+  - level: 2
+    text: >-
+      Keep a monotonic stack of indices whose readings are strictly decreasing
+      from bottom to top. Store the unresolved answer as -1 and update each
+      index when it is popped.
+  - level: 3
+    text: >-
+      Start with a result list of -1 values. For each index and reading, while
+      the stack is non-empty and the reading at the top index is smaller than
+      the current reading, pop that index and record the current reading as its
+      answer. Then push the current index.
+  - level: 4
+    text: >-
+      Pseudocode: `result = [-1] * len(readings)`; `stack = []`; for `i, value`
+      in `enumerate(readings)`: while `stack` and
+      `readings[stack[-1]] < value`: `j = stack.pop()`; `result[j] = value`;
+      emit `pop`; `stack.append(i)`; emit `push`; after the loop emit `complete`
+      and return `result`. Each event state has keys `stack` (pending values),
+      `current`, and `popped`.

@@ -270,6 +270,7 @@ def test_loads_route_planner_content():
         "route-planner",
         "search-engine",
         "task-scheduler",
+        "telemetry-lab",
     }
     project = bundle.projects["route-planner"]
     assert [stage.meta.slug for stage in project.stages] == [
@@ -349,6 +350,66 @@ def test_task_scheduler_stages_have_scenarios_for_graph():
     assert [scenario.id for scenario in stages["schedule"].scenarios] == [
         "release-train",
         "blocked-cycle",
+    ]
+
+
+def test_loads_telemetry_lab_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["telemetry-lab"]
+    assert project.meta.order == 4
+    assert project.meta.domain == "Data Processing and Streaming"
+    assert project.meta.difficulty == "intermediate"
+    assert project.meta.estimated_minutes == 75
+    assert project.meta.related_patterns == [
+        "Stacks",
+        "Monotonic stack",
+        "Sliding window",
+    ]
+    assert project.meta.algorithms == [
+        "Balanced delimiters",
+        "Monotonic stack",
+        "Monotonic deque",
+        "Queue window",
+    ]
+    assert project.meta.prerequisites == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage.meta.slug for stage in project.stages] == [
+        "balanced-stream",
+        "next-greater-signal",
+        "window-maximum",
+        "moving-sum",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        "stack",
+        "stack",
+        "queue",
+        "queue",
+    ]
+
+
+def test_telemetry_lab_has_pinned_scenarios():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["telemetry-lab"].stages
+    }
+    assert [scenario.id for scenario in stages["balanced-stream"].scenarios] == [
+        "clean-nesting",
+        "mismatch",
+    ]
+    assert [scenario.id for scenario in stages["next-greater-signal"].scenarios] == [
+        "rise",
+        "mixed",
+    ]
+    assert [scenario.id for scenario in stages["window-maximum"].scenarios] == [
+        "basic-window",
+        "descending",
+    ]
+    assert [scenario.id for scenario in stages["moving-sum"].scenarios] == [
+        "two-windows",
+        "negatives",
     ]
 
 

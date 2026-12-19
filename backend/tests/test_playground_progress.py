@@ -59,11 +59,12 @@ async def test_catalog_starts_not_started_and_resumes_first_stage(setup):
     async with session_factory(db)() as session:
         service = PlaygroundService(session, registry, settings)
         summaries = await service.projects()
-        assert len(summaries) == 3
+        assert len(summaries) == 4
         assert [summary.project.meta.slug for summary in summaries] == [
             "route-planner",
             "search-engine",
             "task-scheduler",
+            "telemetry-lab",
         ]
         summary = summaries[0]
         assert summary.project.meta.slug == "route-planner"
@@ -83,6 +84,13 @@ async def test_catalog_starts_not_started_and_resumes_first_stage(setup):
         assert scheduler.stages_completed == 0
         assert scheduler.resume_stage_slug == "task-queue"
         assert scheduler.completed is False
+
+        telemetry = summaries[3]
+        assert telemetry.project.meta.slug == "telemetry-lab"
+        assert telemetry.started is False
+        assert telemetry.stages_completed == 0
+        assert telemetry.resume_stage_slug == "balanced-stream"
+        assert telemetry.completed is False
 
         assert await service.project_summary("route-planner") == summary
         with pytest.raises(KeyError):

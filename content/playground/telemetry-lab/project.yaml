@@ -1,0 +1,16 @@
+slug: telemetry-lab
+title: Telemetry Lab
+domain: Data Processing and Streaming
+short_description: Process live telemetry streams with stacks, deques, and sliding windows.
+difficulty: intermediate
+estimated_minutes: 75
+objectives:
+  - Validate nested delimiter payloads with a stack.
+  - Find the next strictly greater reading for every position with a monotonic stack.
+  - Track the maximum of every sliding window with a monotonic deque.
+  - Compute sliding-window sums with a FIFO queue and a running total.
+related_patterns: [Stacks, Monotonic stack, Sliding window]
+algorithms: [Balanced delimiters, Monotonic stack, Monotonic deque, Queue window]
+prerequisites: [Python lists, Big-O basics]
+order: 4
+stages: [balanced-stream, next-greater-signal, window-maximum, moving-sum]

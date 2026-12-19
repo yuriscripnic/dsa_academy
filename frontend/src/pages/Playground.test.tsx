@@ -6,10 +6,17 @@ import * as api from "../api/client";
 import type {
   PlaygroundProjectDetail,
   PlaygroundProjectSummary,
+  PlaygroundStageDetail,
   PlaygroundStageProgress,
 } from "../api/types";
 import { renderWithQuery } from "../test/utils";
 import { Playground } from "./Playground";
+
+vi.mock("../components/CodeEditor", () => ({
+  CodeEditor: ({ value }: { value: string }) => (
+    <div data-testid="code-editor-value">{value}</div>
+  ),
+}));
 
 const NO_PROGRESS: PlaygroundStageProgress = {
   completed: false,
@@ -17,6 +24,35 @@ const NO_PROGRESS: PlaygroundStageProgress = {
   independent_completed: false,
   max_hint_level: 0,
   reference_revealed: false,
+};
+
+const STAGE: PlaygroundStageDetail = {
+  project_slug: "route-planner",
+  project_title: "Route Planner",
+  slug: "bfs",
+  title: "Breadth-First Search",
+  order: 2,
+  objective: "Visit every reachable location in increasing distance from the start.",
+  statement: "Implement **BFS** on an adjacency dictionary.",
+  constraints: [],
+  exploration_questions: [],
+  completion_criteria: [],
+  function_name: "bfs",
+  parameters: [],
+  return_type: "list[str]",
+  time_complexity: "O(V + E)",
+  space_complexity: "O(V)",
+  visualization: "graph",
+  starter_code: "def bfs(graph, start):\n    raise NotImplementedError\n",
+  examples: [],
+  hints: [],
+  reference_revealed: false,
+  reference_code: null,
+  progress: NO_PROGRESS,
+  last_code: null,
+  scenarios: [],
+  prev_stage_slug: null,
+  next_stage_slug: null,
 };
 
 const PROJECT_SUMMARY: PlaygroundProjectSummary = {
@@ -69,9 +105,11 @@ const PROJECT_DETAIL: PlaygroundProjectDetail = {
 function mockApi({
   projects = [PROJECT_SUMMARY],
   detail = PROJECT_DETAIL,
+  stage = STAGE,
 }: {
   projects?: PlaygroundProjectSummary[];
   detail?: PlaygroundProjectDetail;
+  stage?: PlaygroundStageDetail;
 } = {}) {
   vi.restoreAllMocks();
   vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
@@ -80,6 +118,9 @@ function mockApi({
     }
     if (path === "/api/playground/projects/route-planner") {
       return detail;
+    }
+    if (path === "/api/playground/projects/route-planner/stages/bfs") {
+      return stage;
     }
     throw new Error(`unexpected path ${path}`);
   });
@@ -222,9 +263,10 @@ test("test_workspace_route_is_rendered_for_stage", async () => {
   mockApi();
   renderPlayground("/playground/route-planner/stages/bfs");
 
-  expect(screen.getByTestId("workspace-placeholder")).toHaveTextContent(
-    "Experiment workspace coming soon.",
-  );
+  expect(
+    await screen.findByRole("heading", { name: "Breadth-First Search" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByTestId("workspace-placeholder")).not.toBeInTheDocument();
 });
 
 test("shows a friendly error when the catalog fails to load", async () => {

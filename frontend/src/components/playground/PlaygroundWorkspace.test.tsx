@@ -1,0 +1,377 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+
+import * as api from "../../api/client";
+import type {
+  Hint,
+  PlaygroundRunResponse,
+  PlaygroundStageDetail,
+  PlaygroundStageProgress,
+} from "../../api/types";
+import { renderWithQuery } from "../../test/utils";
+import { PlaygroundWorkspace } from "./PlaygroundWorkspace";
+
+vi.mock("../CodeEditor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
+    <div>
+      <div data-testid="code-editor-value">{value}</div>
+      <textarea
+        aria-label="Code editor input"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  ),
+}));
+
+const STAGE_PATH = "/api/playground/projects/route-planner/stages/bfs";
+const STARTER =
+  "def bfs(graph, start):\n    raise NotImplementedError\n";
+const REFERENCE =
+  "def bfs(graph, start):\n    return []\n";
+
+const NO_PROGRESS: PlaygroundStageProgress = {
+  completed: false,
+  completed_at: null,
+  independent_completed: false,
+  max_hint_level: 0,
+  reference_revealed: false,
+};
+
+const STAGE: PlaygroundStageDetail = {
+  project_slug: "route-planner",
+  project_title: "Route Planner",
+  slug: "bfs",
+  title: "Breadth-First Search",
+  order: 2,
+  objective: "Visit every reachable location in increasing distance from the start.",
+  statement: "Implement **BFS** on an adjacency dictionary.",
+  constraints: ["Explore neighbors in listed order."],
+  exploration_questions: ["Why does a queue produce level order?"],
+  completion_criteria: ["All visible and hidden tests pass on Submit."],
+  function_name: "bfs",
+  parameters: [
+    { name: "graph", type: "dict[str, list[str]]" },
+    { name: "start", type: "str" },
+  ],
+  return_type: "list[str]",
+  time_complexity: "O(V + E)",
+  space_complexity: "O(V)",
+  visualization: "graph",
+  starter_code: STARTER,
+  examples: [],
+  hints: [],
+  reference_revealed: false,
+  reference_code: null,
+  progress: NO_PROGRESS,
+  last_code: null,
+  scenarios: [
+    {
+      id: "city-center",
+      title: "City center",
+      description: "A small connected street network.",
+      args: [{ A: ["B"], B: ["A"] }, "A"],
+    },
+  ],
+  prev_stage_slug: "graph-representation",
+  next_stage_slug: "dfs",
+};
+
+const FAILED_RUN: PlaygroundRunResponse = {
+  status: "failed",
+  cases: [
+    {
+      name: "visible-basic",
+      visible: true,
+      passed: false,
+      duration_ms: 1,
+      error_type: "NotImplementedError",
+      error_message: "not implemented",
+      expected: ["A"],
+      actual: null,
+    },
+    {
+      name: "visible-disconnected",
+      visible: true,
+      passed: false,
+      duration_ms: 2,
+      error_type: "NotImplementedError",
+      error_message: "not implemented",
+      expected: [],
+      actual: null,
+    },
+  ],
+  summary: { total: 2, passed: 0, failed: 2, duration_ms: 3 },
+  error: null,
+  progress: NO_PROGRESS,
+};
+
+const PASSED_RUN: PlaygroundRunResponse = {
+  status: "passed",
+  cases: [
+    {
+      name: "visible-basic",
+      visible: true,
+      passed: true,
+      duration_ms: 1,
+      error_type: null,
+      error_message: null,
+      expected: ["A"],
+      actual: ["A"],
+    },
+    {
+      name: "visible-disconnected",
+      visible: true,
+      passed: true,
+      duration_ms: 2,
+      error_type: null,
+      error_message: null,
+      expected: [],
+      actual: [],
+    },
+  ],
+  summary: { total: 2, passed: 2, failed: 0, duration_ms: 3 },
+  error: null,
+  progress: {
+    ...NO_PROGRESS,
+    completed: true,
+    completed_at: "2026-12-19T10:00:00Z",
+  },
+};
+
+function mockStage(initial: PlaygroundStageDetail = STAGE) {
+  vi.restoreAllMocks();
+  let current = initial;
+  const get = vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === STAGE_PATH) {
+      return current;
+    }
+    throw new Error(`unexpected GET ${path}`);
+  });
+  const post = vi.spyOn(api, "apiPost");
+  post.mockRejectedValue(new Error("unexpected POST"));
+  return {
+    get,
+    post,
+    setStage(stage: PlaygroundStageDetail) {
+      current = stage;
+    },
+  };
+}
+
+function renderWorkspace() {
+  return renderWithQuery(
+    <PlaygroundWorkspace projectSlug="route-planner" stageSlug="bfs" />,
+    "/playground/route-planner/stages/bfs",
+  );
+}
+
+test("test_restores_last_code_else_starter", async () => {
+  mockStage({
+    ...STAGE,
+    last_code: "def bfs(graph, start):\n    return ['restored']\n",
+  });
+  const first = renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "return ['restored']",
+    ),
+  );
+  expect(screen.getByTestId("restore-notice")).toBeInTheDocument();
+  first.unmount();
+
+  mockStage(STAGE);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(screen.queryByTestId("restore-notice")).not.toBeInTheDocument();
+});
+
+test("test_run_and_submit_post_code_and_render_results", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post
+    .mockResolvedValueOnce(FAILED_RUN)
+    .mockResolvedValueOnce(PASSED_RUN);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Run visible tests" }));
+
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/run`, {
+      code: STARTER,
+      mode: "run",
+    }),
+  );
+  expect(await screen.findByText("failed")).toBeInTheDocument();
+  expect(screen.getByText(/0\/2 passed/)).toBeInTheDocument();
+  expect(screen.getByText("visible-basic")).toBeInTheDocument();
+  expect(screen.getByText("visible-disconnected")).toBeInTheDocument();
+  expect(screen.queryByText("Classify the mistake")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/run`, {
+      code: STARTER,
+      mode: "submit",
+    }),
+  );
+  expect(await screen.findByText("passed")).toBeInTheDocument();
+  expect(screen.getByTestId("stage-progress-badge")).toHaveTextContent(
+    "Completed",
+  );
+  expect(screen.queryByText("Classify the mistake")).not.toBeInTheDocument();
+});
+
+test("test_hint_ladder_reveals_in_order", async () => {
+  const setup = mockStage();
+  const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+  let hints: Hint[] = [];
+  setup.post.mockReset();
+  setup.post.mockImplementation(async (path: string) => {
+    const match = /\/hints\/(\d+)$/.exec(path);
+    if (!match) {
+      throw new Error(`unexpected POST ${path}`);
+    }
+    const level = Number(match[1]);
+    if (level === 5) {
+      setup.setStage({
+        ...STAGE,
+        hints,
+        reference_revealed: true,
+        reference_code: REFERENCE,
+      });
+      return { level: 5, text: REFERENCE };
+    }
+    const text = `Hint ${level} text`;
+    hints = [...hints, { level, text }];
+    setup.setStage({ ...STAGE, hints });
+    return { level, text };
+  });
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Hint 1" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Hint 2" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Reveal reference solution" }),
+  ).toBeDisabled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Hint 1" }));
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/hints/1`, {}),
+  );
+  expect(await screen.findByText("Hint 1 text")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Hint 2" })).toBeEnabled();
+
+  for (const level of [2, 3, 4]) {
+    fireEvent.click(screen.getByRole("button", { name: `Hint ${level}` }));
+    await waitFor(() =>
+      expect(setup.post).toHaveBeenCalledWith(
+        `${STAGE_PATH}/hints/${level}`,
+        {},
+      ),
+    );
+    expect(await screen.findByText(`Hint ${level} text`)).toBeInTheDocument();
+  }
+
+  const revealReference = screen.getByRole("button", {
+    name: "Reveal reference solution",
+  });
+  expect(revealReference).toBeEnabled();
+  fireEvent.click(revealReference);
+
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/hints/5`, {}),
+  );
+  expect(confirmSpy).toHaveBeenCalled();
+  expect(await screen.findByTestId("reference-code")).toHaveTextContent(
+    "return []",
+  );
+});
+
+test("test_reset_template_restores_starter_and_clears_results", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue(FAILED_RUN);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  const edited = "def bfs(graph, start):\n    return 'edited'\n";
+  fireEvent.change(screen.getByLabelText("Code editor input"), {
+    target: { value: edited },
+  });
+  expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+    "return 'edited'",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Run visible tests" }));
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/run`, {
+      code: edited,
+      mode: "run",
+    }),
+  );
+  expect(await screen.findByText("failed")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset template" }));
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(screen.queryByText("failed")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("case-visible-basic")).not.toBeInTheDocument();
+});
+
+test("test_stage_navigation_links", async () => {
+  mockStage();
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(screen.getByRole("link", { name: /Route Planner/ })).toHaveAttribute(
+    "href",
+    "/playground/route-planner",
+  );
+  expect(
+    screen.getByRole("link", { name: "Previous stage" }),
+  ).toHaveAttribute(
+    "href",
+    "/playground/route-planner/stages/graph-representation",
+  );
+  expect(screen.getByRole("link", { name: "Next stage" })).toHaveAttribute(
+    "href",
+    "/playground/route-planner/stages/dfs",
+  );
+});

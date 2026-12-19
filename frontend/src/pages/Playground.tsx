@@ -8,7 +8,13 @@ export function Playground() {
   const { project, stage } = useParams<{ project?: string; stage?: string }>();
 
   if (project && stage) {
-    return <PlaygroundWorkspace projectSlug={project} stageSlug={stage} />;
+    return (
+      <PlaygroundWorkspace
+        key={`${project}/${stage}`}
+        projectSlug={project}
+        stageSlug={stage}
+      />
+    );
   }
   if (project) {
     return <PlaygroundProjectView projectSlug={project} />;

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type {
   PlaygroundRunResponse,
+  PlaygroundStageDetail,
   PlaygroundStageProgress,
 } from "../../api/types";
 import {
@@ -27,82 +28,64 @@ function progressBadge(progress: PlaygroundStageProgress) {
   return { label: "In progress", tone: "border-white/10 text-muted" };
 }
 
-export function PlaygroundWorkspace({
+function hasLastCode(stage: PlaygroundStageDetail): boolean {
+  const lastCode = stage.last_code;
+  return typeof lastCode === "string" && lastCode.trim().length > 0;
+}
+
+function initialCode(stage: PlaygroundStageDetail): string {
+  return hasLastCode(stage) && stage.last_code
+    ? stage.last_code
+    : stage.starter_code;
+}
+
+function WorkspaceContent({
   projectSlug,
   stageSlug,
+  stage,
 }: {
   projectSlug: string;
   stageSlug: string;
+  stage: PlaygroundStageDetail;
 }) {
-  const stage = usePlaygroundStage(projectSlug, stageSlug);
   const revealHint = useRevealPlaygroundHint(projectSlug, stageSlug);
   const runStage = useRunPlaygroundStage(projectSlug, stageSlug);
 
-  const [code, setCode] = useState("");
-  const [initializedSlug, setInitializedSlug] = useState<string | null>(null);
-  const [progress, setProgress] = useState<PlaygroundStageProgress | null>(
-    null,
+  const [code, setCode] = useState(() => initialCode(stage));
+  const [progress, setProgress] = useState<PlaygroundStageProgress>(
+    stage.progress,
   );
   const [result, setResult] = useState<PlaygroundRunResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [restored, setRestored] = useState(false);
+  const [restored, setRestored] = useState(() => hasLastCode(stage));
   const [resetKey, setResetKey] = useState(0);
+  const requestIdRef = useRef(0);
 
-  useEffect(() => {
-    setInitializedSlug(null);
-    setCode("");
-    setProgress(null);
-    setResult(null);
-    setError(null);
-    setRestored(false);
-    setResetKey((value) => value + 1);
-  }, [stageSlug]);
-
-  useEffect(() => {
-    const data = stage.data;
-    if (!data || initializedSlug === stageSlug) {
-      return;
-    }
-    const lastCode = data.last_code;
-    const hasLastCode =
-      typeof lastCode === "string" && lastCode.trim().length > 0;
-    setCode(hasLastCode ? lastCode : data.starter_code);
-    setRestored(hasLastCode);
-    setProgress(data.progress);
-    setInitializedSlug(stageSlug);
-  }, [stage.data, stageSlug, initializedSlug]);
-
-  if (stage.isLoading) {
-    return <p className="text-muted">Loading stage…</p>;
-  }
-  if (stage.isError || !stage.data) {
-    return (
-      <EmptyState
-        title="Stage unavailable"
-        body="This playground stage could not be loaded. Return to the project."
-      />
-    );
-  }
-  if (initializedSlug !== stageSlug) {
-    return <p className="text-muted">Loading stage…</p>;
-  }
-
-  const data = stage.data;
-  const badge = progressBadge(progress ?? data.progress);
+  const badge = progressBadge(progress);
 
   const execute = async (mode: "run" | "submit") => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setError(null);
+    setRestored(false);
     try {
       const response = await runStage.mutateAsync({ code, mode });
+      if (requestIdRef.current !== requestId) {
+        return;
+      }
       setResult(response);
       setProgress(response.progress);
     } catch (err) {
+      if (requestIdRef.current !== requestId) {
+        return;
+      }
       setError(err instanceof Error ? err.message : "Execution failed.");
     }
   };
 
   const resetTemplate = () => {
-    setCode(data.starter_code);
+    requestIdRef.current += 1;
+    setCode(stage.starter_code);
     setResult(null);
     setError(null);
     setRestored(false);
@@ -115,13 +98,13 @@ export function PlaygroundWorkspace({
         to={`/playground/${projectSlug}`}
         className="text-sm text-muted hover:text-parchment"
       >
-        ← {data.project_title}
+        ← {stage.project_title}
       </Link>
       <header className="space-y-3 rounded-xl border border-white/10 bg-panel p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-xs text-muted">Stage {data.order}</p>
-            <h1 className="text-2xl font-semibold">{data.title}</h1>
+            <p className="text-xs text-muted">Stage {stage.order}</p>
+            <h1 className="text-2xl font-semibold">{stage.title}</h1>
           </div>
           <span
             data-testid="stage-progress-badge"
@@ -130,12 +113,12 @@ export function PlaygroundWorkspace({
             {badge.label}
           </span>
         </div>
-        {data.prev_stage_slug || data.next_stage_slug ? (
+        {stage.prev_stage_slug || stage.next_stage_slug ? (
           <nav className="flex items-center justify-between gap-2 text-sm">
-            {data.prev_stage_slug ? (
+            {stage.prev_stage_slug ? (
               <Link
                 aria-label="Previous stage"
-                to={`/playground/${projectSlug}/stages/${data.prev_stage_slug}`}
+                to={`/playground/${projectSlug}/stages/${stage.prev_stage_slug}`}
                 className="text-muted hover:text-parchment"
               >
                 ← Previous stage
@@ -143,10 +126,10 @@ export function PlaygroundWorkspace({
             ) : (
               <span />
             )}
-            {data.next_stage_slug ? (
+            {stage.next_stage_slug ? (
               <Link
                 aria-label="Next stage"
-                to={`/playground/${projectSlug}/stages/${data.next_stage_slug}`}
+                to={`/playground/${projectSlug}/stages/${stage.next_stage_slug}`}
                 className="text-muted hover:text-parchment"
               >
                 Next stage →
@@ -157,11 +140,11 @@ export function PlaygroundWorkspace({
       </header>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <StageBrief stage={data} />
+          <StageBrief stage={stage} />
           <HintLadder
-            hints={data.hints}
-            referenceRevealed={data.reference_revealed}
-            referenceCode={data.reference_code}
+            hints={stage.hints}
+            referenceRevealed={stage.reference_revealed}
+            referenceCode={stage.reference_code}
             onReveal={(level) => revealHint.mutate(level)}
             onRevealReference={() => revealHint.mutate(5)}
           />
@@ -214,5 +197,34 @@ export function PlaygroundWorkspace({
         </div>
       </div>
     </div>
+  );
+}
+
+export function PlaygroundWorkspace({
+  projectSlug,
+  stageSlug,
+}: {
+  projectSlug: string;
+  stageSlug: string;
+}) {
+  const stage = usePlaygroundStage(projectSlug, stageSlug);
+  if (stage.isLoading) {
+    return <p className="text-muted">Loading stage…</p>;
+  }
+  if (stage.isError || !stage.data) {
+    return (
+      <EmptyState
+        title="Stage unavailable"
+        body="This playground stage could not be loaded. Return to the project."
+      />
+    );
+  }
+  return (
+    <WorkspaceContent
+      key={`${projectSlug}/${stageSlug}`}
+      projectSlug={projectSlug}
+      stageSlug={stageSlug}
+      stage={stage.data}
+    />
   );
 }

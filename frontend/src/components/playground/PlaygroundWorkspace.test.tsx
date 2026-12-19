@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import * as api from "../../api/client";
@@ -373,5 +373,46 @@ test("test_stage_navigation_links", async () => {
   expect(screen.getByRole("link", { name: "Next stage" })).toHaveAttribute(
     "href",
     "/playground/route-planner/stages/dfs",
+  );
+});
+
+test("test_stale_run_response_after_reset_is_ignored", async () => {
+  const setup = mockStage();
+  let resolveRun: ((response: PlaygroundRunResponse) => void) | null = null;
+  setup.post.mockReset();
+  setup.post.mockImplementation(
+    () =>
+      new Promise<PlaygroundRunResponse>((resolve) => {
+        resolveRun = resolve;
+      }),
+  );
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  const edited = "def bfs(graph, start):\n    return 'edited'\n";
+  fireEvent.change(screen.getByLabelText("Code editor input"), {
+    target: { value: edited },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Run visible tests" }));
+  await waitFor(() => expect(setup.post).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset template" }));
+  expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+    "raise NotImplementedError",
+  );
+
+  expect(resolveRun).not.toBeNull();
+  await act(async () => {
+    resolveRun?.(FAILED_RUN);
+  });
+
+  expect(screen.queryByText("failed")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("case-visible-basic")).not.toBeInTheDocument();
+  expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+    "raise NotImplementedError",
   );
 });

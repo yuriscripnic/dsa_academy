@@ -169,3 +169,22 @@ test("absent dijkstra keys render nothing new", () => {
   expect(screen.queryByTestId("pq-display")).toBeNull();
   expect(screen.queryByTestId(/dist-/)).toBeNull();
 });
+
+test("graph_visualizer_tolerates_malformed_state", () => {
+  render(
+    <GraphVisualizer
+      graph={GRAPH}
+      event={makeEvent({
+        state: { visited: "nope", frontier: 7, current: 12, dist: "x" },
+      })}
+    />,
+  );
+
+  for (const id of ["A", "B", "C"]) {
+    expect(screen.getByTestId(`node-${id}`)).toHaveAttribute(
+      "data-status",
+      "unvisited",
+    );
+  }
+  expect(screen.queryByTestId(/dist-/)).toBeNull();
+});

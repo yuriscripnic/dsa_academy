@@ -1,4 +1,5 @@
 import type { TraceEvent } from "../../api/types";
+import { pairList, stateOf } from "./traceState";
 
 const TOP_PADDING = 36;
 const BOTTOM_PADDING = 28;
@@ -25,9 +26,8 @@ function entryLabel(raw: unknown): string | null {
 }
 
 function parseEntries(heap: unknown): HeapEntry[] {
-  if (!Array.isArray(heap)) return [];
   const entries: HeapEntry[] = [];
-  for (const raw of heap) {
+  for (const raw of pairList(heap)) {
     const label = entryLabel(raw);
     if (label !== null) entries.push({ label });
   }
@@ -48,10 +48,7 @@ function poppedLabel(state: Record<string, unknown>): string | null {
 }
 
 export function HeapVisualizer({ event }: { event: TraceEvent | null }) {
-  const state =
-    event && event.state && typeof event.state === "object"
-      ? event.state
-      : {};
+  const state = stateOf(event);
   const heap = state.heap;
   const entries = Array.isArray(heap) ? parseEntries(heap) : [];
   const hasUnusableEntries =

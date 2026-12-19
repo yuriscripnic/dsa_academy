@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import type { PlaygroundTree, TraceEvent } from "../../api/types";
+import { pairList, stateOf, stringList } from "./traceState";
 
 const X_SPACING = 64;
 const Y_SPACING = 76;
@@ -50,11 +51,10 @@ function scalarString(value: unknown): string | null {
 }
 
 function parseNodes(raw: unknown): ParsedNode[] {
-  if (!Array.isArray(raw)) return [];
   const nodes: ParsedNode[] = [];
   const seen = new Set<string>();
-  for (const entry of raw) {
-    if (!Array.isArray(entry) || entry.length === 0) continue;
+  for (const entry of pairList(raw)) {
+    if (entry.length === 0) continue;
     const id = scalarString(entry[0]);
     if (id === null || seen.has(id)) continue;
     const rawLabel = entry.length > 1 ? entry[1] : id;
@@ -69,10 +69,9 @@ function parseNodes(raw: unknown): ParsedNode[] {
 }
 
 function parseEdges(raw: unknown): ParsedEdge[] {
-  if (!Array.isArray(raw)) return [];
   const edges: ParsedEdge[] = [];
-  for (const entry of raw) {
-    if (!Array.isArray(entry) || entry.length < 2) continue;
+  for (const entry of pairList(raw)) {
+    if (entry.length < 2) continue;
     const parent = scalarString(entry[0]);
     const child = scalarString(entry[1]);
     if (parent === null || child === null) continue;
@@ -84,12 +83,6 @@ function parseEdges(raw: unknown): ParsedEdge[] {
     edges.push({ parent, child, label });
   }
   return edges;
-}
-
-function stringList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
 }
 
 function layoutTree(nodes: ParsedNode[], edges: ParsedEdge[]) {
@@ -159,10 +152,7 @@ export function TreeVisualizer({
   } | null;
   const nodes = parseNodes(rawTree?.nodes);
   const edges = parseEdges(rawTree?.edges);
-  const state =
-    event && event.state && typeof event.state === "object"
-      ? event.state
-      : {};
+  const state = stateOf(event);
   const matches = stringList(state.matches);
   const current = typeof state.current === "string" ? state.current : null;
   const { positions, maxDepth, nodeCount } = layoutTree(nodes, edges);

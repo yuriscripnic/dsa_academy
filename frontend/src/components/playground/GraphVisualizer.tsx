@@ -1,6 +1,13 @@
 import { Fragment } from "react";
 
 import type { PlaygroundGraph, TraceEvent } from "../../api/types";
+import {
+  edgePair,
+  numberMap,
+  pairList,
+  stateOf,
+  stringList,
+} from "./traceState";
 
 const CENTER_X = 200;
 const CENTER_Y = 150;
@@ -58,39 +65,10 @@ const LEGEND: { label: string; status: NodeStatus }[] = [
   { label: "Unvisited", status: "unvisited" },
 ];
 
-function stringList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
-}
-
-function edgePair(value: unknown): [string, string] | null {
-  if (
-    Array.isArray(value) &&
-    value.length === 2 &&
-    typeof value[0] === "string" &&
-    typeof value[1] === "string"
-  ) {
-    return [value[0], value[1]];
-  }
-  return null;
-}
-
-function distMap(value: unknown): Record<string, number> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const result: Record<string, number> = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (typeof item === "number" && Number.isFinite(item)) result[key] = item;
-  }
-  return result;
-}
-
 function pqEntries(value: unknown): [number, string][] {
-  if (!Array.isArray(value)) return [];
   const result: [number, string][] = [];
-  for (const item of value) {
+  for (const item of pairList(value)) {
     if (
-      Array.isArray(item) &&
       item.length === 2 &&
       typeof item[0] === "number" &&
       Number.isFinite(item[0]) &&
@@ -137,8 +115,7 @@ function nodePosition(index: number, count: number) {
 
 function activeEdgeFrom(event: TraceEvent | null): [string, string] | null {
   if (!event) return null;
-  const state =
-    event.state && typeof event.state === "object" ? event.state : {};
+  const state = stateOf(event);
   const fromState = edgePair(state.edge);
   if (fromState) return fromState;
   if (event.type === "edge_examined") return edgePair(event.ids);
@@ -158,14 +135,11 @@ export function GraphVisualizer({
         .map((edge) => edgePair(edge))
         .filter((edge): edge is [string, string] => edge !== null)
     : [];
-  const state =
-    event && event.state && typeof event.state === "object"
-      ? event.state
-      : {};
+  const state = stateOf(event);
   const visited = stringList(state.visited);
   const frontier = stringList(state.frontier);
   const current = typeof state.current === "string" ? state.current : null;
-  const dist = distMap(state.dist);
+  const dist = numberMap(state.dist);
   const pq = pqEntries(state.pq);
   const path = stringList(state.path);
   const pathNodes = new Set(path);

@@ -3,6 +3,7 @@ import type {
   PlaygroundVisualization,
   TraceEvent,
 } from "../../api/types";
+import { BacktrackingVisualizer } from "./BacktrackingVisualizer";
 import { DpTableVisualizer } from "./DpTableVisualizer";
 import { GraphVisualizer } from "./GraphVisualizer";
 import { HeapVisualizer } from "./HeapVisualizer";
@@ -25,6 +26,9 @@ export function VisualizationCanvas({
   }
   if (stage.visualization === "tree" && payload?.tree) {
     return <TreeVisualizer tree={payload.tree} event={event} />;
+  }
+  if (stage.visualization === "backtracking" && payload?.tree) {
+    return <BacktrackingVisualizer tree={payload.tree} event={event} />;
   }
   if (stage.visualization === "heap") {
     return <HeapVisualizer event={event} />;

@@ -170,3 +170,46 @@ test("fallback when graph payload missing", () => {
     "No visualization for this step. Start at A",
   );
 });
+
+test("dispatches backtracking stage to BacktrackingVisualizer", () => {
+  const payload: PlaygroundVisualization = {
+    type: "tree",
+    graph: null,
+    tree: {
+      nodes: [
+        ["n1", "root"],
+        ["n2", "a"],
+      ],
+      edges: [["n1", "n2", "a"]],
+    },
+    items: null,
+  };
+  render(
+    <VisualizationCanvas
+      stage={makeStage("backtracking")}
+      payload={payload}
+      event={makeEvent("Choose a", { path: ["n1", "n2"] })}
+    />,
+  );
+
+  expect(screen.getByTestId("bt-node-n1")).toBeInTheDocument();
+  expect(screen.getByTestId("bt-node-n2")).toHaveAttribute(
+    "data-in-path",
+    "true",
+  );
+  expect(screen.queryByTestId("visualization-fallback")).not.toBeInTheDocument();
+});
+
+test("fallback when backtracking tree payload missing", () => {
+  render(
+    <VisualizationCanvas
+      stage={makeStage("backtracking")}
+      payload={null}
+      event={makeEvent("Explore branch")}
+    />,
+  );
+
+  expect(screen.getByTestId("visualization-fallback")).toHaveTextContent(
+    "No visualization for this step. Explore branch",
+  );
+});

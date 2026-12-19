@@ -24,4 +24,4 @@ parameters:
 return_type: dict[str, list[str]]
 time_complexity: O(N log N) time, where N is the total number of tokens
 space_complexity: O(N) space, where N is the total number of tokens
-visualization: null
+visualization: list

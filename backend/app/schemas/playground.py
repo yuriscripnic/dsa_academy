@@ -77,7 +77,7 @@ class PlaygroundStageDetailOut(BaseModel):
     return_type: str
     time_complexity: str
     space_complexity: str
-    visualization: Literal["graph", "tree", "heap"] | None
+    visualization: Literal["graph", "tree", "heap", "list"] | None
     starter_code: str
     examples: list[ExampleOut]
     hints: list[HintOut]
@@ -131,10 +131,16 @@ class PlaygroundTreeOut(BaseModel):
     edges: list[list[str]]
 
 
+class PlaygroundListItemOut(BaseModel):
+    id: str
+    label: str
+
+
 class PlaygroundVisualizationOut(BaseModel):
     type: str
     graph: PlaygroundGraphOut | None = None
     tree: PlaygroundTreeOut | None = None
+    items: list[PlaygroundListItemOut] | None = None
 
 
 class PlaygroundTraceResponse(BaseModel):

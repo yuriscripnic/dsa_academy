@@ -18,6 +18,7 @@ from app.schemas.playground import (
     PlaygroundComparisonApproachOut,
     PlaygroundComparisonOut,
     PlaygroundGraphOut,
+    PlaygroundListItemOut,
     PlaygroundProjectDetailOut,
     PlaygroundProjectSummaryOut,
     PlaygroundRunRequest,
@@ -114,7 +115,17 @@ def _visualization_out(
         if view.tree is not None
         else None
     )
-    return PlaygroundVisualizationOut(type=view.type, graph=graph, tree=tree)
+    items = (
+        [
+            PlaygroundListItemOut(id=item.id, label=item.label)
+            for item in view.items
+        ]
+        if view.items is not None
+        else None
+    )
+    return PlaygroundVisualizationOut(
+        type=view.type, graph=graph, tree=tree, items=items
+    )
 
 
 def _comparison_out(outcome: ComparisonOutcome) -> PlaygroundComparisonOut:

@@ -38,6 +38,7 @@ from app.services.runner import RunResult, SubprocessRunner
 MAX_TRACE_ARGS_CHARS = 16 * 1024
 MAX_GRAPH_NODES = 64
 MAX_TREE_NODES = 64
+MAX_LIST_ITEMS = 64
 MAX_COMPARE_RUNS = 10
 COMPARISON_NOTE = (
     "Measured times are end-to-end subprocess times on this dataset; "
@@ -69,10 +70,22 @@ class TreeView:
 
 
 @dataclass
+class ListViewItem:
+    id: str
+    label: str
+
+
+@dataclass
+class ListView:
+    items: list[ListViewItem]
+
+
+@dataclass
 class VisualizationView:
     type: str
     graph: GraphView | None = None
     tree: TreeView | None = None
+    items: list[ListViewItem] | None = None
 
 
 @dataclass
@@ -324,6 +337,27 @@ def tree_visualization(
             tree=TreeView(nodes=nodes, edges=edges),
         )
     return None
+
+
+def list_visualization(
+    stage: PlaygroundStage, args: Sequence[Any]
+) -> VisualizationView | None:
+    if stage.meta.visualization != "list":
+        return None
+    if not args:
+        raise PlaygroundInputError("list input is missing")
+    raw = args[0]
+    if not isinstance(raw, dict):
+        raise PlaygroundInputError("list input must be a docs mapping")
+    if len(raw) > MAX_LIST_ITEMS:
+        raise PlaygroundInputError("list input exceeds 64 items")
+    items: list[ListViewItem] = []
+    for doc_id, text in raw.items():
+        if not isinstance(text, str):
+            raise PlaygroundInputError("list item text must be a string")
+        items.append(ListViewItem(id=str(doc_id), label=text[:24]))
+    view = ListView(items=items)
+    return VisualizationView(type="list", items=view.items)
 
 
 def _aware(value: datetime) -> datetime:
@@ -630,7 +664,11 @@ class PlaygroundService:
             raise PlaygroundInputError(
                 f"event_limit must be between 1 and {MAX_TRACE_EVENT_LIMIT}"
             )
-        visualization = graph_visualization(stage, resolved_args)
+        visualization = (
+            list_visualization(stage, resolved_args)
+            if stage.meta.visualization == "list"
+            else graph_visualization(stage, resolved_args)
+        )
         result = await TraceRunner().trace(
             code,
             stage.meta.function_name,

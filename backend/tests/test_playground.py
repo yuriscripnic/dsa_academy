@@ -18,12 +18,14 @@ from app.playground.schema import (
 )
 from app.services.playground import (
     GraphView,
+    ListViewItem,
     PlaygroundInputError,
     PlaygroundService,
     ScenarioNotFoundError,
     TreeView,
     VisualizationView,
     graph_visualization,
+    list_visualization,
     resolve_trace_args,
     tree_visualization,
 )
@@ -203,6 +205,43 @@ async def test_graph_visualization_rejects_malformed_weighted_input(setup):
 
 
 @pytest.mark.asyncio
+async def test_list_visualization_builds_items_from_docs(setup):
+    _, registry, _ = setup
+    index_stage = registry.stage("search-engine", "build-index")
+    view = list_visualization(index_stage, [{"d1": "red fox", "d2": "red car"}])
+    assert view == VisualizationView(
+        type="list",
+        items=[
+            ListViewItem(id="d1", label="red fox"),
+            ListViewItem(id="d2", label="red car"),
+        ],
+    )
+    assert [item.id for item in view.items] == ["d1", "d2"]
+    assert [item.label for item in view.items] == ["red fox", "red car"]
+
+
+@pytest.mark.asyncio
+async def test_list_visualization_caps_and_rejects_malformed(setup):
+    _, registry, _ = setup
+    index_stage = registry.stage("search-engine", "build-index")
+    too_many = {f"d{index}": "text" for index in range(65)}
+    with pytest.raises(PlaygroundInputError):
+        list_visualization(index_stage, [too_many])
+    with pytest.raises(PlaygroundInputError):
+        list_visualization(index_stage, ["not a mapping"])
+    with pytest.raises(PlaygroundInputError):
+        list_visualization(index_stage, [])
+    with pytest.raises(PlaygroundInputError):
+        list_visualization(index_stage, [{"d1": 123}])
+    at_cap = {f"d{index}": "text" for index in range(64)}
+    assert len(list_visualization(index_stage, [at_cap]).items) == 64
+    long_label = list_visualization(index_stage, [{"d": "x" * 30}])
+    assert long_label.items[0].label == "x" * 24
+    bfs_stage = registry.stage("route-planner", "bfs")
+    assert list_visualization(bfs_stage, [{"d1": "text"}]) is None
+
+
+@pytest.mark.asyncio
 async def test_trace_stage_records_events_visualization_and_attempt(setup):
     db, registry, settings = setup
     stage = registry.stage("route-planner", "bfs")
@@ -365,6 +404,66 @@ def _demo_registry(
     return PlaygroundRegistry(PlaygroundBundle(projects={"demo": project}))
 
 
+def _demo_list_registry() -> PlaygroundRegistry:
+    meta = PlaygroundStageMeta(
+        slug="intro",
+        title="Intro",
+        order=1,
+        objective="Demo objective",
+        function_name="count_docs",
+        parameters=[ParameterSpec(name="docs", type="dict[str, str]")],
+        return_type="int",
+        time_complexity="O(1)",
+        space_complexity="O(1)",
+        visualization="list",
+    )
+    stage = PlaygroundStage(
+        project_slug="demo",
+        meta=meta,
+        statement="Count documents.",
+        hints=[Hint(level=level, text=f"Hint {level}") for level in range(1, 5)],
+        tests=[
+            ContentTestCase(
+                name="two",
+                args=[{"d1": "red fox", "d2": "red car"}],
+                expected=2,
+                visible=True,
+            ),
+            ContentTestCase(
+                name="one",
+                args=[{"a": "hello"}],
+                expected=1,
+                visible=True,
+            ),
+            ContentTestCase(name="none", args=[{}], expected=0, visible=False),
+            ContentTestCase(
+                name="three",
+                args=[{"a": "x", "b": "y", "c": "z"}],
+                expected=3,
+                visible=False,
+            ),
+        ],
+        starter_code="raise NotImplementedError\n",
+        reference_code="def count_docs(docs):\n    return len(docs)\n",
+    )
+    project = PlaygroundProject(
+        meta=PlaygroundProjectMeta(
+            slug="demo",
+            title="Demo",
+            domain="Demo",
+            short_description="A demo.",
+            difficulty="beginner",
+            estimated_minutes=30,
+            objectives=["Learn"],
+            order=1,
+            stages=["intro"],
+        ),
+        overview="# Demo\n",
+        stages=[stage],
+    )
+    return PlaygroundRegistry(PlaygroundBundle(projects={"demo": project}))
+
+
 def test_tree_visualization_from_events():
     events = [
         _tree_event(
@@ -432,6 +531,22 @@ async def test_heap_stage_payload_is_none(setup):
         outcome = await service.trace_stage("demo", "intro", stage.reference_code)
         assert outcome.result.status == "ok"
         assert outcome.visualization is None
+
+
+@pytest.mark.asyncio
+async def test_trace_stage_returns_list_payload(setup):
+    db, _, settings = setup
+    registry = _demo_list_registry()
+    stage = registry.stage("demo", "intro")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.trace_stage("demo", "intro", stage.reference_code)
+        assert outcome.result.status == "ok"
+        assert outcome.visualization is not None
+        assert outcome.visualization.type == "list"
+        assert outcome.visualization.items
+        assert [item.id for item in outcome.visualization.items] == ["d1", "d2"]
+        assert outcome.visualization.items[0].label == "red fox"
 
 
 @pytest.mark.asyncio

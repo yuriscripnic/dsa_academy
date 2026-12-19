@@ -247,6 +247,12 @@ def test_accepts_tree_and_heap_visualizations(tmp_path):
     assert heap_bundle.projects["demo"].stages[0].meta.visualization == "heap"
 
 
+def test_accepts_list_visualization(tmp_path):
+    write_fixture(tmp_path, stage={"visualization": "list"})
+    bundle = load_playground(tmp_path)
+    assert bundle.projects["demo"].stages[0].meta.visualization == "list"
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -283,9 +289,26 @@ def test_loads_search_engine_content():
     assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
     assert [stage.meta.visualization for stage in project.stages] == [
         None,
-        None,
+        "list",
         "tree",
         "heap",
+    ]
+
+
+def test_build_index_has_scenarios():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["search-engine"].stages
+    }
+    stage = stages["build-index"]
+    assert stage.meta.visualization == "list"
+    assert [scenario.id for scenario in stage.scenarios] == [
+        "tiny-corpus",
+        "punctuation-corpus",
+    ]
+    assert [scenario.args for scenario in stage.scenarios] == [
+        [{"d1": "red fox", "d2": "red car"}],
+        [{"a": "red, RED! route 66"}],
     ]
 
 

@@ -4,8 +4,8 @@ Every mapping and navigation tool starts with the same questions: which places
 are connected, and how do you get from one place to another? This project
 builds that foundation from scratch. You will turn a raw list of roads into a
 clean graph representation, implement the two core traversal strategies that
-almost every pathfinding algorithm is built on, and then extend the graph to
-carry travel weights.
+almost every pathfinding algorithm is built on, extend the graph to carry
+travel weights, and then find and reconstruct the cheapest routes.
 
 ## Why graphs?
 
@@ -27,13 +27,17 @@ later algorithm sees a consistent, deterministic structure.
 4. **Weighted graph** — represent each road with a positive integer travel
    weight, keep both endpoints as keys, ignore self-loops, and store the
    smallest weight when the same pair appears more than once.
+5. **Dijkstra's algorithm** — settle locations in increasing distance order
+   with a min-heap to compute the shortest total travel distance from a start.
+6. **Shortest path** — track predecessors during Dijkstra's search and rebuild
+   the minimum-weight route between two locations.
 
 The traversal stages use deterministic neighbor order, so the same graph and
 start location always produce the same visit order—and the same trace.
 
 ## What comes next
 
-Weighted roads set up Dijkstra's algorithm, which finds the shortest total
-distance from a start location across the network. Later stages add that
-shortest-path search and path reconstruction on top of the weighted adjacency
-map you build here.
+The weighted graph, Dijkstra's algorithm, and path reconstruction stages form
+a complete route-planning pipeline: store the roads, compute the distances,
+and recover the route that achieves them. Compare Dijkstra with a plain BFS
+hop count to see why ignoring weights can pick the wrong route.

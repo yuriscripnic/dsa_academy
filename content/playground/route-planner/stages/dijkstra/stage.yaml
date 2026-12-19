@@ -1,0 +1,30 @@
+slug: dijkstra
+title: Dijkstra's algorithm
+order: 5
+objective: >-
+  Compute the shortest total travel distance from a start location to every
+  reachable location in a weighted undirected graph using Dijkstra's algorithm.
+constraints:
+  - Every road is undirected with a positive integer weight, and graph maps each node to a dictionary of neighbor -> weight.
+  - Return the shortest distance from start to every reachable node, with start itself at distance 0.
+  - Neighbors are processed in adjacency-dict order; break equal-distance ties in first-pushed order.
+  - Unreachable nodes are omitted from the result.
+  - If start is not present in graph, return an empty dictionary.
+exploration_questions:
+  - Why is a node's distance final the first time it is popped from the priority queue?
+  - How does a priority queue differ from a FIFO queue when edge weights vary?
+  - Why can the heap contain stale entries, and how do you skip them safely?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Every reachable distance is minimal, and unreachable nodes or a missing start return the expected results.
+  - Trace events carry the canonical weighted-graph state keys, including dist and pq.
+function_name: dijkstra
+parameters:
+  - name: graph
+    type: dict[str, dict[str, int]]
+  - name: start
+    type: str
+return_type: dict[str, int]
+time_complexity: O((V + E) log V)
+space_complexity: O(V)
+visualization: graph

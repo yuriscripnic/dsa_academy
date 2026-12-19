@@ -27,7 +27,7 @@ async def test_catalog_and_project_detail(client):
     assert len(projects) == 1
     summary = projects[0]
     assert summary["slug"] == "route-planner"
-    assert summary["stages_total"] == 4
+    assert summary["stages_total"] == 6
     assert summary["stages_completed"] == 0
     assert summary["started"] is False
     assert summary["resume_stage_slug"] == "graph-representation"
@@ -40,6 +40,8 @@ async def test_catalog_and_project_detail(client):
         "bfs",
         "dfs",
         "weighted-graph",
+        "dijkstra",
+        "shortest-path",
     ]
 
 
@@ -246,6 +248,28 @@ async def test_compare_endpoint_validation(client):
         json={**body, "approach_b": "dijkstra"},
     )
     assert same_approach.status_code == 422
+
+
+async def test_compare_endpoint_on_dijkstra_stage(client):
+    response = await client.post(
+        f"{PROJECT}/stages/dijkstra/compare",
+        json={
+            "approach_a": "dijkstra",
+            "approach_b": "bfs-hops",
+            "dataset_id": "weighted-city",
+            "runs": 3,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["dataset_id"] == "weighted-city"
+    first, second = body["approaches"]
+    assert first["id"] == "dijkstra"
+    assert second["id"] == "bfs-hops"
+    assert first["status"] == "ok" and second["status"] == "ok"
+    assert first["median_events"] > 0 and second["median_events"] > 0
+    assert first["result"] == {"A": 0, "B": 1, "C": 3}
+    assert second["result"] == {"A": 0, "B": 1, "C": 2}
 
 
 async def test_unknown_project_or_stage_returns_404(client):

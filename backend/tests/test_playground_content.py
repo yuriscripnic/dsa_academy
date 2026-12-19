@@ -249,8 +249,20 @@ def test_loads_route_planner_content():
         "bfs",
         "dfs",
         "weighted-graph",
+        "dijkstra",
+        "shortest-path",
     ]
-    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4, 5, 6]
+
+
+def test_loads_route_planner_dijkstra_comparison():
+    bundle = load_playground(ROOT / "content" / "playground")
+    dijkstra_stage = bundle.projects["route-planner"].stages[4]
+    assert dijkstra_stage.meta.slug == "dijkstra"
+    assert [approach.id for approach in dijkstra_stage.meta.comparison] == [
+        "dijkstra",
+        "bfs-hops",
+    ]
 
 
 def test_rejects_non_identifier_function_name(tmp_path):

@@ -1,0 +1,49 @@
+cases:
+  - name: two-routes
+    args:
+      - {"A": {"B": 1, "C": 4}, "B": {"A": 1, "C": 2}, "C": {"A": 4, "B": 2}}
+      - "A"
+    expected: {"A": 0, "B": 1, "C": 3}
+    visible: true
+  - name: line-weighted
+    args:
+      - {"A": {"B": 2}, "B": {"A": 2, "C": 3}, "C": {"B": 3}}
+      - "A"
+    expected: {"A": 0, "B": 2, "C": 5}
+    visible: true
+  - name: start-missing
+    args:
+      - {"A": {"B": 1}, "B": {"A": 1}}
+      - "Z"
+    expected: {}
+    visible: false
+  - name: cheaper-longer
+    args:
+      - {"A": {"B": 1, "C": 10}, "B": {"A": 1, "C": 1, "D": 1}, "C": {"A": 10, "D": 1}, "D": {"B": 1, "C": 1}}
+      - "A"
+    expected: {"A": 0, "B": 1, "C": 2, "D": 2}
+    visible: false
+  - name: isolated-start
+    args:
+      - {"A": {}, "B": {"C": 1}, "C": {"B": 1}}
+      - "A"
+    expected: {"A": 0}
+    visible: false
+  - name: direct-vs-detour
+    args:
+      - {"S": {"A": 2, "B": 5}, "A": {"S": 2, "B": 1, "T": 4}, "B": {"S": 5, "A": 1, "T": 1}, "T": {"A": 4, "B": 1}}
+      - "S"
+    expected: {"S": 0, "A": 2, "B": 3, "T": 4}
+    visible: false
+  - name: cycle-weights
+    args:
+      - {"A": {"B": 3}, "B": {"A": 3, "C": 1}, "C": {"B": 1, "A": 7}}
+      - "A"
+    expected: {"A": 0, "B": 3, "C": 4}
+    visible: false
+  - name: empty-graph
+    args:
+      - {}
+      - "A"
+    expected: {}
+    visible: false

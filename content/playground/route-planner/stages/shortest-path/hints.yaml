@@ -1,0 +1,24 @@
+hints:
+  - level: 1
+    text: >-
+      Run Dijkstra's algorithm from `start`, but remember how you reached each
+      location by recording its predecessor. Once the search finishes, walk
+      those predecessors backward from `goal`.
+  - level: 2
+    text: >-
+      Keep a `parent` dictionary alongside `dist`, starting with
+      `parent[start] = None`. Whenever a shorter path to a neighbor is found,
+      set `parent[neighbor] = node` and push the improved entry onto the heap.
+  - level: 3
+    text: >-
+      Return `[]` when `start` or `goal` is missing or when `goal` is never
+      added to `dist`. Otherwise follow `parent` from `goal` until `None`,
+      collecting nodes, then reverse the list so it runs from `start` to
+      `goal`. Emit `path_completed` with `state.path` at the end.
+  - level: 4
+    text: >-
+      Pseudocode: check both endpoints exist; run Dijkstra storing `parent =
+      {start: None}` and updating `parent[neighbor] = node` whenever
+      `candidate < dist.get(neighbor, inf)`. If `goal not in dist` return `[]`.
+      Set `path = []`, `node = goal`; while `node is not None`: append `node`
+      to `path`; `node = parent[node]`; reverse `path`; return `path`.

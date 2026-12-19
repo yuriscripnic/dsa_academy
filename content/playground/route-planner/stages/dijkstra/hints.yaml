@@ -1,0 +1,27 @@
+hints:
+  - level: 1
+    text: >-
+      Grow the set of locations with known shortest distances outward from the
+      start. Always settle the unsettled location with the smallest tentative
+      distance first.
+  - level: 2
+    text: >-
+      Keep a `dist` dictionary of best-known distances, a `visited` collection
+      of finalized nodes, and a min-heap of `(distance, counter, node)` entries.
+      The incrementing counter keeps equal distances in FIFO order.
+  - level: 3
+    text: >-
+      If `start` is missing from `graph`, return `{}`. Otherwise set
+      `dist[start] = 0` and push `(0, 0, start)`. While the heap is not empty,
+      pop the smallest entry; skip it if the node is already visited. Finalize
+      the node, then relax each neighbor in adjacency-dict order: if the path
+      through the current node is shorter, update `dist` and push a new entry.
+  - level: 4
+    text: >-
+      Pseudocode: `dist = {start: 0}`, `heap = [(0, 0, start)]`, `counter = 1`,
+      `visited = []`; while `heap`: `d, _, node = heappop(heap)`; if `node` in
+      `visited`: continue; add `node` to `visited`; for `neighbor, weight` in
+      `graph.get(node, {}).items()`: `candidate = d + weight`; if `candidate <
+      dist.get(neighbor, inf)`: `dist[neighbor] = candidate`;
+      `heappush(heap, (candidate, counter, neighbor))`; `counter += 1`; return
+      `dist`.

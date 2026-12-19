@@ -109,6 +109,33 @@ test("dispatches queue stage to QueueVisualizer", () => {
   expect(screen.queryByTestId("visualization-fallback")).not.toBeInTheDocument();
 });
 
+test("dispatches dp_table stage to DpTableVisualizer", () => {
+  render(
+    <VisualizationCanvas
+      stage={makeStage("dp_table")}
+      payload={null}
+      event={makeEvent("Fill cell", {
+        table: [
+          [0, 1],
+          [1, 2],
+        ],
+        current: [1, 1],
+        deps: [[0, 1]],
+      })}
+    />,
+  );
+
+  expect(
+    screen.getByRole("table", { name: "Dynamic programming table" }),
+  ).toBeInTheDocument();
+  expect(screen.getByTestId("dp-cell-1-1")).toHaveTextContent("2");
+  expect(screen.getByTestId("dp-cell-1-1")).toHaveAttribute(
+    "data-status",
+    "current",
+  );
+  expect(screen.queryByTestId("visualization-fallback")).not.toBeInTheDocument();
+});
+
 test("renders stack and queue empty states through the canvas", () => {
   const { container, rerender } = render(
     <VisualizationCanvas

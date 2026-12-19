@@ -3,6 +3,7 @@ import type {
   PlaygroundVisualization,
   TraceEvent,
 } from "../../api/types";
+import { DpTableVisualizer } from "./DpTableVisualizer";
 import { GraphVisualizer } from "./GraphVisualizer";
 import { HeapVisualizer } from "./HeapVisualizer";
 import { ListVisualizer } from "./ListVisualizer";
@@ -36,6 +37,9 @@ export function VisualizationCanvas({
   }
   if (stage.visualization === "queue") {
     return <QueueVisualizer event={event} />;
+  }
+  if (stage.visualization === "dp_table") {
+    return <DpTableVisualizer event={event} />;
   }
   return (
     <p data-testid="visualization-fallback" className="text-sm text-muted">

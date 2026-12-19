@@ -15,6 +15,9 @@
  *   `popped: item | null`.
  * - queue (M8): `queue: [item, ...]` (front = first entry), `current: item | null`,
  *   `dequeued: item | null`.
+ * - dp_table (M8): `table: [[cell, ...], ...]` (rows of numbers or strings;
+ *   1-D stages emit a single row), `current: [row, col] | null`,
+ *   `deps: [[row, col], ...]` (cells read by this step).
  */
 
 import type { TraceEvent } from "../../api/types";

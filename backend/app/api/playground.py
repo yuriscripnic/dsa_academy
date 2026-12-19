@@ -1,8 +1,15 @@
 """Algorithm playground catalog, hint, run, and trace endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException
+import json
 
-from app.api.deps import get_playground_service
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+
+from app.api.deps import (
+    get_playground_service,
+    get_playground_tutor_service,
+    get_tutor_provider,
+)
 from app.playground.schema import PlaygroundProject, PlaygroundStage
 from app.schemas.catalog import ExampleOut, HintOut, ParameterOut
 from app.schemas.playground import (
@@ -21,6 +28,7 @@ from app.schemas.playground import (
     PlaygroundStageSummaryOut,
     PlaygroundTraceRequest,
     PlaygroundTraceResponse,
+    PlaygroundTutorChatRequest,
     PlaygroundVisualizationOut,
     TraceEventOut,
 )
@@ -37,7 +45,9 @@ from app.services.playground import (
     StageProgressView,
     VisualizationView,
 )
+from app.services.playground_tutor import PlaygroundTutorService
 from app.services.runner import RunResult
+from app.services.tutor_providers import DisabledProvider, TutorProvider
 
 MAX_CODE_BYTES = 65536
 router = APIRouter(prefix="/api/playground", tags=["playground"])
@@ -422,3 +432,64 @@ async def compare_stage(
     except (PlaygroundInputError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _comparison_out(outcome)
+
+
+def _tutor_stage_or_404(
+    service: PlaygroundTutorService, project: str, stage: str
+) -> PlaygroundStage:
+    try:
+        service.playground.project(project)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404, detail="playground project not found"
+        ) from exc
+    try:
+        return service.playground.stage(project, stage)
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404, detail="playground stage not found"
+        ) from exc
+
+
+@router.post("/projects/{project}/stages/{stage}/chat")
+async def chat_with_playground_tutor(
+    project: str,
+    stage: str,
+    request: PlaygroundTutorChatRequest,
+    service: PlaygroundTutorService = Depends(get_playground_tutor_service),
+    provider: TutorProvider = Depends(get_tutor_provider),
+) -> StreamingResponse:
+    stage_obj = _tutor_stage_or_404(service, project, stage)
+    if request.scenario_id is not None and not any(
+        scenario.id == request.scenario_id
+        for scenario in stage_obj.scenarios
+    ):
+        raise HTTPException(
+            status_code=404, detail="playground scenario not found"
+        )
+    if isinstance(provider, DisabledProvider):
+        raise HTTPException(
+            status_code=503, detail="playground tutor is not configured"
+        )
+
+    async def events():
+        async for event in service.stream(
+            project,
+            stage,
+            request.code,
+            request.message,
+            request.scenario_id,
+        ):
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
+
+
+@router.delete("/projects/{project}/stages/{stage}/messages", status_code=204)
+async def clear_playground_tutor_messages(
+    project: str,
+    stage: str,
+    service: PlaygroundTutorService = Depends(get_playground_tutor_service),
+) -> None:
+    _tutor_stage_or_404(service, project, stage)
+    await service.clear(project, stage)

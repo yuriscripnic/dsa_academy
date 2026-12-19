@@ -3,10 +3,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
 from app.config import Settings
+from app.db.models import PlaygroundTutorMessage
+from app.db.session import session_factory
 from app.main import create_app
 from app.playground.loader import PlaygroundContentError
+from app.services.tutor_providers import DisabledProvider
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = "/api/playground/projects/route-planner"
@@ -293,6 +297,83 @@ async def test_unknown_project_or_stage_returns_404(client):
             "/api/playground/projects/nope/stages/bfs/trace", json=trace_body
         )
     ).status_code == 404
+
+
+class FakeProvider:
+    async def stream(self, system, messages):
+        yield "Try tracking "
+        yield "the visited set."
+
+
+async def _tutor_message_count(app) -> int:
+    async with session_factory(app.state.settings.db_path)() as session:
+        return int(
+            (
+                await session.execute(
+                    select(func.count()).select_from(PlaygroundTutorMessage)
+                )
+            ).scalar_one()
+        )
+
+
+async def test_chat_streams_and_persists(app, client):
+    app.state.tutor_provider = FakeProvider()
+    response = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={
+            "message": "Why is my order wrong?",
+            "code": "def bfs(graph, start):\n    return []\n",
+            "scenario_id": "city-center",
+        },
+    )
+    assert response.status_code == 200
+    assert '"type": "delta"' in response.text
+    assert "visited set" in response.text
+    assert '"type": "done"' in response.text
+    assert await _tutor_message_count(app) == 2
+
+
+async def test_chat_unknown_stage_404(app, client):
+    app.state.tutor_provider = FakeProvider()
+    response = await client.post(
+        f"{PROJECT}/stages/nope/chat",
+        json={"message": "why?", "code": "x"},
+    )
+    assert response.status_code == 404
+    assert await _tutor_message_count(app) == 0
+
+
+async def test_chat_unknown_scenario_404(app, client):
+    app.state.tutor_provider = FakeProvider()
+    response = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "why?", "code": "x", "scenario_id": "nope"},
+    )
+    assert response.status_code == 404
+    assert await _tutor_message_count(app) == 0
+
+
+async def test_chat_disabled_provider_503_persists_nothing(app, client):
+    app.state.tutor_provider = DisabledProvider()
+    response = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "why?", "code": "x"},
+    )
+    assert response.status_code == 503
+    assert await _tutor_message_count(app) == 0
+
+
+async def test_clear_messages_204(app, client):
+    app.state.tutor_provider = FakeProvider()
+    response = await client.post(
+        f"{PROJECT}/stages/bfs/chat",
+        json={"message": "why?", "code": "x"},
+    )
+    assert response.status_code == 200
+    assert await _tutor_message_count(app) == 2
+    cleared = await client.delete(f"{PROJECT}/stages/bfs/messages")
+    assert cleared.status_code == 204
+    assert await _tutor_message_count(app) == 0
 
 
 def test_startup_fails_on_missing_playground_content(tmp_path):

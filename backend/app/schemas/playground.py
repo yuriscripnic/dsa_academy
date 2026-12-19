@@ -142,6 +142,12 @@ class PlaygroundTraceResponse(BaseModel):
     progress: PlaygroundStageProgressOut
 
 
+class PlaygroundTutorChatRequest(BaseModel):
+    message: str
+    code: str = ""
+    scenario_id: str | None = None
+
+
 class PlaygroundCompareRequest(BaseModel):
     approach_a: str
     approach_b: str

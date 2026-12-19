@@ -12,13 +12,16 @@ function makeStage(visualization: string): PlaygroundStageDetail {
   return { visualization } as unknown as PlaygroundStageDetail;
 }
 
-function makeEvent(explanation: string): TraceEvent {
+function makeEvent(
+  explanation: string,
+  state: Record<string, unknown> = {},
+): TraceEvent {
   return {
     step: 1,
     type: "node_visited",
     ids: [],
     changes: {},
-    state: {},
+    state,
     explanation,
   };
 }
@@ -73,6 +76,58 @@ test("visualization_fallback_for_unknown_type", () => {
   expect(screen.getByTestId("visualization-fallback")).toHaveTextContent(
     "No visualization for this step. Examined edge A-B",
   );
+});
+
+test("dispatches stack stage to StackVisualizer", () => {
+  render(
+    <VisualizationCanvas
+      stage={makeStage("stack")}
+      payload={null}
+      event={makeEvent("Push [", { stack: ["(", "["], current: "[" })}
+    />,
+  );
+
+  expect(screen.getByTestId("stack-item-1")).toHaveTextContent("[");
+  expect(screen.getByTestId("stack-item-1")).toHaveAttribute(
+    "data-current",
+    "true",
+  );
+  expect(screen.queryByTestId("visualization-fallback")).not.toBeInTheDocument();
+});
+
+test("dispatches queue stage to QueueVisualizer", () => {
+  render(
+    <VisualizationCanvas
+      stage={makeStage("queue")}
+      payload={null}
+      event={makeEvent("Examine front", { queue: ["a", "b"], current: "a" })}
+    />,
+  );
+
+  expect(screen.getByTestId("queue-item-0")).toHaveTextContent("a");
+  expect(screen.getByTestId("queue-item-0")).toHaveAttribute("data-front", "true");
+  expect(screen.queryByTestId("visualization-fallback")).not.toBeInTheDocument();
+});
+
+test("renders stack and queue empty states through the canvas", () => {
+  const { container, rerender } = render(
+    <VisualizationCanvas
+      stage={makeStage("stack")}
+      payload={null}
+      event={makeEvent("Idle")}
+    />,
+  );
+  expect(screen.getByTestId("stack-empty")).toBeInTheDocument();
+
+  rerender(
+    <VisualizationCanvas
+      stage={makeStage("queue")}
+      payload={null}
+      event={makeEvent("Idle")}
+    />,
+  );
+  expect(screen.getByTestId("queue-empty")).toBeInTheDocument();
+  expect(container.querySelector("[data-testid='visualization-fallback']")).toBeNull();
 });
 
 test("fallback when graph payload missing", () => {

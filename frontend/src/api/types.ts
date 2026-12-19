@@ -301,7 +301,16 @@ export interface PlaygroundStageDetail {
   return_type: string;
   time_complexity: string;
   space_complexity: string;
-  visualization: "graph" | "tree" | "heap" | "list" | null;
+  visualization:
+    | "graph"
+    | "tree"
+    | "heap"
+    | "list"
+    | "stack"
+    | "queue"
+    | "dp_table"
+    | "backtracking"
+    | null;
   starter_code: string;
   examples: Example[];
   hints: Hint[];

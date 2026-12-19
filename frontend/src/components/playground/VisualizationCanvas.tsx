@@ -6,6 +6,8 @@ import type {
 import { GraphVisualizer } from "./GraphVisualizer";
 import { HeapVisualizer } from "./HeapVisualizer";
 import { ListVisualizer } from "./ListVisualizer";
+import { QueueVisualizer } from "./QueueVisualizer";
+import { StackVisualizer } from "./StackVisualizer";
 import { TreeVisualizer } from "./TreeVisualizer";
 
 export function VisualizationCanvas({
@@ -28,6 +30,12 @@ export function VisualizationCanvas({
   }
   if (stage.visualization === "list" && payload?.items) {
     return <ListVisualizer items={payload.items} event={event} />;
+  }
+  if (stage.visualization === "stack") {
+    return <StackVisualizer event={event} />;
+  }
+  if (stage.visualization === "queue") {
+    return <QueueVisualizer event={event} />;
   }
   return (
     <p data-testid="visualization-fallback" className="text-sm text-muted">

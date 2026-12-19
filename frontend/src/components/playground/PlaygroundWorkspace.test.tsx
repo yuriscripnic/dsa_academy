@@ -9,8 +9,13 @@ import type {
   PlaygroundStageProgress,
   PlaygroundTraceResponse,
 } from "../../api/types";
+import { streamSse } from "../../lib/sse";
 import { renderWithQuery } from "../../test/utils";
 import { PlaygroundWorkspace } from "./PlaygroundWorkspace";
+
+vi.mock("../../lib/sse", () => ({ streamSse: vi.fn() }));
+
+const streamMock = vi.mocked(streamSse);
 
 vi.mock("../CodeEditor", () => ({
   CodeEditor: ({
@@ -675,4 +680,48 @@ test("test_stage_without_visualization_hides_trace_panel", async () => {
   expect(
     screen.queryByRole("button", { name: "Trace" }),
   ).not.toBeInTheDocument();
+});
+
+test("test_workspace_shows_tutor_panel_and_tracks_scenario", async () => {
+  mockStage({
+    ...STAGE,
+    scenarios: [
+      ...STAGE.scenarios,
+      {
+        id: "two-roads",
+        title: "Two roads",
+        description: "A second scenario.",
+        args: [{ A: ["B"], B: ["A"] }, "A"],
+      },
+    ],
+  });
+  streamMock.mockResolvedValue(undefined);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(screen.getByText("Stage coach")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Scenario"), {
+    target: { value: "two-roads" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Ask a question…"), {
+    target: { value: "Why?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+  await waitFor(() =>
+    expect(streamMock).toHaveBeenCalledWith(
+      `${STAGE_PATH}/chat`,
+      {
+        message: "Why?",
+        code: STARTER,
+        scenario_id: "two-roads",
+      },
+      expect.any(Function),
+    ),
+  );
 });

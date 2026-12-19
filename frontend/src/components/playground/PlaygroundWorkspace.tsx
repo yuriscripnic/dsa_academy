@@ -17,6 +17,7 @@ import { HintLadder } from "../HintLadder";
 import { ResultsPanel } from "../ResultsPanel";
 import { RunControls } from "../RunControls";
 import { ComparisonPanel } from "./ComparisonPanel";
+import { PlaygroundTutorPanel } from "./PlaygroundTutorPanel";
 import { StageBrief } from "./StageBrief";
 import { TracePanel } from "./TracePanel";
 
@@ -41,6 +42,10 @@ function initialCode(stage: PlaygroundStageDetail): string {
     : stage.starter_code;
 }
 
+function initialScenarioId(stage: PlaygroundStageDetail): string | null {
+  return stage.scenarios[0]?.id ?? null;
+}
+
 function WorkspaceContent({
   projectSlug,
   stageSlug,
@@ -61,6 +66,9 @@ function WorkspaceContent({
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(() => hasLastCode(stage));
   const [resetKey, setResetKey] = useState(0);
+  const [scenarioId, setScenarioId] = useState<string | null>(() =>
+    initialScenarioId(stage),
+  );
   const requestIdRef = useRef(0);
 
   const badge = progressBadge(progress);
@@ -96,6 +104,7 @@ function WorkspaceContent({
     setResult(null);
     setError(null);
     setRestored(false);
+    setScenarioId(initialScenarioId(stage));
     setResetKey((value) => value + 1);
   };
 
@@ -154,6 +163,12 @@ function WorkspaceContent({
             referenceCode={stage.reference_code}
             onReveal={(level) => revealHint.mutate(level)}
             onRevealReference={() => revealHint.mutate(5)}
+          />
+          <PlaygroundTutorPanel
+            projectSlug={projectSlug}
+            stageSlug={stageSlug}
+            code={code}
+            scenarioId={scenarioId}
           />
         </div>
         <div key={`${stageSlug}-${resetKey}`} className="min-w-0 space-y-4">
@@ -222,6 +237,7 @@ function WorkspaceContent({
                   code={code}
                   resetKey={resetKey}
                   onProgress={(progress) => setProgress(progress)}
+                  onScenarioChange={setScenarioId}
                 />
               </div>
             ) : null}

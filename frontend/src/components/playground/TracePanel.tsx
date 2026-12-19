@@ -51,11 +51,13 @@ export function TracePanel({
   code,
   resetKey,
   onProgress,
+  onScenarioChange,
 }: {
   stage: PlaygroundStageDetail;
   code: string;
   resetKey: number;
   onProgress: (progress: PlaygroundStageProgress) => void;
+  onScenarioChange?: (id: string | null) => void;
 }) {
   const trace = useTracePlaygroundStage(stage.project_slug, stage.slug);
   const [panel, setPanel] = useState<PanelState>(() =>
@@ -93,6 +95,7 @@ export function TracePanel({
   };
 
   const handleScenarioChange = (value: string) => {
+    onScenarioChange?.(value === "custom" ? null : value);
     if (value === "custom") {
       updatePanel({
         selectedId: value,

@@ -77,7 +77,19 @@ class PlaygroundStageDetailOut(BaseModel):
     return_type: str
     time_complexity: str
     space_complexity: str
-    visualization: Literal["graph", "tree", "heap", "list"] | None
+    visualization: (
+        Literal[
+            "graph",
+            "tree",
+            "heap",
+            "list",
+            "stack",
+            "queue",
+            "dp_table",
+            "backtracking",
+        ]
+        | None
+    )
     starter_code: str
     examples: list[ExampleOut]
     hints: list[HintOut]

@@ -679,7 +679,7 @@ class PlaygroundService:
             event_limit=limit,
             timeout_s=self.settings.runner_timeout_s,
         )
-        if stage.meta.visualization == "tree":
+        if stage.meta.visualization in ("tree", "backtracking"):
             visualization = tree_visualization(result.events)
         progress = await self.record_trace_result(
             project_slug, stage_slug, code, result

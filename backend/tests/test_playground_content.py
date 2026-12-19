@@ -253,6 +253,14 @@ def test_accepts_list_visualization(tmp_path):
     assert bundle.projects["demo"].stages[0].meta.visualization == "list"
 
 
+def test_accepts_stack_queue_dp_table_backtracking(tmp_path):
+    for visualization in ("stack", "queue", "dp_table", "backtracking"):
+        root = tmp_path / visualization
+        write_fixture(root, stage={"visualization": visualization})
+        bundle = load_playground(root)
+        assert bundle.projects["demo"].stages[0].meta.visualization == visualization
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -1,0 +1,24 @@
+hints:
+  - level: 1
+    text: >-
+      Think of storing every word along a tree of characters, where shared
+      prefixes share the same path from the root.
+  - level: 2
+    text: >-
+      Use a root node labeled `"*"`; each node has a dictionary of child
+      characters and a flag for whether a word ends there.
+  - level: 3
+    text: >-
+      Insert each word character by character, creating missing child nodes.
+      To answer a query, follow the prefix characters; if any is missing return
+      `[]`. Otherwise walk the subtree below the prefix node, collect words
+      marked as terminal, sort them, and return them.
+  - level: 4
+    text: >-
+      Pseudocode: give root id `"t"`, then create children with ids `"t0"`,
+      `"t1"`, ...; for each word walk from the root creating nodes and edges
+      and mark the last node terminal. Return `[]` for an empty prefix. Walk
+      `prefix` from the root; on a missing character emit a miss and return
+      `[]`. DFS from the reached node accumulating characters, collect terminal
+      words, sort them, and emit full `tree_nodes`, `tree_edges`, `matches`,
+      and `current` snapshots at every step.

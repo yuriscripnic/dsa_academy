@@ -1,0 +1,22 @@
+hints:
+  - level: 1
+    text: >-
+      Think of keeping the candidate document ids in a priority structure
+      ordered by score.
+  - level: 2
+    text: >-
+      Python's `heapq` is a min-heap, so store `(-score, doc_id)` tuples; the
+      smallest tuple is the highest score, and alphabetical doc ids break ties.
+  - level: 3
+    text: >-
+      Return `[]` early when `k <= 0`. Push every document's `(-score, doc_id)`
+      onto the heap, then pop `min(k, len(scores))` times and collect the ids
+      in pop order.
+  - level: 4
+    text: >-
+      Pseudocode: if `k <= 0`: return `[]`; `heap = []`; for `doc_id, score`
+      in `scores.items()`: `heapq.heappush(heap, (-score, doc_id))`; `result =
+      []`; for `_` in `range(min(k, len(heap)))`: `_, doc_id =
+      heapq.heappop(heap)`; append `doc_id`; return `result`. Emit `state =
+      {"heap": [[neg, id], ...], "popped": id or None}` after each push and
+      pop.

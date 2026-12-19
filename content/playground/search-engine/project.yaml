@@ -1,0 +1,16 @@
+slug: search-engine
+title: Search Engine
+domain: Search and Retrieval
+short_description: Build the search and ranking engine behind a document search app.
+difficulty: intermediate
+estimated_minutes: 80
+objectives:
+  - Match documents by substring while preserving deterministic document order.
+  - Tokenize text and build an inverted index from terms to sorted document ids.
+  - Represent a word list as a trie and trace prefix lookups step by step.
+  - Select the top k documents with a min-heap and alphabetical tie-breaking.
+related_patterns: [Hash maps, Tries, Heaps]
+algorithms: [Linear scan, Inverted index, Trie, Top-K selection]
+prerequisites: [Python dictionaries and lists, String basics]
+order: 2
+stages: [linear-search, build-index, autocomplete, top-k]

@@ -1,0 +1,49 @@
+cases:
+  - name: simple
+    args:
+      - {"a": 3, "b": 1, "c": 2}
+      - 2
+    expected: ["a", "c"]
+    visible: true
+  - name: k-exceeds
+    args:
+      - {"a": 1}
+      - 5
+    expected: ["a"]
+    visible: true
+  - name: k-zero
+    args:
+      - {"a": 1}
+      - 0
+    expected: []
+    visible: false
+  - name: negative-k
+    args:
+      - {"a": 1}
+      - -2
+    expected: []
+    visible: false
+  - name: ties-alphabetical
+    args:
+      - {"b": 2, "a": 2, "c": 1}
+      - 2
+    expected: ["a", "b"]
+    visible: false
+  - name: all-ties
+    args:
+      - {"b": 1, "a": 1}
+      - 2
+    expected: ["a", "b"]
+    visible: false
+  - name: empty-scores
+    args:
+      - {}
+      - 3
+    expected: []
+    visible: false
+  - name: k-one
+    args:
+      - {"x": 5, "y": 9}
+      - 1
+    expected: ["y"]
+    visible: false

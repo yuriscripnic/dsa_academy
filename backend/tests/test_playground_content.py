@@ -252,7 +252,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_loads_route_planner_content():
     bundle = load_playground(ROOT / "content" / "playground")
-    assert set(bundle.projects) == {"route-planner"}
+    assert set(bundle.projects) == {"route-planner", "search-engine"}
     project = bundle.projects["route-planner"]
     assert [stage.meta.slug for stage in project.stages] == [
         "graph-representation",
@@ -263,6 +263,26 @@ def test_loads_route_planner_content():
         "shortest-path",
     ]
     assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4, 5, 6]
+
+
+def test_loads_search_engine_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["search-engine"]
+    assert project.meta.order == 2
+    assert project.meta.domain == "Search and Retrieval"
+    assert [stage.meta.slug for stage in project.stages] == [
+        "linear-search",
+        "build-index",
+        "autocomplete",
+        "top-k",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        None,
+        None,
+        "tree",
+        "heap",
+    ]
 
 
 def test_loads_route_planner_dijkstra_comparison():

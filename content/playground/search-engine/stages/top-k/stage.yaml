@@ -1,0 +1,29 @@
+slug: top-k
+title: Top K documents
+order: 4
+objective: >-
+  Select the k highest-scoring document ids using a min-heap, breaking score
+  ties alphabetically.
+constraints:
+  - Rank documents by score descending, then by document id ascending for ties.
+  - Return at most k document ids.
+  - If k <= 0, return [].
+  - If k exceeds the number of documents, return every document id in rank order.
+exploration_questions:
+  - Why push (-score, doc_id) so Python's min-heap acts like a max-heap?
+  - Why does the doc_id in the tuple break ties alphabetically?
+  - How does popping k times differ from sorting the whole dictionary?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Ties are broken alphabetically and k is bounded by the number of documents.
+  - Every trace event carries heap and popped state snapshots.
+function_name: top_k
+parameters:
+  - name: scores
+    type: dict[str, int]
+  - name: k
+    type: int
+return_type: list[str]
+time_complexity: O((D + k) log D) time, where D is the number of documents
+space_complexity: O(D) space for the heap
+visualization: heap

@@ -28,13 +28,34 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 1
+    assert len(projects) == 2
+    assert [project["slug"] for project in projects] == [
+        "route-planner",
+        "search-engine",
+    ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
     assert summary["stages_total"] == 6
     assert summary["stages_completed"] == 0
     assert summary["started"] is False
     assert summary["resume_stage_slug"] == "graph-representation"
+
+    search = projects[1]
+    assert search["slug"] == "search-engine"
+    assert search["title"] == "Search Engine"
+    assert search["domain"] == "Search and Retrieval"
+    assert search["stages_total"] == 4
+    assert search["stages_completed"] == 0
+    assert search["started"] is False
+    assert search["completed"] is False
+    assert search["resume_stage_slug"] == "linear-search"
+    assert search["related_patterns"] == ["Hash maps", "Tries", "Heaps"]
+    assert search["algorithms"] == [
+        "Linear scan",
+        "Inverted index",
+        "Trie",
+        "Top-K selection",
+    ]
 
     detail = (await client.get(PROJECT)).json()
     assert detail["overview"].strip()
@@ -46,6 +67,20 @@ async def test_catalog_and_project_detail(client):
         "weighted-graph",
         "dijkstra",
         "shortest-path",
+    ]
+
+    search_detail = (await client.get("/api/playground/projects/search-engine")).json()
+    assert search_detail["overview"].strip()
+    assert search_detail["objectives"]
+    assert search_detail["prerequisites"] == [
+        "Python dictionaries and lists",
+        "String basics",
+    ]
+    assert [stage["slug"] for stage in search_detail["stages"]] == [
+        "linear-search",
+        "build-index",
+        "autocomplete",
+        "top-k",
     ]
 
 

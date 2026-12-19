@@ -165,6 +165,33 @@ async def test_search_engine_pairs_have_identical_results(setup):
 
 
 @pytest.mark.asyncio
+async def test_schedule_pair_identical_results(setup):
+    db, registry, settings = setup
+    expected = {
+        "release-train": ["a", "c", "b", "d"],
+        "blocked-cycle": [],
+    }
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        for scenario_id, result in expected.items():
+            outcome = await service.compare_stage(
+                "task-scheduler",
+                "schedule",
+                "heap-kahn",
+                "sorted-kahn",
+                scenario_id,
+                3,
+            )
+            first, second = outcome.approaches
+            assert (first.status, second.status) == ("ok", "ok")
+            assert first.result == second.result == result
+            visited = 4 if scenario_id == "release-train" else 0
+            assert first.median_visited == second.median_visited == visited
+            if scenario_id == "release-train":
+                assert first.median_events != second.median_events
+
+
+@pytest.mark.asyncio
 async def test_compare_reports_counts_and_medians(tmp_path):
     db, registry, settings = await setup_service(tmp_path)
     async with session_factory(db)() as session:

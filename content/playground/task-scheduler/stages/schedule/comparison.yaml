@@ -1,0 +1,9 @@
+approaches:
+  - id: heap-kahn
+    title: Kahn with heap
+    time_complexity: O((V + E) log V)
+    space_complexity: O(V)
+  - id: sorted-kahn
+    title: Kahn with sorted scan
+    time_complexity: O(V^2 + E)
+    space_complexity: O(V)

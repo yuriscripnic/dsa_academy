@@ -344,6 +344,16 @@ def test_task_scheduler_stages_have_scenarios_for_graph():
     ]
 
 
+def test_loads_schedule_comparison():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["task-scheduler"].stages
+    }
+    assert [
+        approach.id for approach in stages["schedule"].meta.comparison
+    ] == ["heap-kahn", "sorted-kahn"]
+
+
 def test_loads_route_planner_dijkstra_comparison():
     bundle = load_playground(ROOT / "content" / "playground")
     dijkstra_stage = bundle.projects["route-planner"].stages[4]

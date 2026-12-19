@@ -1,0 +1,11 @@
+scenarios:
+  - id: open-two-by-two
+    title: Open two-by-two
+    description: A fully open two-by-two grid with two monotone routes.
+    args:
+      - [[0, 0], [0, 0]]
+  - id: blocked-center-3x3
+    title: Blocked center
+    description: A three-by-three grid with a blocked middle cell, forcing routes around the perimeter.
+    args:
+      - [[0, 0, 0], [0, 1, 0], [0, 0, 0]]

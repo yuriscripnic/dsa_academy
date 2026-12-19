@@ -1,0 +1,27 @@
+hints:
+  - level: 1
+    text: >-
+      Count how many ways reach each cell instead of tracing every route
+      individually. The ways to enter a cell come from the cells directly above
+      it and to its left.
+  - level: 2
+    text: >-
+      Use a two-dimensional table with the same shape as the grid. Keep blocked
+      cells at 0, start the top-left open cell at 1, and fill every other open
+      cell with the sum of its upper and left neighbors.
+  - level: 3
+    text: >-
+      Handle a grid with no rows or columns first by returning 0. Then loop over
+      rows and columns in order. For each cell, return 0 if it is blocked, set
+      1 at the top-left, and otherwise add whichever upper and left neighbors
+      exist. Emit a `step` event with the table snapshot, the current cell, and
+      the coordinates read.
+  - level: 4
+    text: >-
+      Pseudocode: `rows = len(grid)`; `cols = len(grid[0]) if rows else 0`;
+      return 0 if either is 0; `dp = [[0] * cols for _ in range(rows)]`; for
+      `r` in rows: for `c` in cols: if `grid[r][c] == 1`: `dp[r][c] = 0`;
+      elif `r == 0 and c == 0`: `dp[r][c] = 1`; else: `dp[r][c]` is the sum of
+      `dp[r-1][c]` when `r > 0` and `dp[r][c-1]` when `c > 0`, collecting those
+      coordinates as `deps`. Emit `step` after every cell with state keys
+      `table`, `current`, and `deps`; return `dp[-1][-1]`.

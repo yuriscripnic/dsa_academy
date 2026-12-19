@@ -28,12 +28,13 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 4
+    assert len(projects) == 5
     assert [project["slug"] for project in projects] == [
         "route-planner",
         "search-engine",
         "task-scheduler",
         "telemetry-lab",
+        "budget-planner",
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
@@ -104,6 +105,28 @@ async def test_catalog_and_project_detail(client):
         "Queue window",
     ]
 
+    budget = projects[4]
+    assert budget["slug"] == "budget-planner"
+    assert budget["title"] == "Budget Planner"
+    assert budget["domain"] == "Dynamic Programming"
+    assert budget["difficulty"] == "intermediate"
+    assert budget["estimated_minutes"] == 75
+    assert budget["stages_total"] == 3
+    assert budget["stages_completed"] == 0
+    assert budget["started"] is False
+    assert budget["completed"] is False
+    assert budget["resume_stage_slug"] == "grid-routes"
+    assert budget["related_patterns"] == [
+        "Dynamic programming",
+        "Grid DP",
+        "Knapsack",
+    ]
+    assert budget["algorithms"] == [
+        "Grid path counting",
+        "0/1 knapsack",
+        "Cost climb",
+    ]
+
     detail = (await client.get(PROJECT)).json()
     assert detail["overview"].strip()
     assert detail["objectives"]
@@ -160,6 +183,21 @@ async def test_catalog_and_project_detail(client):
         "next-greater-signal",
         "window-maximum",
         "moving-sum",
+    ]
+
+    budget_detail = (
+        await client.get("/api/playground/projects/budget-planner")
+    ).json()
+    assert budget_detail["overview"].strip()
+    assert budget_detail["objectives"]
+    assert budget_detail["prerequisites"] == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage["slug"] for stage in budget_detail["stages"]] == [
+        "grid-routes",
+        "pack-budget",
+        "ladder-cost",
     ]
 
 

@@ -1,0 +1,13 @@
+scenarios:
+  - id: two-items
+    title: Two complementary items
+    description: Two items whose costs fit together only when both are selected.
+    args:
+      - [[2, 3], [3, 4]]
+      - 5
+  - id: choose-better
+    title: Choose better
+    description: Two individually affordable items where only one purchase fits the budget.
+    args:
+      - [[4, 10], [3, 8]]
+      - 4

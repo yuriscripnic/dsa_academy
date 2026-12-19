@@ -1,0 +1,16 @@
+slug: budget-planner
+title: Budget Planner
+domain: Dynamic Programming
+short_description: Plan routes, purchases, and climbs with table-driven dynamic programming.
+difficulty: intermediate
+estimated_minutes: 75
+objectives:
+  - Count monotone grid routes around blocked cells with a 2-D table.
+  - Fill a 0/1 knapsack table to pick the highest-value affordable items.
+  - Compute the cheapest staircase climb with a 1-D cost table.
+  - Record each filled table cell with its current cell and dependencies.
+related_patterns: [Dynamic programming, Grid DP, Knapsack]
+algorithms: [Grid path counting, 0/1 knapsack, Cost climb]
+prerequisites: [Python lists, Big-O basics]
+order: 5
+stages: [grid-routes, pack-budget, ladder-cost]

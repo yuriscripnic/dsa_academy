@@ -1,0 +1,41 @@
+cases:
+  - name: open-two-by-two
+    args:
+      - [[0, 0], [0, 0]]
+    expected: 2
+    visible: true
+  - name: blocked-center
+    args:
+      - [[0, 1], [0, 0]]
+    expected: 1
+    visible: true
+  - name: empty-grid
+    args:
+      - [[]]
+    expected: 0
+    visible: false
+  - name: start-blocked
+    args:
+      - [[1, 0], [0, 0]]
+    expected: 0
+    visible: false
+  - name: end-blocked
+    args:
+      - [[0, 0], [0, 1]]
+    expected: 0
+    visible: false
+  - name: single-cell-open
+    args:
+      - [[0]]
+    expected: 1
+    visible: false
+  - name: single-cell-blocked
+    args:
+      - [[1]]
+    expected: 0
+    visible: false
+  - name: three-by-three
+    args:
+      - [[0, 0, 0], [0, 1, 0], [0, 0, 0]]
+    expected: 2
+    visible: false

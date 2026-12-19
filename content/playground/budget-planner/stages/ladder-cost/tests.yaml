@@ -1,0 +1,41 @@
+cases:
+  - name: two-steps
+    args:
+      - [10, 15]
+    expected: 10
+    visible: true
+  - name: three-steps
+    args:
+      - [10, 15, 20]
+    expected: 15
+    visible: true
+  - name: empty
+    args:
+      - []
+    expected: 0
+    visible: false
+  - name: single
+    args:
+      - [5]
+    expected: 0
+    visible: false
+  - name: all-equal
+    args:
+      - [2, 2, 2]
+    expected: 2
+    visible: false
+  - name: zigzag
+    args:
+      - [1, 100, 1, 1, 1, 100, 1]
+    expected: 4
+    visible: false
+  - name: descending
+    args:
+      - [9, 5, 3]
+    expected: 5
+    visible: false
+  - name: cheap-end
+    args:
+      - [15, 10]
+    expected: 10
+    visible: false

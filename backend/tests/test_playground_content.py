@@ -9,6 +9,7 @@ from app.playground.loader import (
     PlaygroundRegistry,
     load_playground,
 )
+from app.services.playground_traces import TraceRunner
 
 DEFAULT_PROJECT: dict[str, Any] = {
     "slug": "demo",
@@ -271,6 +272,7 @@ def test_loads_route_planner_content():
         "search-engine",
         "task-scheduler",
         "telemetry-lab",
+        "budget-planner",
     }
     project = bundle.projects["route-planner"]
     assert [stage.meta.slug for stage in project.stages] == [
@@ -411,6 +413,101 @@ def test_telemetry_lab_has_pinned_scenarios():
         "two-windows",
         "negatives",
     ]
+
+
+def test_loads_budget_planner_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["budget-planner"]
+    assert project.meta.order == 5
+    assert project.meta.title == "Budget Planner"
+    assert project.meta.domain == "Dynamic Programming"
+    assert project.meta.difficulty == "intermediate"
+    assert project.meta.estimated_minutes == 75
+    assert project.meta.related_patterns == [
+        "Dynamic programming",
+        "Grid DP",
+        "Knapsack",
+    ]
+    assert project.meta.algorithms == [
+        "Grid path counting",
+        "0/1 knapsack",
+        "Cost climb",
+    ]
+    assert project.meta.prerequisites == [
+        "Python lists",
+        "Big-O basics",
+    ]
+    assert [stage.meta.slug for stage in project.stages] == [
+        "grid-routes",
+        "pack-budget",
+        "ladder-cost",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        "dp_table",
+        "dp_table",
+        "dp_table",
+    ]
+
+
+def test_budget_planner_has_pinned_scenarios():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["budget-planner"].stages
+    }
+    assert [scenario.id for scenario in stages["grid-routes"].scenarios] == [
+        "open-two-by-two",
+        "blocked-center-3x3",
+    ]
+    assert [scenario.args for scenario in stages["grid-routes"].scenarios] == [
+        [[[0, 0], [0, 0]]],
+        [[[0, 0, 0], [0, 1, 0], [0, 0, 0]]],
+    ]
+    assert [scenario.id for scenario in stages["pack-budget"].scenarios] == [
+        "two-items",
+        "choose-better",
+    ]
+    assert [scenario.args for scenario in stages["pack-budget"].scenarios] == [
+        [[[2, 3], [3, 4]], 5],
+        [[[4, 10], [3, 8]], 4],
+    ]
+    assert [scenario.id for scenario in stages["ladder-cost"].scenarios] == [
+        "three-steps",
+        "zigzag",
+    ]
+    assert [scenario.args for scenario in stages["ladder-cost"].scenarios] == [
+        [[10, 15, 20]],
+        [[1, 100, 1, 1, 1, 100, 1]],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_budget_planner_references_emit_dp_table_step_states():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["budget-planner"]
+    runner = TraceRunner()
+    for stage in project.stages:
+        for scenario in stage.scenarios:
+            traced = await runner.trace(
+                stage.reference_code, stage.meta.function_name, scenario.args
+            )
+            assert traced.status == "ok", (stage.meta.slug, scenario.id)
+            assert traced.events, (stage.meta.slug, scenario.id)
+            for event in traced.events:
+                assert event.type == "step"
+                assert set(event.state) == {"table", "current", "deps"}
+                table = event.state["table"]
+                current = event.state["current"]
+                assert isinstance(table, list) and table
+                assert isinstance(current, list) and len(current) == 2
+                if stage.meta.slug == "ladder-cost":
+                    assert len(table) == 1
+                    assert current[0] == 0
+                else:
+                    row, col = current
+                    assert 0 <= row < len(table)
+                    assert 0 <= col < len(table[row])
+                assert isinstance(event.state["deps"], list)
 
 
 def test_loads_schedule_comparison():

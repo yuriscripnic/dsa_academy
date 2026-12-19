@@ -1,0 +1,25 @@
+hints:
+  - level: 1
+    text: >-
+      Instead of trying every sequence of one-step and two-step climbs, track
+      the cheapest cost of reaching each step in order.
+  - level: 2
+    text: >-
+      Use a one-dimensional table with one cell per step. The first two cells
+      can be starting points, so each holds its own step cost; every later cell
+      adds its cost to the cheaper of the previous two cells.
+  - level: 3
+    text: >-
+      Return 0 for an empty costs list. Fill the first two cells with their own
+      costs, then scan the remaining steps and add the current cost to the
+      minimum of the two previous cells. Emit a `step` event per cell with the
+      single-row table, current coordinate, and dependency cells. Return 0 for a
+      single step, otherwise the smaller of the last two table cells.
+  - level: 4
+    text: >-
+      Pseudocode: `n = len(costs)`; return 0 if `n == 0`; `dp = [0] * n`; for
+      `i` in `range(n)`: if `i < 2`: `dp[i] = costs[i]` and `deps = []`; else:
+      `deps = [[0, i - 1], [0, i - 2]]` and
+      `dp[i] = costs[i] + min(dp[i - 1], dp[i - 2])`. Emit `step` with state
+      keys `table` (`[dp]`), `current` (`[0, i]`), and `deps`; return 0 if
+      `n == 1`, else `min(dp[n - 1], dp[n - 2])`.

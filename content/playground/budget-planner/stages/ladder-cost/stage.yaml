@@ -1,0 +1,29 @@
+slug: ladder-cost
+title: Ladder cost
+order: 3
+objective: >-
+  Find the minimum total cost to reach the top of a staircase when each climb
+  advances one or two steps and every visited step has a cost.
+constraints:
+  - costs[i] is the cost of the ith step, indexed from 0.
+  - You may start on step 0 or step 1 and pay the cost of the step you stand on.
+  - Each climb advances one or two steps.
+  - The top is at index len(costs) and ending the climb there is free.
+  - An empty costs list returns 0; one step returns 0 because starting at step 1
+    is already the top.
+exploration_questions:
+  - What does each table cell hold when the costs are scanned left to right?
+  - Why does a later step depend on the two table cells before it?
+  - Once every step is filled, how do you read the final answer from the table?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The 1-D table is emitted as a single row with one cell per step.
+  - Every trace event carries table, current, and deps state snapshots.
+function_name: min_climb_cost
+parameters:
+  - name: costs
+    type: list[int]
+return_type: int
+time_complexity: O(n) time, where n is the number of steps
+space_complexity: O(n) space for the 1-D DP table
+visualization: dp_table

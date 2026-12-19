@@ -1,0 +1,26 @@
+hints:
+  - level: 1
+    text: >-
+      Think about each item one at a time and track the best value possible for
+      every remaining budget capacity.
+  - level: 2
+    text: >-
+      Use a two-dimensional table with one row per item prefix (including the
+      empty prefix) and one column per capacity from 0 through budget. Base
+      cells with no items or no capacity hold 0.
+  - level: 3
+    text: >-
+      Return 0 early when the budget is not positive or there are no items. For
+      each remaining cell, compare skipping the current item with taking it when
+      its cost fits the current capacity. Take the larger value, record the
+      previous-row cells read, and emit a `step` event for the cell.
+  - level: 4
+    text: >-
+      Pseudocode: return 0 if `budget <= 0 or not items`; `n = len(items)`;
+      `dp = [[0] * (budget + 1) for _ in range(n + 1)]`; for `i` in `range(n + 1)`:
+      for `w` in `range(budget + 1)`: if `i == 0 or w == 0`: `dp[i][w] = 0` with
+      no deps; else: `cost, value = items[i - 1]`; start with
+      `dp[i - 1][w]` and dep `[i - 1, w]`; if `cost <= w`, also read
+      `[i - 1, w - cost]` and compare `dp[i - 1][w - cost] + value`; store the
+      larger result. Emit `step` with state keys `table`, `current`, `deps`;
+      return `dp[n][budget]`.

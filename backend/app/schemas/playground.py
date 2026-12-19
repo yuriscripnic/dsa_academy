@@ -47,6 +47,29 @@ class PlaygroundProjectDetailOut(PlaygroundProjectSummaryOut):
     stages: list[PlaygroundStageSummaryOut]
 
 
+class PlaygroundProgressProjectOut(BaseModel):
+    slug: str
+    title: str
+    stages_total: int
+    stages_completed: int
+    started: bool
+    completed: bool
+
+
+class PlaygroundProgressOut(BaseModel):
+    projects_started: int
+    projects_completed: int
+    stages_completed: int
+    stages_total: int
+    independent_completions: int
+    experiments_executed: int
+    comparisons_performed: int
+    hints_used: int
+    reference_views: int
+    total_attempts: int
+    projects: list[PlaygroundProgressProjectOut]
+
+
 class PlaygroundScenarioOut(BaseModel):
     id: str
     title: str

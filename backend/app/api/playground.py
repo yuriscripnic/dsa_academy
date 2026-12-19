@@ -19,6 +19,8 @@ from app.schemas.playground import (
     PlaygroundComparisonOut,
     PlaygroundGraphOut,
     PlaygroundListItemOut,
+    PlaygroundProgressOut,
+    PlaygroundProgressProjectOut,
     PlaygroundProjectDetailOut,
     PlaygroundProjectSummaryOut,
     PlaygroundRunRequest,
@@ -44,6 +46,7 @@ from app.services.playground import (
     PlaygroundHintOrderError,
     PlaygroundInputError,
     PlaygroundService,
+    ProgressSummaryView,
     ProjectSummaryView,
     ScenarioNotFoundError,
     StageProgressView,
@@ -85,6 +88,34 @@ def _project_summary_out(
         started=view.started,
         completed=view.completed,
         resume_stage_slug=view.resume_stage_slug,
+    )
+
+
+def _progress_summary_out(
+    view: ProgressSummaryView,
+) -> PlaygroundProgressOut:
+    return PlaygroundProgressOut(
+        projects_started=view.projects_started,
+        projects_completed=view.projects_completed,
+        stages_completed=view.stages_completed,
+        stages_total=view.stages_total,
+        independent_completions=view.independent_completions,
+        experiments_executed=view.experiments_executed,
+        comparisons_performed=view.comparisons_performed,
+        hints_used=view.hints_used,
+        reference_views=view.reference_views,
+        total_attempts=view.total_attempts,
+        projects=[
+            PlaygroundProgressProjectOut(
+                slug=project.slug,
+                title=project.title,
+                stages_total=project.stages_total,
+                stages_completed=project.stages_completed,
+                started=project.started,
+                completed=project.completed,
+            )
+            for project in view.projects
+        ],
     )
 
 
@@ -177,6 +208,14 @@ def _stage_or_404(
         raise HTTPException(
             status_code=404, detail="playground stage not found"
         ) from exc
+
+
+@router.get("/progress", response_model=PlaygroundProgressOut)
+async def get_progress(
+    service: PlaygroundService = Depends(get_playground_service),
+) -> PlaygroundProgressOut:
+    view = await service.progress_summary()
+    return _progress_summary_out(view)
 
 
 @router.get("/projects", response_model=list[PlaygroundProjectSummaryOut])

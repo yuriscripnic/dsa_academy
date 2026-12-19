@@ -277,6 +277,66 @@ async def test_progress_persists_in_new_session(setup):
 
 
 @pytest.mark.asyncio
+async def test_progress_summary_counts_and_isolation(setup):
+    db, registry, settings = setup
+    bfs_stage = registry.stage("route-planner", "bfs")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        await service.run_stage(
+            "route-planner",
+            "bfs",
+            "def bfs(graph, start):\n    return []\n",
+            "run",
+        )
+        await service.trace_stage(
+            "route-planner",
+            "bfs",
+            bfs_stage.reference_code,
+            scenario_id="city-center",
+        )
+        await service.run_stage(
+            "route-planner", "bfs", bfs_stage.reference_code, "submit"
+        )
+        await service.compare_stage(
+            "route-planner",
+            "dijkstra",
+            "dijkstra",
+            "bfs-hops",
+            "weighted-city",
+            1,
+        )
+        for level in range(1, 6):
+            await service.reveal_hint("route-planner", "dfs", level)
+
+        summary = await service.progress_summary()
+        assert summary.experiments_executed == 2
+        assert summary.comparisons_performed == 2
+        assert summary.total_attempts == 5
+        assert summary.hints_used == 5
+        assert summary.reference_views == 1
+        assert summary.stages_completed == 1
+        assert summary.independent_completions == 1
+        assert summary.projects_started == 1
+        assert summary.projects_completed == 0
+        assert summary.stages_total == sum(
+            len(project.stages) for project in registry.projects()
+        )
+        route = summary.projects[0]
+        assert route.slug == "route-planner"
+        assert route.stages_completed == 1
+        assert route.stages_total == 7
+        assert route.started is True
+        assert route.completed is False
+        assert all(
+            project.started is False and project.stages_completed == 0
+            for project in summary.projects[1:]
+        )
+
+        for model in (Attempt, ProblemProgress, XpEvent, HintReveal, Mistake):
+            assert await count_rows(session, model) == 0
+
+
+@pytest.mark.asyncio
 async def test_playground_writes_no_existing_progress_tables(setup):
     db, registry, settings = setup
     async with session_factory(db)() as session:

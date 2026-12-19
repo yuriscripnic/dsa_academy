@@ -636,6 +636,44 @@ async def test_tutor_history_disabled_provider_and_stage_scope(app, client):
     assert await _tutor_message_count(app) == before
 
 
+async def test_progress_endpoint(client):
+    empty = (await client.get("/api/playground/progress")).json()
+    for key in (
+        "projects_started",
+        "projects_completed",
+        "stages_completed",
+        "independent_completions",
+        "experiments_executed",
+        "comparisons_performed",
+        "hints_used",
+        "reference_views",
+        "total_attempts",
+    ):
+        assert empty[key] == 0
+    assert empty["stages_total"] == 24
+    assert [project["slug"] for project in empty["projects"]] == [
+        "route-planner",
+        "search-engine",
+        "task-scheduler",
+        "telemetry-lab",
+        "budget-planner",
+        "puzzle-solver",
+    ]
+    assert all(project["started"] is False for project in empty["projects"])
+    assert empty["projects"][0]["stages_total"] == 7
+    assert empty["projects"][0]["stages_completed"] == 0
+    assert empty["projects"][0]["completed"] is False
+    assert empty["projects"][0]["title"] == "Route Planner"
+
+    assert (
+        await client.post(f"{PROJECT}/stages/bfs/hints/1")
+    ).status_code == 200
+    after = (await client.get("/api/playground/progress")).json()
+    assert after["hints_used"] == 1
+    assert after["projects_started"] == 1
+    assert after["projects"][0]["started"] is True
+
+
 def test_startup_fails_on_missing_playground_content(tmp_path):
     content = tmp_path / "content"
     shutil.copytree(ROOT / "content", content)

@@ -16,12 +16,15 @@ hints:
       task from the path and mark it done.
   - level: 4
     text: >-
-      Pseudocode: `mark = {}`, `active = []`; define `visit(node)`: set
-      `mark[node] = active`, append `node` to `active`; for `neighbor` in
-      `prereqs.get(node, [])`: if `mark.get(neighbor) == active`: return
-      `active[active.index(neighbor):] + [neighbor]`; if `neighbor` is
-      unvisited and `visit(neighbor)` returns a cycle: return it; pop `node`
-      from `active`; set `mark[node] = done`; return `None`. For each key in
-      `prereqs`: if unvisited and `visit(key)` finds a cycle, return it; return
-      `[]`. Emit events with `state = {"visited": [...], "frontier":
-      active, "current": node or None, "edge": [node, neighbor] or None}`.
+      Pseudocode: `mark = {}`, `path = []`; define `visit(node)`: set
+      `mark[node] = "active"`, append `node` to `path`; for `neighbor` in
+      `prereqs.get(node, [])`: if `mark.get(neighbor) == "active"`: return
+      `path[path.index(neighbor):] + [neighbor]`; if `mark.get(neighbor,
+      "unvisited") == "unvisited"`: `found = visit(neighbor)`; if `found` is
+      not `None`: return `found`; pop `node` from `path`; set `mark[node] =
+      "done"`; return `None`. For each key in `prereqs`: if `mark.get(key,
+      "unvisited") == "unvisited"`: `found = visit(key)`; if `found` is not
+      `None`: return `found`; return `[]`. Use `mark` strings `"unvisited"`,
+      `"active"`, and `"done"`; emit events with `state = {"visited": [...],
+      "frontier": path, "current": node or None, "edge": [node, neighbor] or
+      None}`.

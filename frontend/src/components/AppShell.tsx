@@ -21,6 +21,9 @@ export function AppShell() {
             <Link to="/interview" className="hover:text-parchment">
               Interview
             </Link>
+            <Link to="/playground" className="hover:text-parchment">
+              Playground
+            </Link>
           </nav>
         </div>
       </header>

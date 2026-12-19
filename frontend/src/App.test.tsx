@@ -11,5 +11,8 @@ test("renders the app shell and the 404 route", () => {
     </MemoryRouter>,
   );
   expect(screen.getByText("DSA Academy")).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Playground" }),
+  ).toHaveAttribute("href", "/playground");
   expect(screen.getByText(/not found/i)).toBeInTheDocument();
 });

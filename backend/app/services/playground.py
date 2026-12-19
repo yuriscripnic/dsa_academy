@@ -28,6 +28,7 @@ from app.playground.schema import (
 from app.services.grading import stage_case_specs
 from app.services.playground_traces import (
     MAX_TRACE_EVENT_LIMIT,
+    TraceEvent,
     TraceResult,
     TraceRunner,
     json_safe,
@@ -36,6 +37,7 @@ from app.services.runner import RunResult, SubprocessRunner
 
 MAX_TRACE_ARGS_CHARS = 16 * 1024
 MAX_GRAPH_NODES = 64
+MAX_TREE_NODES = 64
 MAX_COMPARE_RUNS = 10
 COMPARISON_NOTE = (
     "Measured times are end-to-end subprocess times on this dataset; "
@@ -61,9 +63,16 @@ class GraphView:
 
 
 @dataclass
+class TreeView:
+    nodes: list[list[str]]
+    edges: list[list[str]]
+
+
+@dataclass
 class VisualizationView:
     type: str
     graph: GraphView | None = None
+    tree: TreeView | None = None
 
 
 @dataclass
@@ -242,6 +251,79 @@ def graph_visualization(
             weights=weights,
         ),
     )
+
+
+def _tree_scalar(value: object) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (str, int, float)):
+        return str(value)
+    return None
+
+
+def _parse_tree_nodes(raw: object) -> list[list[str]] | None:
+    if not isinstance(raw, list):
+        return None
+    nodes: list[list[str]] = []
+    for entry in raw:
+        if not isinstance(entry, (list, tuple)) or not 1 <= len(entry) <= 2:
+            return None
+        node_id = _tree_scalar(entry[0])
+        if node_id is None:
+            return None
+        if len(entry) == 2 and entry[1] is not None:
+            label = _tree_scalar(entry[1])
+            if label is None:
+                return None
+        else:
+            label = node_id if len(entry) == 1 else ""
+        nodes.append([node_id, label])
+    return nodes
+
+
+def _parse_tree_edges(raw: object) -> list[list[str]] | None:
+    if not isinstance(raw, list):
+        return None
+    edges: list[list[str]] = []
+    for entry in raw:
+        if not isinstance(entry, (list, tuple)) or not 2 <= len(entry) <= 3:
+            return None
+        parent = _tree_scalar(entry[0])
+        child = _tree_scalar(entry[1])
+        if parent is None or child is None:
+            return None
+        if len(entry) == 3 and entry[2] is not None:
+            label = _tree_scalar(entry[2])
+            if label is None:
+                return None
+        else:
+            label = ""
+        edges.append([parent, child, label])
+    return edges
+
+
+def tree_visualization(
+    events: Sequence[TraceEvent],
+) -> VisualizationView | None:
+    for event in reversed(events):
+        state = event.state
+        if not isinstance(state, dict):
+            continue
+        if "tree_nodes" not in state or "tree_edges" not in state:
+            continue
+        nodes = _parse_tree_nodes(state["tree_nodes"])
+        if nodes is None:
+            continue
+        edges = _parse_tree_edges(state["tree_edges"])
+        if edges is None:
+            continue
+        if len(nodes) > MAX_TREE_NODES:
+            return None
+        return VisualizationView(
+            type="tree",
+            tree=TreeView(nodes=nodes, edges=edges),
+        )
+    return None
 
 
 def _aware(value: datetime) -> datetime:
@@ -556,6 +638,8 @@ class PlaygroundService:
             event_limit=limit,
             timeout_s=self.settings.runner_timeout_s,
         )
+        if stage.meta.visualization == "tree":
+            visualization = tree_visualization(result.events)
         progress = await self.record_trace_result(
             project_slug, stage_slug, code, result
         )

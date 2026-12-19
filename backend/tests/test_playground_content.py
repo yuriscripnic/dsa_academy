@@ -232,9 +232,19 @@ def test_rejects_duplicate_scenario_ids(tmp_path):
 
 
 def test_rejects_unknown_visualization(tmp_path):
-    write_fixture(tmp_path, stage={"visualization": "tree"})
+    write_fixture(tmp_path, stage={"visualization": "spreadsheet"})
     with pytest.raises(PlaygroundContentError, match="visualization"):
         load_playground(tmp_path)
+
+
+def test_accepts_tree_and_heap_visualizations(tmp_path):
+    write_fixture(tmp_path / "tree", stage={"visualization": "tree"})
+    tree_bundle = load_playground(tmp_path / "tree")
+    assert tree_bundle.projects["demo"].stages[0].meta.visualization == "tree"
+
+    write_fixture(tmp_path / "heap", stage={"visualization": "heap"})
+    heap_bundle = load_playground(tmp_path / "heap")
+    assert heap_bundle.projects["demo"].stages[0].meta.visualization == "heap"
 
 
 ROOT = Path(__file__).resolve().parents[2]

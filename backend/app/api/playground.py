@@ -28,6 +28,7 @@ from app.schemas.playground import (
     PlaygroundStageSummaryOut,
     PlaygroundTraceRequest,
     PlaygroundTraceResponse,
+    PlaygroundTreeOut,
     PlaygroundTutorChatRequest,
     PlaygroundVisualizationOut,
     TraceEventOut,
@@ -108,7 +109,12 @@ def _visualization_out(
         if view.graph is not None
         else None
     )
-    return PlaygroundVisualizationOut(type=view.type, graph=graph)
+    tree = (
+        PlaygroundTreeOut(nodes=view.tree.nodes, edges=view.tree.edges)
+        if view.tree is not None
+        else None
+    )
+    return PlaygroundVisualizationOut(type=view.type, graph=graph, tree=tree)
 
 
 def _comparison_out(outcome: ComparisonOutcome) -> PlaygroundComparisonOut:

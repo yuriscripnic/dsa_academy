@@ -4,18 +4,30 @@ import pytest
 from sqlalchemy import select
 
 from app.config import Settings
+from app.content.schema import Hint, ParameterSpec
+from app.content.schema import TestCase as ContentTestCase
 from app.db.models import PlaygroundAttempt, PlaygroundStageProgress
 from app.db.session import init_db, session_factory
 from app.playground.loader import PlaygroundRegistry, load_playground
+from app.playground.schema import (
+    PlaygroundBundle,
+    PlaygroundProject,
+    PlaygroundProjectMeta,
+    PlaygroundStage,
+    PlaygroundStageMeta,
+)
 from app.services.playground import (
     GraphView,
     PlaygroundInputError,
     PlaygroundService,
     ScenarioNotFoundError,
+    TreeView,
     VisualizationView,
     graph_visualization,
     resolve_trace_args,
+    tree_visualization,
 )
+from app.services.playground_traces import TraceEvent
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -293,3 +305,161 @@ async def test_starter_code_traces_with_no_events(setup):
         assert outcome.result.status == "ok"
         assert outcome.result.events == []
         assert outcome.result.truncated is False
+
+
+def _tree_event(state):
+    return TraceEvent(
+        step=1,
+        type="node_added",
+        ids=[],
+        changes={},
+        state=state,
+        explanation="",
+    )
+
+
+def _demo_registry(
+    visualization: str, reference_code: str
+) -> PlaygroundRegistry:
+    meta = PlaygroundStageMeta(
+        slug="intro",
+        title="Intro",
+        order=1,
+        objective="Demo objective",
+        function_name="double",
+        parameters=[ParameterSpec(name="n", type="int")],
+        return_type="int",
+        time_complexity="O(1)",
+        space_complexity="O(1)",
+        visualization=visualization,
+    )
+    stage = PlaygroundStage(
+        project_slug="demo",
+        meta=meta,
+        statement="Double the input.",
+        hints=[Hint(level=level, text=f"Hint {level}") for level in range(1, 5)],
+        tests=[
+            ContentTestCase(name="two", args=[2], expected=4, visible=True),
+            ContentTestCase(name="three", args=[3], expected=6, visible=True),
+            ContentTestCase(name="zero", args=[0], expected=0, visible=False),
+            ContentTestCase(name="negative", args=[-1], expected=-2, visible=False),
+        ],
+        starter_code="raise NotImplementedError\n",
+        reference_code=reference_code,
+    )
+    project = PlaygroundProject(
+        meta=PlaygroundProjectMeta(
+            slug="demo",
+            title="Demo",
+            domain="Demo",
+            short_description="A demo.",
+            difficulty="beginner",
+            estimated_minutes=30,
+            objectives=["Learn"],
+            order=1,
+            stages=["intro"],
+        ),
+        overview="# Demo\n",
+        stages=[stage],
+    )
+    return PlaygroundRegistry(PlaygroundBundle(projects={"demo": project}))
+
+
+def test_tree_visualization_from_events():
+    events = [
+        _tree_event(
+            {
+                "tree_nodes": [["t", "c"], ["t0", "a"]],
+                "tree_edges": [["t", "t0", "a"]],
+            }
+        )
+    ]
+    view = tree_visualization(events)
+    assert view is not None
+    assert view.type == "tree" and view.tree is not None
+    assert view.tree.nodes == [["t", "c"], ["t0", "a"]]
+    assert view.tree.edges == [["t", "t0", "a"]]
+
+
+def test_tree_visualization_prefers_last_snapshot():
+    events = [
+        _tree_event(
+            {
+                "tree_nodes": [["t", "root"]],
+                "tree_edges": [],
+            }
+        ),
+        _tree_event(
+            {
+                "tree_nodes": [["t", "root"], ["t0", "child"]],
+                "tree_edges": [["t", "t0", "c"]],
+            }
+        ),
+    ]
+    view = tree_visualization(events)
+    assert view == VisualizationView(
+        type="tree",
+        tree=TreeView(
+            nodes=[["t", "root"], ["t0", "child"]],
+            edges=[["t", "t0", "c"]],
+        ),
+    )
+
+
+def test_tree_visualization_missing_state_returns_none():
+    assert (
+        tree_visualization(
+            [_tree_event({}), _tree_event({"tree_nodes": [["t", "c"]]})]
+        )
+        is None
+    )
+    assert tree_visualization([]) is None
+
+
+def test_tree_visualization_over_64_nodes_returns_none():
+    nodes = [[f"n{index}", f"label{index}"] for index in range(65)]
+    events = [_tree_event({"tree_nodes": nodes, "tree_edges": []})]
+    assert tree_visualization(events) is None
+
+
+@pytest.mark.asyncio
+async def test_heap_stage_payload_is_none(setup):
+    db, _, settings = setup
+    registry = _demo_registry("heap", "def double(n):\n    return n * 2\n")
+    stage = registry.stage("demo", "intro")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.trace_stage("demo", "intro", stage.reference_code)
+        assert outcome.result.status == "ok"
+        assert outcome.visualization is None
+
+
+@pytest.mark.asyncio
+async def test_tree_stage_visualization_derived_after_trace(setup):
+    db, _, settings = setup
+    reference = (
+        "from playground_support import emit_event\n"
+        "\n"
+        "def double(n):\n"
+        "    emit_event(\n"
+        "        'node_added',\n"
+        "        state={\n"
+        "            'tree_nodes': [['t', '*'], ['t0', 'c']],\n"
+        "            'tree_edges': [['t', 't0', 'c']],\n"
+        "        },\n"
+        "    )\n"
+        "    return n * 2\n"
+    )
+    registry = _demo_registry("tree", reference)
+    stage = registry.stage("demo", "intro")
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.trace_stage("demo", "intro", stage.reference_code)
+        assert outcome.result.status == "ok"
+        assert outcome.visualization == VisualizationView(
+            type="tree",
+            tree=TreeView(
+                nodes=[["t", "*"], ["t0", "c"]],
+                edges=[["t", "t0", "c"]],
+            ),
+        )

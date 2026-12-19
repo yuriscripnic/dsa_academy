@@ -299,7 +299,7 @@ def _validate_stage(
                 f"expected {arity} args, got {len(scenario.args)} (stage {slug})"
             )
         _ensure_json(scenario.args, scenarios_path, f"scenario '{scenario.id}' args")
-    if meta.visualization is not None and not scenarios:
+    if meta.visualization == "graph" and not scenarios:
         raise PlaygroundContentError(
             f"{where}: visualization '{meta.visualization}' requires scenarios"
         )

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.content.schema import Difficulty, Hint, ParameterSpec, TestCase
 
-PlaygroundVisualization = Literal["graph"] | None
+PlaygroundVisualization = Literal["graph", "tree", "heap"] | None
 
 
 class PlaygroundScenario(BaseModel):

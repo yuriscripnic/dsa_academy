@@ -27,16 +27,22 @@ deterministic, authored curriculum.
 - Interview practice: a timed, pattern-hidden problem with a conversational
   interviewer, hint lockout, and a written report.
 - Reopening a problem restores the code from your last run or submission.
-- Algorithm Playground (Milestones 1–2): a project catalog and the Route
-  Planner project with three stages — graph representation, breadth-first
-  search, and depth-first search. Each stage has its own editor, visible and
-  hidden tests, and a four-level hint ladder plus reference. Stages with a
-  graph visualization (BFS and DFS) also provide predefined scenarios, custom
-  JSON inputs, and deterministic trace playback on an SVG graph. Playground
-  progress is persisted separately and never affects problem XP, mastery,
-  streaks, or attempts.
-- Everything except the mentor and conversational interviewer works offline;
-  the interview report falls back to run facts.
+- Algorithm Playground (Milestones 1–6): a project catalog with three projects
+  and 13 stages — **Route Planner** (`graph-representation`, `bfs`, `dfs`,
+  `weighted-graph`, `dijkstra`, `shortest-path`), **Search Engine**
+  (`linear-search`, `build-index`, `autocomplete`, `top-k`), and **Task
+  Scheduler** (`task-queue`, `cycle-detection`, `schedule`). Each stage has its
+  own editor, visible and hidden tests, and a four-level hint ladder plus
+  reference. Stages with a visualization support predefined scenarios, custom
+  JSON inputs, and deterministic trace playback on graph, tree, heap, or list
+  views. The Dijkstra stage includes a comparison panel that runs
+  content-authored approaches on the same dataset, and every stage offers an
+  optional streaming
+  stage coach. Playground progress and stage-coach messages persist separately
+  and never affect problem XP, mastery, streaks, or attempts.
+- Everything except the mentor, conversational interviewer, and Playground
+  stage coach works offline; the interview report falls back to run facts and
+  the stage coach shows a disabled state when no provider is configured.
 
 ## Direction and priorities
 
@@ -45,10 +51,9 @@ decided. Current priorities, in order:
 
 1. **Content expansion** — delivered 2026-12-10: six patterns and 38 problems.
 2. **Pattern multiple-choice trainer** — delivered 2026-12-10 as the Quiz page.
-3. **Algorithm Playground** — Milestones 1–2 delivered 2026-12-19:
-   catalog, Route Planner stages, deterministic traces, and graph
-   visualization. Later milestones (weighted graphs/Dijkstra and comparisons,
-   Playground tutor chat, more projects, more visualizations) are planned.
+3. **Algorithm Playground** — Milestones 1–6 delivered 2026-12-19: catalog,
+   three projects (13 stages), deterministic traces, graph/tree/heap/list
+   visualizations, algorithm comparison, and an optional stage coach.
 4. **Mentoring** — grow the optional tutor into an ongoing mentoring
    experience.
 5. **Interview simulation** — timed, no-hint practice with follow-ups,
@@ -58,8 +63,10 @@ Not current priorities: multi-user/auth, adaptive difficulty, reverse-
 engineering mode, analytics, and a containerized runner. The detailed
 statement lives in the product specification; the Playground design is
 [`docs/superpowers/specs/2026-12-19-algorithm-playground-design.md`](docs/superpowers/specs/2026-12-19-algorithm-playground-design.md)
-with the Milestones 1–2 plan at
-[`docs/superpowers/plans/2026-12-19-algorithm-playground-m1-m2.md`](docs/superpowers/plans/2026-12-19-algorithm-playground-m1-m2.md).
+with the plans at
+[`docs/superpowers/plans/2026-12-19-algorithm-playground-m1-m2.md`](docs/superpowers/plans/2026-12-19-algorithm-playground-m1-m2.md)
+and
+[`docs/superpowers/plans/2026-12-19-algorithm-playground-m3-m6.md`](docs/superpowers/plans/2026-12-19-algorithm-playground-m3-m6.md).
 
 ## Prerequisites
 
@@ -94,8 +101,8 @@ Open <http://127.0.0.1:8000>; the backend serves the built SPA.
 
 ## LLM configuration
 
-The mentor and interviewer use an OpenAI-compatible endpoint. The default is
-OpenCode Go with `deepseek-v4.1-flash`:
+The mentor, interviewer, and Playground stage coach use an OpenAI-compatible
+endpoint. The default is OpenCode Go with `deepseek-v4.1-flash`:
 
 ```bash
 export OPENCODE_API_KEY=...            # or DSA_OPENAI_API_KEY
@@ -113,11 +120,16 @@ available with `DSA_TUTOR_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`;
 When a provider is enabled, mentor chat sends the problem statement, pattern
 notes, revealed hints, your code, attempt summaries, and recent chat messages.
 The interviewer sends the problem, your code, attempt summaries, and the
-transcript. Hidden test details and the reference solution are never sent.
-Nothing goes to the provider unless you open the mentor or finish an
-interview.
+transcript. The Playground stage coach sends the project and stage context
+(objective, statement, constraints, entry point and complexities), revealed
+hints, your code, recent stage attempts, the current scenario, and recent stage
+chat messages. Hidden test details, hidden expected values, and the reference
+solution are never sent (the Playground reference is included only after hint
+level 5 has been revealed). Nothing goes to the provider unless you open the
+mentor, chat with a Playground stage coach, or finish an interview.
 
-Without a provider, the mentor reports itself as disabled and the interview
+Without a provider, the mentor reports itself as disabled, the Playground stage
+coach returns 503 ("not configured") and persists nothing, and the interview
 report uses run facts only.
 
 ## Security and privacy
@@ -130,8 +142,9 @@ report uses run facts only.
   your filesystem and network access. A container is the right choice if you
   ever execute untrusted submissions.
 - Hidden test inputs, expected values, and actual values are never returned to
-  the client or included in mentor or interview context. The same redaction
-  applies to Playground runs and traces.
+  the client or included in mentor, interview, or Playground stage-coach
+  context. The same redaction applies to Playground runs, traces, and
+  comparisons.
 - Playground code and traces run through the same isolated subprocess model
   with the same limits.
 - API keys come from the environment and are never stored in the database.
@@ -186,20 +199,75 @@ by stage and observing execution.
 - Routes: `/playground` (project catalog grouped by domain), `/playground/:project`
   (overview, objectives, prerequisites, stages, and Resume), and
   `/playground/:project/stages/:stage` (experiment workspace).
-- The first project is **Route Planner** with stages **Graph Representation**
-  (`build_adjacency`), **Breadth-First Search** (`bfs`), and **Depth-First
-  Search** (`dfs`).
+- Three projects and 13 stages:
+  - **Route Planner** (Graphs and Pathfinding): **Graph Representation**
+    (`graph-representation`), **Breadth-First Search** (`bfs`),
+    **Depth-First Search** (`dfs`), **Weighted Graph** (`weighted-graph`),
+    **Dijkstra** (`dijkstra`), and **Shortest Path** (`shortest-path`).
+  - **Search Engine** (Search and Retrieval): **Linear Search**
+    (`linear-search`), **Inverted Index** (`build-index`), **Autocomplete**
+    (`autocomplete`), and **Top-K** (`top-k`).
+  - **Task Scheduler** (Scheduling and Optimization): **Task Queue**
+    (`task-queue`), **Cycle Detection** (`cycle-detection`), and **Schedule**
+    (`schedule`).
 - In a stage workspace, **Run visible tests** executes visible cases, **Submit**
   runs all cases and completes the stage only when every case passes; hidden
   case inputs, expected values, actual values, and error messages never leave
   the server. Hints reveal strictly 1→5, where 5 is the reference solution.
-- Stages with `visualization: graph` (BFS and DFS) have a Trace panel: pick a
-  predefined scenario or enter a custom JSON array of arguments, run Trace, and
-  step/play through the recorded events on an SVG graph with speed control and
-  a timeline.
+- Stages with a visualization have a Trace panel: pick a predefined scenario
+  or enter a custom JSON array of arguments, run Trace, and step/play through
+  the recorded events with speed control and a timeline. Supported
+  visualization types are `graph` (edge weights plus distance labels,
+  priority-queue strip, and path highlighting), `tree` (trie-style nodes and
+  edges), `heap` (array as a binary tree plus slots), and `list` (array items
+  with pointer/index). The canvas dispatches on the stage's declared type and
+  falls back to "No visualization for this step" for unknown or missing
+  payloads.
+- Stages with authored comparisons (currently `dijkstra`) show a **Compare**
+  panel: choose two distinct approaches, a stage scenario as the identical
+  dataset, and the number of measured runs, then compare. Each approach's
+  theory column (authored time/space complexity) is shown separately from the
+  measured column (median end-to-end subprocess duration and median trace
+  event count). Each approach gets one unmeasured warm-up run plus `runs`
+  measured runs (1–10, default 5). The panel always shows the fixed note:
+  "Measured times are end-to-end subprocess times on this dataset; treat them
+  as observations, not proof. Theoretical complexity is separate. No approach
+  is universally faster." Approach source code is never returned to the
+  client.
+- Every stage has a **Stage coach** panel (optional streaming chat using the
+  configured tutor provider). Its context includes project/stage metadata,
+  revealed hints only, your code, recent attempts, the current scenario, and
+  recent stage messages — never hidden tests or hidden expected values, and
+  the reference solution only after hint level 5 was revealed. Guardrails: no
+  complete or pasteable implementation below hint level 5, never reveal beyond
+  the highest revealed hint, one question at a time, and the coach is not
+  authoritative about correctness. Clear messages with the panel's Clear button.
 - Playground progress (completed stages, independent completions, hint levels,
-  last code, and run/trace attempts) lives in its own `playground_*` tables. It
-  awards no XP and never changes problem mastery, streaks, or attempts.
+  last code, run/trace/compare attempts) lives in its own `playground_*`
+  tables; stage-coach messages live in `playground_tutor_messages`. Playground
+  activity awards no XP and never changes problem mastery, streaks, or attempts.
+
+### Playground API
+
+All routes are under `/api/playground`. Unknown project, stage, scenario, or
+approach → 404; invalid input → 422.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/projects` | Project catalog with progress |
+| GET | `/projects/{project}` | Project overview and stage list |
+| GET | `/projects/{project}/stages/{stage}` | Stage detail, examples, hints, scenarios, comparisons |
+| POST | `/projects/{project}/stages/{stage}/hints/{level}` | Reveal hint 1–5 (5 = reference) |
+| POST | `/projects/{project}/stages/{stage}/run` | Run visible (`mode: "run"`) or all (`mode: "submit"`) cases |
+| POST | `/projects/{project}/stages/{stage}/trace` | Run a scenario or custom JSON args with trace events |
+| POST | `/projects/{project}/stages/{stage}/compare` | Compare two approaches on one scenario |
+| POST | `/projects/{project}/stages/{stage}/chat` | Stage coach SSE stream (`delta`/`done`/`error`) |
+| DELETE | `/projects/{project}/stages/{stage}/messages` | Clear stage-coach history (204) |
+
+Hidden test details are redacted from run, trace, compare, and coach
+responses. Playground code and traces run through the same isolated subprocess
+model with the same limits (code 64 KiB, custom args 16,384 characters of
+compact JSON, graph inputs ≤64 nodes, trace events 1–2000 with default 500).
 
 ### Authoring Playground projects
 
@@ -214,12 +282,22 @@ stages/<stage>/
   hints.yaml            # levels 1-4
   tests.yaml            # >=2 visible and >=2 hidden cases
   scenarios.yaml        # required when visualization: graph
+  comparison.yaml       # optional: >=2 approach metadata entries
+  compare/<id>.py       # approach implementation for each comparison id
   starter.py            # initial editor content and commented emit_event calls
   reference.py          # must pass every case through the real runner
 ```
 
-Run `make validate-content` after editing; it validates problems and every
-Playground stage reference through the production runner.
+`visualization` is `null`, `graph`, `tree`, `heap`, or `list`. Scenarios are
+required for `graph` stages and for stages with comparisons. A comparison pair
+needs at least two unique approaches (`id`, `title`, `time_complexity`,
+`space_complexity`) whose implementation files define the stage function; the
+loader rejects missing or orphan approach files, unknown visualization types,
+duplicate comparison ids, and comparisons without scenarios.
+
+Run `make validate-content` after editing; it validates all problems and every
+Playground stage reference through the production runner and ends with
+`validated 38 reference solutions and 13 playground stages`.
 
 To visualize a stage, import the helper provided by the runner:
 
@@ -235,12 +313,25 @@ emit_event(
 )
 ```
 
-The graph renderer reads the optional `state` keys `visited`, `frontier`,
-`current`, and `edge` (status priority current → frontier → visited). The
-normal test harness provides a no-op `emit_event`, so the same reference code
-runs under tests and tracing. Tracing records at most 500 events by default
+The visualization canvas dispatches on the stage's declared `visualization`
+type and reads optional keys from each event's `state`; renderers tolerate
+absent or malformed values and coerce them rather than crashing:
+
+- `graph`: `visited: [id]`, `frontier: [id]`, `current: id | null`,
+  `edge: [u, v] | null`, plus `dist: {id: number}`, `pq: [[dist, id], ...]` in
+  heap-array order, `parent: {id: prev | null}`, and `path: [id, ...]`.
+  Status priority is current → frontier → visited.
+- `tree`: `tree_nodes: [[id, label], ...]`,
+  `tree_edges: [[parent, child, label], ...]`, `matches: [id]`, `current: id | null`.
+- `heap`: `heap: [[value, id], ...]` in array order, `popped: id | null`.
+- `list`: `current: id | null`, `matches: [id]`, `index: number | null`.
+
+The canonical contract also lives in
+`frontend/src/components/playground/traceState.ts`. The normal test harness
+provides a no-op `emit_event`, so the same reference code runs under tests and
+tracing. Tracing records at most 500 events by default
 (`DSA_PLAYGROUND_TRACE_LIMIT`, max 2000); custom JSON args are capped at 16,384
-characters of compact JSON and 64 graph nodes.
+characters of compact JSON, and graph/tree inputs and list items at 64.
 
 ## Project layout
 

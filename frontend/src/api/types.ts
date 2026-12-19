@@ -213,3 +213,115 @@ export interface InterviewSession {
   report: string | null;
   verdict: string | null;
 }
+
+export interface PlaygroundStageProgress {
+  completed: boolean;
+  completed_at: string | null;
+  independent_completed: boolean;
+  max_hint_level: number;
+  reference_revealed: boolean;
+}
+
+export interface PlaygroundStageSummary {
+  slug: string;
+  title: string;
+  order: number;
+  progress: PlaygroundStageProgress;
+}
+
+export interface PlaygroundProjectSummary {
+  slug: string;
+  title: string;
+  domain: string;
+  short_description: string;
+  difficulty: string;
+  estimated_minutes: number;
+  related_patterns: string[];
+  algorithms: string[];
+  stages_total: number;
+  stages_completed: number;
+  started: boolean;
+  completed: boolean;
+  resume_stage_slug: string | null;
+}
+
+export interface PlaygroundProjectDetail extends PlaygroundProjectSummary {
+  objectives: string[];
+  prerequisites: string[];
+  overview: string;
+  stages: PlaygroundStageSummary[];
+}
+
+export interface PlaygroundScenario {
+  id: string;
+  title: string;
+  description: string;
+  args: unknown[];
+}
+
+export interface PlaygroundStageDetail {
+  project_slug: string;
+  project_title: string;
+  slug: string;
+  title: string;
+  order: number;
+  objective: string;
+  statement: string;
+  constraints: string[];
+  exploration_questions: string[];
+  completion_criteria: string[];
+  function_name: string;
+  parameters: Parameter[];
+  return_type: string;
+  time_complexity: string;
+  space_complexity: string;
+  visualization: "graph" | null;
+  starter_code: string;
+  examples: Example[];
+  hints: Hint[];
+  reference_revealed: boolean;
+  reference_code: string | null;
+  progress: PlaygroundStageProgress;
+  last_code: string | null;
+  scenarios: PlaygroundScenario[];
+  prev_stage_slug: string | null;
+  next_stage_slug: string | null;
+}
+
+export interface TraceEvent {
+  step: number;
+  type: string;
+  ids: string[];
+  changes: Record<string, unknown>;
+  state: Record<string, unknown>;
+  explanation: string;
+}
+
+export interface PlaygroundGraph {
+  nodes: string[];
+  edges: string[][];
+}
+
+export interface PlaygroundVisualization {
+  type: string;
+  graph: PlaygroundGraph | null;
+}
+
+export interface PlaygroundRunResponse {
+  status: string;
+  cases: CaseResult[];
+  summary: RunSummary;
+  error: RunError | null;
+  progress: PlaygroundStageProgress;
+}
+
+export interface PlaygroundTraceResponse {
+  status: "ok" | "error" | "timeout";
+  result: unknown;
+  error: RunError | null;
+  events: TraceEvent[];
+  truncated: boolean;
+  event_limit: number;
+  visualization: PlaygroundVisualization | null;
+  progress: PlaygroundStageProgress;
+}

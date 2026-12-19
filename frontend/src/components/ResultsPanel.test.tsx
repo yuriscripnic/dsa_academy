@@ -57,6 +57,18 @@ test("offers a debrief when a handler is provided", () => {
   expect(onDebrief).toHaveBeenCalled();
 });
 
+test("hides the mistake picker when no classify handler is provided", () => {
+  render(
+    <ResultsPanel
+      status="failed"
+      mistakeType={null}
+      summary={{ total: 0, passed: 0, failed: 0, duration_ms: 0 }}
+      cases={[]}
+    />,
+  );
+  expect(screen.queryByText(/classify the mistake/i)).not.toBeInTheDocument();
+});
+
 test("renders a runner error message", () => {
   render(
     <ResultsPanel

@@ -1,0 +1,19 @@
+scenarios:
+  - id: city-center
+    title: City center
+    description: A small connected network with two branching routes from A.
+    args:
+      - {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}
+      - "A"
+  - id: two-islands
+    title: Two islands
+    description: Two disconnected roads; only the component containing A is reachable.
+    args:
+      - {"A": ["B"], "B": ["A"], "C": ["D"], "D": ["C"]}
+      - "A"
+  - id: branching-tree
+    title: Branching tree
+    description: A tree from A with two branches and a side branch under B.
+    args:
+      - {"A": ["B", "C"], "B": ["D", "E"], "C": ["F"], "D": [], "E": [], "F": []}
+      - "A"

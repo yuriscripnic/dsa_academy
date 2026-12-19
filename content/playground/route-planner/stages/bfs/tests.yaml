@@ -1,0 +1,49 @@
+cases:
+  - name: simple-branch
+    args:
+      - {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}
+      - "A"
+    expected: ["A", "B", "C", "D"]
+    visible: true
+  - name: line
+    args:
+      - {"1": ["2"], "2": ["1", "3"], "3": ["2", "4"], "4": ["3"]}
+      - "1"
+    expected: ["1", "2", "3", "4"]
+    visible: true
+  - name: disconnected
+    args:
+      - {"A": ["B"], "B": ["A"], "C": ["D"], "D": ["C"]}
+      - "A"
+    expected: ["A", "B"]
+    visible: false
+  - name: start-missing
+    args:
+      - {"A": ["B"], "B": ["A"]}
+      - "Z"
+    expected: []
+    visible: false
+  - name: isolated-start
+    args:
+      - {"A": [], "B": []}
+      - "A"
+    expected: ["A"]
+    visible: false
+  - name: diamond-order
+    args:
+      - {"S": ["A", "B"], "A": ["S", "C"], "B": ["S", "C"], "C": ["A", "B"]}
+      - "S"
+    expected: ["S", "A", "B", "C"]
+    visible: false
+  - name: cycle
+    args:
+      - {"A": ["B", "D"], "B": ["A", "C"], "C": ["B", "D"], "D": ["C", "A"]}
+      - "A"
+    expected: ["A", "B", "D", "C"]
+    visible: false
+  - name: empty-graph
+    args:
+      - {}
+      - "A"
+    expected: []
+    visible: false

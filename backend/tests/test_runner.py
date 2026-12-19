@@ -99,6 +99,20 @@ async def test_temp_directory_is_cleaned(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_solution_can_import_playground_support():
+    code = (
+        "from playground_support import emit_event\n"
+        "def double(n):\n"
+        "    emit_event('noop', ids=[n])\n"
+        "    return n * 2\n"
+    )
+    result = await SubprocessRunner().run(
+        code, [CaseSpec(name="two", args=[2], expected=4, visible=True)]
+    )
+    assert result.status == "passed"
+
+
+@pytest.mark.asyncio
 async def test_import_error_is_reported_as_fatal():
     result = await SubprocessRunner().run(
         "import definitely_missing_module\n\ndef f():\n    return 1\n",

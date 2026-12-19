@@ -1,0 +1,29 @@
+slug: dfs
+title: Depth-first search
+order: 3
+objective: >-
+  Return the nodes reachable from a start node in depth-first preorder,
+  visiting each node's neighbors in adjacency-list order.
+constraints:
+  - graph maps each node to its neighbors in adjacency-list order.
+  - Use depth-first preorder, recording a node when it is first visited.
+  - Only nodes reachable from start are included in the result.
+  - If start is not present in graph, return an empty list.
+exploration_questions:
+  - How does the visit order change when a node's neighbor order changes?
+  - Why do a recursive call and an explicit stack produce the same preorder?
+  - Compare this order with BFS on the branching tree scenario.
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The result lists each reachable node exactly once in depth-first preorder.
+  - A missing start node returns an empty list.
+function_name: dfs
+parameters:
+  - name: graph
+    type: dict[str, list[str]]
+  - name: start
+    type: str
+return_type: list[str]
+time_complexity: O(V + E)
+space_complexity: O(V)
+visualization: graph

@@ -1,0 +1,19 @@
+scenarios:
+  - id: city-center
+    title: City center
+    description: A small connected network with two branching routes from A.
+    args:
+      - {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}
+      - "A"
+  - id: two-islands
+    title: Two islands
+    description: Two disconnected roads; only the component containing A is reachable.
+    args:
+      - {"A": ["B"], "B": ["A"], "C": ["D"], "D": ["C"]}
+      - "A"
+  - id: ring-road
+    title: Ring road
+    description: A six-location ring that tests how BFS handles cycles.
+    args:
+      - {"A": ["B", "F"], "B": ["A", "C"], "C": ["B", "D"], "D": ["C", "E"], "E": ["D", "F"], "F": ["E", "A"]}
+      - "A"

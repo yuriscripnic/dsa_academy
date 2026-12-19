@@ -1,0 +1,19 @@
+hints:
+  - level: 1
+    text: >-
+      Think of the result as one entry per location, where each entry lists
+      every place that is one road away.
+  - level: 2
+    text: >-
+      Build a dictionary mapping each location to a set of neighbors so
+      duplicates disappear, then convert each set to a sorted list.
+  - level: 3
+    text: >-
+      For each road `[a, b]`, make sure both `a` and `b` exist as keys. If they
+      differ, add each to the other's neighbor set. Finally sort every
+      neighbor set.
+  - level: 4
+    text: >-
+      Pseudocode: `adj = {}`; for `a, b` in `connections`: ensure `adj[a]` and
+      `adj[b]` are sets; if `a != b`: add `b` to `adj[a]` and `a` to `adj[b]`;
+      return `{node: sorted(neighbors) for node, neighbors in adj.items()}`.

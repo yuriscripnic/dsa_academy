@@ -1,0 +1,28 @@
+slug: graph-representation
+title: Graph representation
+order: 1
+objective: >-
+  Convert a list of undirected road connections into a sorted, distinct
+  adjacency map with no self-loops.
+constraints:
+  - Every road [a, b] is undirected, so it connects both a to b and b to a.
+  - Every location that appears in any road must appear as a key, even if it ends up with no neighbors.
+  - Each neighbor list must be sorted and contain no duplicates.
+  - Self-loops [a, a] add no edge.
+  - Empty input returns an empty dictionary.
+exploration_questions:
+  - What happens if a self-loop is the only road mentioning a location?
+  - How does sorting each neighbor list make later traversal deterministic?
+  - Why might a set help while building the neighbor lists?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Each location appearing in a road is a key with a sorted, distinct neighbor list.
+  - Duplicate roads and self-loops do not change the result.
+function_name: build_adjacency
+parameters:
+  - name: connections
+    type: list[list[str]]
+return_type: dict[str, list[str]]
+time_complexity: O(E log E) time, where E is the number of roads
+space_complexity: O(V + E) space, where V is the number of locations
+visualization: null

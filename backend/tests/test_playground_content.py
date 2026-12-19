@@ -201,6 +201,21 @@ def test_rejects_unknown_visualization(tmp_path):
         load_playground(tmp_path)
 
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_loads_route_planner_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    assert set(bundle.projects) == {"route-planner"}
+    project = bundle.projects["route-planner"]
+    assert [stage.meta.slug for stage in project.stages] == [
+        "graph-representation",
+        "bfs",
+        "dfs",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+
+
 def test_rejects_non_identifier_function_name(tmp_path):
     write_fixture(tmp_path, stage={"function_name": "def"})
     with pytest.raises(PlaygroundContentError, match="identifier"):

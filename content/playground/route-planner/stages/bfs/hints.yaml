@@ -1,0 +1,20 @@
+hints:
+  - level: 1
+    text: >-
+      Explore the graph one layer at a time: visit all neighbors of the start
+      before moving on to neighbors of those neighbors.
+  - level: 2
+    text: >-
+      Use a queue to track the frontier and a set to remember nodes you have
+      already queued so cycles do not repeat work.
+  - level: 3
+    text: >-
+      Enqueue `start` and mark it seen. While the queue is not empty, dequeue a
+      node, append it to the result, then enqueue each unseen neighbor in
+      adjacency-list order.
+  - level: 4
+    text: >-
+      Pseudocode: if `start` not in `graph` return `[]`; `queue = deque([start])`,
+      `seen = {start}`, `order = []`; while `queue`: `node = queue.popleft()`,
+      append `node` to `order`; for `neighbor` in `graph[node]`: if `neighbor`
+      not in `seen`, add it to `seen` and append it to `queue`; return `order`.

@@ -1,0 +1,49 @@
+cases:
+  - name: chain
+    args:
+      - {"A": ["B"], "B": ["A", "C"], "C": ["B", "D"], "D": ["C"]}
+      - "A"
+    expected: ["A", "B", "C", "D"]
+    visible: true
+  - name: two-branches
+    args:
+      - {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}
+      - "A"
+    expected: ["A", "B", "D", "C"]
+    visible: true
+  - name: depth-first-order
+    args:
+      - {"A": ["B", "C"], "B": ["D"], "C": ["E"], "D": [], "E": []}
+      - "A"
+    expected: ["A", "B", "D", "C", "E"]
+    visible: false
+  - name: start-missing
+    args:
+      - {"A": ["B"], "B": ["A"]}
+      - "Z"
+    expected: []
+    visible: false
+  - name: isolated-start
+    args:
+      - {"A": [], "B": []}
+      - "A"
+    expected: ["A"]
+    visible: false
+  - name: disconnected
+    args:
+      - {"A": ["B"], "B": ["A"], "C": ["D"], "D": ["C"]}
+      - "A"
+    expected: ["A", "B"]
+    visible: false
+  - name: cycle
+    args:
+      - {"A": ["B", "D"], "B": ["A", "C"], "C": ["B", "D"], "D": ["C", "A"]}
+      - "A"
+    expected: ["A", "B", "C", "D"]
+    visible: false
+  - name: diamond
+    args:
+      - {"S": ["A", "B"], "A": ["S", "C"], "B": ["S", "C"], "C": ["A", "B"]}
+      - "S"
+    expected: ["S", "A", "C", "B"]
+    visible: false

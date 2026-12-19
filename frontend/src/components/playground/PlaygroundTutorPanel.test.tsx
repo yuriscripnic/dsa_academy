@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 
+import * as api from "../../api/client";
+import type { Config } from "../../api/types";
 import { streamSse } from "../../lib/sse";
 import type { SseEvent } from "../../lib/sse";
 import { PlaygroundTutorPanel } from "./PlaygroundTutorPanel";
@@ -12,26 +15,65 @@ const CHAT_PATH = "/api/playground/projects/route-planner/stages/bfs/chat";
 const MESSAGES_PATH =
   "/api/playground/projects/route-planner/stages/bfs/messages";
 
+type PanelProps = {
+  projectSlug: string;
+  stageSlug: string;
+  code: string;
+  scenarioId: string | null;
+};
+
+const DEFAULT_PROPS: PanelProps = {
+  projectSlug: "route-planner",
+  stageSlug: "bfs",
+  code: "def bfs(graph, start):\n    pass\n",
+  scenarioId: "city-center",
+};
+
+const QUICK_PROMPTS = [
+  "Explain what my code is doing wrong.",
+  "Suggest an experiment for this stage.",
+  "Why is my result wrong?",
+  "Help me debug my failing test.",
+];
+
+function makeClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 0 } },
+  });
+}
+
+function mockConfig(tutorEnabled = true) {
+  const config: Config = {
+    tutor_enabled: tutorEnabled,
+    tutor_provider: "test",
+    tutor_model: "test",
+    app_version: "test",
+  };
+  return vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/config") {
+      return config;
+    }
+    throw new Error(`unexpected GET ${path}`);
+  });
+}
+
 function renderPanel(
-  overrides: Partial<{
-    projectSlug: string;
-    stageSlug: string;
-    code: string;
-    scenarioId: string | null;
-  }> = {},
+  overrides: Partial<PanelProps> = {},
+  {
+    tutorEnabled = true,
+    client = makeClient(),
+  }: { tutorEnabled?: boolean; client?: QueryClient } = {},
 ) {
+  mockConfig(tutorEnabled);
   return render(
-    <PlaygroundTutorPanel
-      projectSlug="route-planner"
-      stageSlug="bfs"
-      code={"def bfs(graph, start):\n    pass\n"}
-      scenarioId="city-center"
-      {...overrides}
-    />,
+    <QueryClientProvider client={client}>
+      <PlaygroundTutorPanel {...DEFAULT_PROPS} {...overrides} />
+    </QueryClientProvider>,
   );
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   streamMock.mockReset();
 });
@@ -40,7 +82,8 @@ test("sends chat with code and scenario id", async () => {
   streamMock.mockResolvedValue(undefined);
   renderPanel({ scenarioId: "city-center" });
 
-  fireEvent.change(screen.getByRole("textbox"), {
+  const input = await screen.findByRole("textbox");
+  fireEvent.change(input, {
     target: { value: "Why is my result wrong?" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -66,7 +109,7 @@ test("renders streamed deltas and done", async () => {
   });
   renderPanel();
 
-  const input = screen.getByRole("textbox");
+  const input = await screen.findByRole("textbox");
   fireEvent.change(input, { target: { value: "help" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
@@ -85,7 +128,7 @@ test("disables input while streaming and renders markdown", async () => {
   });
   renderPanel();
 
-  const input = screen.getByRole("textbox");
+  const input = await screen.findByRole("textbox");
   fireEvent.change(input, { target: { value: "explain" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await waitFor(() => expect(onEvent).toBeDefined());
@@ -111,7 +154,8 @@ test("renders unavailable state on 503", async () => {
   );
   renderPanel();
 
-  fireEvent.change(screen.getByRole("textbox"), {
+  const input = await screen.findByRole("textbox");
+  fireEvent.change(input, {
     target: { value: "hello" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -119,6 +163,50 @@ test("renders unavailable state on 503", async () => {
   const unavailable = await screen.findByTestId("tutor-unavailable");
   expect(unavailable).toHaveTextContent(
     "Tutor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY to enable coaching.",
+  );
+});
+
+test("renders unavailable state from config without history or chat requests", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  renderPanel({}, { tutorEnabled: false });
+
+  const unavailable = await screen.findByTestId("tutor-unavailable");
+  expect(unavailable).toHaveTextContent(
+    "Tutor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY to enable coaching.",
+  );
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(streamMock).not.toHaveBeenCalled();
+});
+
+test("renders all quick prompts when config enables the tutor", async () => {
+  mockHistory({});
+  renderPanel();
+  const configGet = vi.mocked(api.apiGet);
+
+  expect(await screen.findByRole("textbox")).toBeInTheDocument();
+  await waitFor(() => expect(configGet).toHaveBeenCalledWith("/api/config"));
+  expect(screen.getByTestId("playground-tutor-panel")).toBeInTheDocument();
+  for (const prompt of QUICK_PROMPTS) {
+    expect(screen.getByRole("button", { name: prompt })).toBeInTheDocument();
+  }
+  expect(screen.queryByTestId("tutor-unavailable")).not.toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Help me debug my failing test." }),
+  );
+  await waitFor(() =>
+    expect(streamMock).toHaveBeenCalledWith(
+      CHAT_PATH,
+      {
+        message: "Help me debug my failing test.",
+        code: DEFAULT_PROPS.code,
+        scenario_id: "city-center",
+      },
+      expect.any(Function),
+    ),
   );
 });
 
@@ -131,7 +219,8 @@ test("clear deletes messages", async () => {
   vi.stubGlobal("fetch", fetchMock);
   renderPanel();
 
-  fireEvent.change(screen.getByRole("textbox"), {
+  const input = await screen.findByRole("textbox");
+  fireEvent.change(input, {
     target: { value: "question" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -257,16 +346,19 @@ test("refetches history when stage location changes", async () => {
       },
     ],
   });
-  const { rerender } = renderPanel();
+  const client = makeClient();
+  const { rerender } = renderPanel({}, { client });
   expect(await screen.findByText("BFS history")).toBeInTheDocument();
 
   rerender(
-    <PlaygroundTutorPanel
-      projectSlug="route-planner"
-      stageSlug="dfs"
-      code={"def dfs(graph, start):\n    pass\n"}
-      scenarioId="city-center"
-    />,
+    <QueryClientProvider client={client}>
+      <PlaygroundTutorPanel
+        projectSlug="route-planner"
+        stageSlug="dfs"
+        code={"def dfs(graph, start):\n    pass\n"}
+        scenarioId="city-center"
+      />
+    </QueryClientProvider>,
   );
 
   expect(await screen.findByText("DFS history")).toBeInTheDocument();
@@ -283,20 +375,24 @@ test("ignores stale stream after stage change", async () => {
       finishOld = resolve;
     });
   });
-  const { rerender } = renderPanel();
-  fireEvent.change(screen.getByRole("textbox"), {
+  const client = makeClient();
+  const { rerender } = renderPanel({}, { client });
+  const input = await screen.findByRole("textbox");
+  fireEvent.change(input, {
     target: { value: "help" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await waitFor(() => expect(oldOnEvent).toBeDefined());
 
   rerender(
-    <PlaygroundTutorPanel
-      projectSlug="route-planner"
-      stageSlug="dfs"
-      code={"def dfs(graph, start):\n    pass\n"}
-      scenarioId="city-center"
-    />,
+    <QueryClientProvider client={client}>
+      <PlaygroundTutorPanel
+        projectSlug="route-planner"
+        stageSlug="dfs"
+        code={"def dfs(graph, start):\n    pass\n"}
+        scenarioId="city-center"
+      />
+    </QueryClientProvider>,
   );
 
   await act(async () => {

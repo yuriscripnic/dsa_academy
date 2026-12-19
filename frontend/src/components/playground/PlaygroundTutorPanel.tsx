@@ -3,12 +3,14 @@ import type { FormEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { useConfig } from "../../hooks/queries";
 import { usePlaygroundTutorStream } from "../../hooks/usePlaygroundTutorStream";
 
 const QUICK_PROMPTS = [
   "Explain what my code is doing wrong.",
   "Suggest an experiment for this stage.",
   "Why is my result wrong?",
+  "Help me debug my failing test.",
 ];
 
 interface PlaygroundTutorPanelProps {
@@ -18,7 +20,47 @@ interface PlaygroundTutorPanelProps {
   scenarioId: string | null;
 }
 
-export function PlaygroundTutorPanel({
+function TutorUnavailable() {
+  return (
+    <section
+      data-testid="tutor-unavailable"
+      className="rounded-xl border border-white/10 bg-panel p-4"
+    >
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+        Stage coach
+      </h2>
+      <p className="mt-2 text-sm text-muted">
+        Tutor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY to
+        enable coaching.
+      </p>
+    </section>
+  );
+}
+
+export function PlaygroundTutorPanel(props: PlaygroundTutorPanelProps) {
+  const config = useConfig();
+
+  if (config.isPending) {
+    return (
+      <section className="rounded-xl border border-white/10 bg-panel p-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+          Stage coach
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          Checking tutor configuration…
+        </p>
+      </section>
+    );
+  }
+
+  if (config.data?.tutor_enabled === false) {
+    return <TutorUnavailable />;
+  }
+
+  return <ActiveTutorPanel {...props} />;
+}
+
+function ActiveTutorPanel({
   projectSlug,
   stageSlug,
   code,
@@ -29,20 +71,7 @@ export function PlaygroundTutorPanel({
   const [draft, setDraft] = useState("");
 
   if (error?.toLowerCase().includes("not configured")) {
-    return (
-      <section
-        data-testid="tutor-unavailable"
-        className="rounded-xl border border-white/10 bg-panel p-4"
-      >
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-          Stage coach
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          Tutor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY
-          to enable coaching.
-        </p>
-      </section>
-    );
+    return <TutorUnavailable />;
   }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {

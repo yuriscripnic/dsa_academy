@@ -1,0 +1,34 @@
+hints:
+  - level: 1
+    text: >-
+      Repeatedly pick a task whose prerequisites are all done. When several
+      tasks are ready, take the highest priority one.
+  - level: 2
+    text: >-
+      Track each task's remaining prerequisites and keep ready tasks in a
+      min-heap of `(-priority, task)` tuples so ties break alphabetically.
+      When a task is scheduled, update the tasks that depend on it.
+  - level: 3
+    text: >-
+      The task set is every key of `prereqs` plus any task named only as a
+      prerequisite. Build a map from each prerequisite to the tasks that depend
+      on it. Start with every task whose prerequisite list is empty pushed onto
+      the heap.
+      While the heap is not empty, pop the best ready task, append it to the
+      schedule, and for each dependent remove this task from its remaining
+      prerequisites; push the dependent when its remaining set becomes empty.
+      If the heap empties before every task is scheduled, a cycle blocks the
+      schedule, so return `[]`.
+  - level: 4
+    text: >-
+      Pseudocode: collect every task key and every referenced prerequisite into
+      `tasks`; `remaining = {task: set(prereqs.get(task, [])) for task in
+      tasks}`; build `dependents[prereq].append(task)` for each task in
+      `tasks` order; `heap = []`; for each task with empty remaining:
+      `heappush(heap, (-priorities.get(task, 0), task))`; `order = []`; while
+      `heap`: pop `(-p, task)`, append `task`; for `dependent` in
+      `dependents[task]`: remove `task` from `remaining[dependent]`; if empty:
+      push `dependent`; if `len(order) < len(tasks)`: return `[]`; return
+      `order`. Emit `state = {"visited": order, "frontier": ready task ids,
+      "current": task, "edge": [task, dependent] or None, "pq": [[priority,
+      task], ...]}`.

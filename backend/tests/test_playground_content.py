@@ -252,7 +252,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_loads_route_planner_content():
     bundle = load_playground(ROOT / "content" / "playground")
-    assert set(bundle.projects) == {"route-planner", "search-engine"}
+    assert set(bundle.projects) == {
+        "route-planner",
+        "search-engine",
+        "task-scheduler",
+    }
     project = bundle.projects["route-planner"]
     assert [stage.meta.slug for stage in project.stages] == [
         "graph-representation",
@@ -282,6 +286,37 @@ def test_loads_search_engine_content():
         None,
         "tree",
         "heap",
+    ]
+
+
+def test_loads_task_scheduler_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["task-scheduler"]
+    assert project.meta.order == 3
+    assert project.meta.domain == "Scheduling and Optimization"
+    assert [stage.meta.slug for stage in project.stages] == [
+        "task-queue",
+        "cycle-detection",
+        "schedule",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        "heap",
+        "graph",
+        "graph",
+    ]
+
+
+def test_task_scheduler_stages_have_scenarios_for_graph():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {stage.meta.slug: stage for stage in bundle.projects["task-scheduler"].stages}
+    assert [scenario.id for scenario in stages["cycle-detection"].scenarios] == [
+        "clean-dag",
+        "blocked-cycle",
+    ]
+    assert [scenario.id for scenario in stages["schedule"].scenarios] == [
+        "release-train",
+        "blocked-cycle",
     ]
 
 

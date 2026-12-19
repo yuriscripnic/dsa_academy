@@ -1,0 +1,13 @@
+scenarios:
+  - id: release-train
+    title: Release train
+    description: A diamond dependency graph where priority decides between two ready release tasks.
+    args:
+      - {"d": ["b", "c"], "b": ["a"], "c": ["a"], "a": []}
+      - {"a": 1, "b": 2, "c": 3, "d": 4}
+  - id: blocked-cycle
+    title: Blocked cycle
+    description: Two tasks that wait on each other, leaving nothing ready to schedule.
+    args:
+      - {"a": ["b"], "b": ["a"]}
+      - {}

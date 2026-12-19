@@ -1,0 +1,49 @@
+cases:
+  - name: linear
+    args:
+      - {"b": ["a"], "c": ["b"]}
+      - {"c": 5}
+    expected: ["a", "b", "c"]
+    visible: true
+  - name: priority-picks
+    args:
+      - {"a": [], "b": [], "c": ["a", "b"]}
+      - {"a": 1, "b": 3}
+    expected: ["b", "a", "c"]
+    visible: true
+  - name: empty
+    args:
+      - {}
+      - {}
+    expected: []
+    visible: false
+  - name: cycle
+    args:
+      - {"a": ["b"], "b": ["a"]}
+      - {}
+    expected: []
+    visible: false
+  - name: default-priority
+    args:
+      - {"a": [], "b": []}
+      - {}
+    expected: ["a", "b"]
+    visible: false
+  - name: missing-task-in-priorities
+    args:
+      - {"x": [], "y": []}
+      - {"y": 2}
+    expected: ["y", "x"]
+    visible: false
+  - name: diamond
+    args:
+      - {"d": ["b", "c"], "b": ["a"], "c": ["a"], "a": []}
+      - {"a": 1, "b": 2, "c": 3, "d": 4}
+    expected: ["a", "c", "b", "d"]
+    visible: false
+  - name: independent-tasks
+    args:
+      - {"a": [], "b": [], "c": []}
+      - {"a": 1, "b": 3, "c": 2}
+    expected: ["b", "c", "a"]
+    visible: false

@@ -1,0 +1,32 @@
+slug: schedule
+title: Priority schedule
+order: 3
+objective: >-
+  Produce a valid task schedule with Kahn's algorithm and a priority queue,
+  choosing the highest-priority ready task with alphabetical ties.
+constraints:
+  - prereqs maps each task to the tasks that must run before it.
+  - A task is ready when every prerequisite has already been scheduled.
+  - Tasks named only as prerequisites also appear in the schedule.
+  - Among ready tasks, choose the highest integer priority; break ties alphabetically.
+  - A task missing from priorities has priority 0.
+  - Return [] when tasks remain but none is ready because of a dependency cycle.
+  - Return [] for empty prereqs.
+exploration_questions:
+  - Why must a priority choice happen only among tasks whose prerequisites are done?
+  - How does Kahn's algorithm detect a dependency cycle without a separate DFS?
+  - Why does the ready queue store (-priority, task) pairs?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Ready tasks are chosen by priority with alphabetical ties, and cycles return [].
+  - Every trace event carries visited, frontier, current, edge, and pq state.
+function_name: schedule
+parameters:
+  - name: prereqs
+    type: dict[str, list[str]]
+  - name: priorities
+    type: dict[str, int]
+return_type: list[str]
+time_complexity: O((V + E) log V)
+space_complexity: O(V + E)
+visualization: graph

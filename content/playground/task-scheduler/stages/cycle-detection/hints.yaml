@@ -1,0 +1,27 @@
+hints:
+  - level: 1
+    text: >-
+      Walk dependency edges with depth-first search and watch for a path that
+      leads back to a task already on the current path.
+  - level: 2
+    text: >-
+      Track each task's state as unvisited, active (on the current DFS path),
+      or finished. Seeing an edge to an active task means you found a cycle.
+  - level: 3
+    text: >-
+      Keep the active path as a list. On entering a task, mark it active and
+      append it to the path; for each prerequisite in order, recurse if it is
+      unvisited and report a cycle if it is active by slicing the path from
+      that prerequisite onward and appending it again. When finished, pop the
+      task from the path and mark it done.
+  - level: 4
+    text: >-
+      Pseudocode: `mark = {}`, `active = []`; define `visit(node)`: set
+      `mark[node] = active`, append `node` to `active`; for `neighbor` in
+      `prereqs.get(node, [])`: if `mark.get(neighbor) == active`: return
+      `active[active.index(neighbor):] + [neighbor]`; if `neighbor` is
+      unvisited and `visit(neighbor)` returns a cycle: return it; pop `node`
+      from `active`; set `mark[node] = done`; return `None`. For each key in
+      `prereqs`: if unvisited and `visit(key)` finds a cycle, return it; return
+      `[]`. Emit events with `state = {"visited": [...], "frontier":
+      active, "current": node or None, "edge": [node, neighbor] or None}`.

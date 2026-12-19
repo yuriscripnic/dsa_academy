@@ -28,10 +28,11 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 2
+    assert len(projects) == 3
     assert [project["slug"] for project in projects] == [
         "route-planner",
         "search-engine",
+        "task-scheduler",
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
@@ -55,6 +56,28 @@ async def test_catalog_and_project_detail(client):
         "Inverted index",
         "Trie",
         "Top-K selection",
+    ]
+
+    scheduler = projects[2]
+    assert scheduler["slug"] == "task-scheduler"
+    assert scheduler["title"] == "Task Scheduler"
+    assert scheduler["domain"] == "Scheduling and Optimization"
+    assert scheduler["difficulty"] == "intermediate"
+    assert scheduler["estimated_minutes"] == 70
+    assert scheduler["stages_total"] == 3
+    assert scheduler["stages_completed"] == 0
+    assert scheduler["started"] is False
+    assert scheduler["completed"] is False
+    assert scheduler["resume_stage_slug"] == "task-queue"
+    assert scheduler["related_patterns"] == [
+        "Heaps",
+        "Topological sort",
+        "Graph traversal",
+    ]
+    assert scheduler["algorithms"] == [
+        "Priority queue",
+        "Cycle detection",
+        "Kahn's algorithm",
     ]
 
     detail = (await client.get(PROJECT)).json()
@@ -81,6 +104,21 @@ async def test_catalog_and_project_detail(client):
         "build-index",
         "autocomplete",
         "top-k",
+    ]
+
+    scheduler_detail = (
+        await client.get("/api/playground/projects/task-scheduler")
+    ).json()
+    assert scheduler_detail["overview"].strip()
+    assert scheduler_detail["objectives"]
+    assert scheduler_detail["prerequisites"] == [
+        "Python dictionaries and lists",
+        "Big-O basics",
+    ]
+    assert [stage["slug"] for stage in scheduler_detail["stages"]] == [
+        "task-queue",
+        "cycle-detection",
+        "schedule",
     ]
 
 

@@ -1,0 +1,16 @@
+slug: task-scheduler
+title: Task Scheduler
+domain: Scheduling and Optimization
+short_description: Build the scheduling engine that orders tasks by priority and dependencies.
+difficulty: intermediate
+estimated_minutes: 70
+objectives:
+  - Dispatch tasks from a priority queue with deterministic alphabetical tie-breaking.
+  - Detect dependency cycles in a task graph with depth-first search.
+  - Compute a dependency-respecting schedule with Kahn's algorithm and a priority queue.
+  - Keep every scheduling decision deterministic by following input and adjacency order.
+related_patterns: [Heaps, Topological sort, Graph traversal]
+algorithms: [Priority queue, Cycle detection, Kahn's algorithm]
+prerequisites: [Python dictionaries and lists, Big-O basics]
+order: 3
+stages: [task-queue, cycle-detection, schedule]

@@ -1,0 +1,41 @@
+cases:
+  - name: two-tasks
+    args:
+      - {"email": 1, "backup": 3}
+    expected: ["backup", "email"]
+    visible: true
+  - name: tie-alphabetical
+    args:
+      - {"b": 2, "a": 2}
+    expected: ["a", "b"]
+    visible: true
+  - name: empty
+    args:
+      - {}
+    expected: []
+    visible: false
+  - name: single
+    args:
+      - {"a": 1}
+    expected: ["a"]
+    visible: false
+  - name: priorities-desc
+    args:
+      - {"x": 5, "y": 9, "z": 1}
+    expected: ["y", "x", "z"]
+    visible: false
+  - name: all-equal
+    args:
+      - {"c": 1, "b": 1, "a": 1}
+    expected: ["a", "b", "c"]
+    visible: false
+  - name: negative-priority
+    args:
+      - {"a": -1, "b": 0}
+    expected: ["b", "a"]
+    visible: false
+  - name: large-values
+    args:
+      - {"m": 100, "n": 100, "o": 99}
+    expected: ["m", "n", "o"]
+    visible: false

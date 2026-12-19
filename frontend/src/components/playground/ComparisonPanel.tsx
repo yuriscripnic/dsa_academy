@@ -24,6 +24,20 @@ function statusLabel(approach: PlaygroundApproachResult): string {
   return parts.length > 0 ? parts.join(" ") : "ok";
 }
 
+function stableSerialize(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value) ?? "undefined";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableSerialize(item)).join(",")}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const entries = Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableSerialize(record[key])}`);
+  return `{${entries.join(",")}}`;
+}
+
 function CompareSelect({
   label,
   value,
@@ -93,8 +107,8 @@ export function ComparisonPanel({ stage }: { stage: PlaygroundStageDetail }) {
   const sameResult =
     response !== null &&
     response.approaches.length >= 2 &&
-    JSON.stringify(response.approaches[0].result) ===
-      JSON.stringify(response.approaches[1].result);
+    stableSerialize(response.approaches[0].result) ===
+      stableSerialize(response.approaches[1].result);
 
   return (
     <section

@@ -197,6 +197,29 @@ test("renders non-ok status, truncation, and same-result verdict", async () => {
   );
 });
 
+test("treats results with different key order as the same result", async () => {
+  mockPost(async () => ({
+    ...COMPARISON,
+    approaches: [
+      {
+        ...COMPARISON.approaches[0],
+        result: { A: 0, B: 1, C: { D: 2, E: 3 } },
+      },
+      {
+        ...COMPARISON.approaches[1],
+        result: { C: { E: 3, D: 2 }, B: 1, A: 0 },
+      },
+    ],
+  }));
+  renderPanel();
+
+  fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+
+  expect(await screen.findByTestId("comparison-verdict")).toHaveTextContent(
+    "Same result",
+  );
+});
+
 test("renders note and error state", async () => {
   mockPost(async () => COMPARISON);
   const first = renderPanel();

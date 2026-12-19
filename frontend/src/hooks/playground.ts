@@ -7,6 +7,7 @@ import {
 import * as api from "../api/client";
 import type {
   Hint,
+  PlaygroundComparisonResult,
   PlaygroundProjectDetail,
   PlaygroundProjectSummary,
   PlaygroundRunResponse,
@@ -109,6 +110,36 @@ export function useTracePlaygroundStage(
           scenario_id: scenarioId ?? null,
           args: args ?? null,
           event_limit: eventLimit ?? null,
+        },
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+export function useComparePlaygroundStage(
+  projectSlug: string,
+  stageSlug: string,
+) {
+  const invalidate = useInvalidatePlaygroundStage(projectSlug, stageSlug);
+  return useMutation({
+    mutationFn: ({
+      approachA,
+      approachB,
+      datasetId,
+      runs,
+    }: {
+      approachA: string;
+      approachB: string;
+      datasetId: string;
+      runs: number;
+    }) =>
+      api.apiPost<PlaygroundComparisonResult>(
+        `/api/playground/projects/${projectSlug}/stages/${stageSlug}/compare`,
+        {
+          approach_a: approachA,
+          approach_b: approachB,
+          dataset_id: datasetId,
+          runs,
         },
       ),
     onSuccess: invalidate,

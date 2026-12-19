@@ -259,6 +259,30 @@ export interface PlaygroundScenario {
   args: unknown[];
 }
 
+export interface PlaygroundComparisonApproach {
+  id: string;
+  title: string;
+  time_complexity: string;
+  space_complexity: string;
+}
+
+export interface PlaygroundApproachResult extends PlaygroundComparisonApproach {
+  status: "ok" | "error" | "timeout";
+  runs: number;
+  median_ms: number;
+  median_events: number;
+  result: unknown;
+  truncated: boolean;
+}
+
+export interface PlaygroundComparisonResult {
+  dataset_id: string;
+  dataset_title: string;
+  dataset_args: unknown[];
+  approaches: PlaygroundApproachResult[];
+  note: string;
+}
+
 export interface PlaygroundStageDetail {
   project_slug: string;
   project_title: string;
@@ -284,6 +308,7 @@ export interface PlaygroundStageDetail {
   progress: PlaygroundStageProgress;
   last_code: string | null;
   scenarios: PlaygroundScenario[];
+  comparison: PlaygroundComparisonApproach[];
   prev_stage_slug: string | null;
   next_stage_slug: string | null;
 }

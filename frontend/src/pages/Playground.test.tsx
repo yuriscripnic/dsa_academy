@@ -51,6 +51,7 @@ const STAGE: PlaygroundStageDetail = {
   progress: NO_PROGRESS,
   last_code: null,
   scenarios: [],
+  comparison: [],
   prev_stage_slug: null,
   next_stage_slug: null,
 };

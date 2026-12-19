@@ -80,6 +80,7 @@ const STAGE: PlaygroundStageDetail = {
       args: [{ A: ["B"], B: ["A"] }, "A"],
     },
   ],
+  comparison: [],
   prev_stage_slug: "graph-representation",
   next_stage_slug: "dfs",
 };
@@ -618,6 +619,41 @@ test("test_reset_template_clears_trace", async () => {
   expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
     "raise NotImplementedError",
   );
+});
+
+test("test_workspace_renders_comparison_panel_when_available", async () => {
+  mockStage({
+    ...STAGE,
+    slug: "dijkstra",
+    comparison: [
+      {
+        id: "dijkstra",
+        title: "Dijkstra (heapq)",
+        time_complexity: "O((V + E) log V)",
+        space_complexity: "O(V)",
+      },
+      {
+        id: "bfs-hops",
+        title: "BFS hop count",
+        time_complexity: "O(V + E)",
+        space_complexity: "O(V)",
+      },
+    ],
+  });
+  const first = renderWorkspace();
+  expect(await screen.findByTestId("comparison-panel")).toBeInTheDocument();
+  first.unmount();
+
+  mockStage(STAGE);
+  renderWorkspace();
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(
+    screen.queryByTestId("comparison-panel"),
+  ).not.toBeInTheDocument();
 });
 
 test("test_stage_without_visualization_hides_trace_panel", async () => {

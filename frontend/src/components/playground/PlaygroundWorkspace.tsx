@@ -16,6 +16,7 @@ import { EmptyState } from "../EmptyState";
 import { HintLadder } from "../HintLadder";
 import { ResultsPanel } from "../ResultsPanel";
 import { RunControls } from "../RunControls";
+import { ComparisonPanel } from "./ComparisonPanel";
 import { StageBrief } from "./StageBrief";
 import { TracePanel } from "./TracePanel";
 
@@ -225,6 +226,9 @@ function WorkspaceContent({
               </div>
             ) : null}
           </div>
+          {stage.comparison.length > 0 ? (
+            <ComparisonPanel stage={stage} />
+          ) : null}
         </div>
       </div>
     </div>

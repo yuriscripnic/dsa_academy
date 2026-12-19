@@ -28,13 +28,14 @@ async def _reference_code(client, stage="bfs"):
 
 async def test_catalog_and_project_detail(client):
     projects = (await client.get("/api/playground/projects")).json()
-    assert len(projects) == 5
+    assert len(projects) == 6
     assert [project["slug"] for project in projects] == [
         "route-planner",
         "search-engine",
         "task-scheduler",
         "telemetry-lab",
         "budget-planner",
+        "puzzle-solver",
     ]
     summary = projects[0]
     assert summary["slug"] == "route-planner"
@@ -127,6 +128,27 @@ async def test_catalog_and_project_detail(client):
         "Cost climb",
     ]
 
+    puzzle = projects[5]
+    assert puzzle["slug"] == "puzzle-solver"
+    assert puzzle["title"] == "Puzzle Solver"
+    assert puzzle["domain"] == "Search and Retrieval"
+    assert puzzle["difficulty"] == "intermediate"
+    assert puzzle["estimated_minutes"] == 70
+    assert puzzle["stages_total"] == 3
+    assert puzzle["stages_completed"] == 0
+    assert puzzle["started"] is False
+    assert puzzle["completed"] is False
+    assert puzzle["resume_stage_slug"] == "subset-claims"
+    assert puzzle["related_patterns"] == [
+        "Backtracking",
+        "Depth-first search",
+    ]
+    assert puzzle["algorithms"] == [
+        "Subset generation",
+        "Permutations",
+        "N-queens",
+    ]
+
     detail = (await client.get(PROJECT)).json()
     assert detail["overview"].strip()
     assert detail["objectives"]
@@ -198,6 +220,21 @@ async def test_catalog_and_project_detail(client):
         "grid-routes",
         "pack-budget",
         "ladder-cost",
+    ]
+
+    puzzle_detail = (
+        await client.get("/api/playground/projects/puzzle-solver")
+    ).json()
+    assert puzzle_detail["overview"].strip()
+    assert puzzle_detail["objectives"]
+    assert puzzle_detail["prerequisites"] == [
+        "Python lists",
+        "Recursion basics",
+    ]
+    assert [stage["slug"] for stage in puzzle_detail["stages"]] == [
+        "subset-claims",
+        "permute-schedules",
+        "queen-guards",
     ]
 
 

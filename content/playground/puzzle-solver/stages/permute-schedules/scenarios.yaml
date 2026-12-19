@@ -1,0 +1,11 @@
+scenarios:
+  - id: two-items
+    title: Two items
+    description: Two distinct items where each ordering places candidates in input order.
+    args:
+      - ["a", "b"]
+  - id: three-items
+    title: Three items
+    description: Three distinct items exploring all six position-by-position orderings.
+    args:
+      - ["a", "b", "c"]

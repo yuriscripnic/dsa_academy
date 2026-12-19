@@ -1,0 +1,41 @@
+cases:
+  - name: size-four
+    args:
+      - 4
+    expected: 2
+    visible: true
+  - name: size-one
+    args:
+      - 1
+    expected: 1
+    visible: true
+  - name: size-two
+    args:
+      - 2
+    expected: 0
+    visible: false
+  - name: size-three
+    args:
+      - 3
+    expected: 0
+    visible: false
+  - name: size-five
+    args:
+      - 5
+    expected: 10
+    visible: false
+  - name: size-six
+    args:
+      - 6
+    expected: 4
+    visible: false
+  - name: size-zero
+    args:
+      - 0
+    expected: 1
+    visible: false
+  - name: negative
+    args:
+      - -2
+    expected: 0
+    visible: false

@@ -1,0 +1,27 @@
+slug: permute-schedules
+title: Permute schedules
+order: 2
+objective: >-
+  Return every ordering of items using recursive backtracking that chooses an
+  unused item for each position.
+constraints:
+  - Build each ordering one position at a time from left to right.
+  - At each position, try unused items in the order they appear in the input.
+  - Duplicate items are treated as distinct positions, so repeated arrangements are kept.
+  - An empty items list has one ordering, the empty list.
+exploration_questions:
+  - Why does marking items as used keep one item from appearing twice in an ordering?
+  - How does candidate order at each position fix the order of the returned permutations?
+  - How does the decision tree path change as an item is chosen and then released?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Permutations appear in candidate order with duplicates kept.
+  - Every trace event carries full tree_nodes, tree_edges, path, pruned, and solutions snapshots.
+function_name: permutations
+parameters:
+  - name: items
+    type: list[str]
+return_type: list[list[str]]
+time_complexity: O(n * n!) time, where n is the number of items
+space_complexity: O(n) recursion space plus the O(n * n!) output
+visualization: backtracking

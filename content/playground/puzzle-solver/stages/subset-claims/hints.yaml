@@ -1,0 +1,27 @@
+hints:
+  - level: 1
+    text: >-
+      For each item the recursion has two branches: leave it out, or take it
+      in. Visiting every combination of those choices lists every subset.
+  - level: 2
+    text: >-
+      Recurse over the item index while carrying a growing list of chosen
+      items. At each index make the exclude call first, then append the item
+      and make the include call second.
+  - level: 3
+    text: >-
+      Add a tree node for every branch you take and an edge from the parent
+      labeled `exclude` or `include`. Push the node id onto `path` before
+      recursing, pop it when you return, and record a solution when the index
+      reaches the end of the items.
+  - level: 4
+    text: >-
+      Pseudocode: create root `n0`, `path=["n0"]`, `solutions=[]`, `pruned=[]`;
+      `dfs(i)`: if `i == len(items)`: append the formatted chosen list to the
+      output and `solutions`, emit `solution`; return. Create an exclude child
+      labeled `skip <item>`, append it to `path`, emit `decide`, call
+      `dfs(i+1)`, pop and emit `backtrack`. Create an include child labeled
+      `take <item>`, append it to `path` and the item to chosen, emit `decide`,
+      call `dfs(i+1)`, pop both and emit `backtrack`. After `dfs(0)` emit
+      `complete`. Every event state includes full `tree_nodes`, `tree_edges`,
+      `path`, `pruned`, and `solutions`.

@@ -273,6 +273,7 @@ def test_loads_route_planner_content():
         "task-scheduler",
         "telemetry-lab",
         "budget-planner",
+        "puzzle-solver",
     }
     project = bundle.projects["route-planner"]
     assert [stage.meta.slug for stage in project.stages] == [
@@ -508,6 +509,152 @@ async def test_budget_planner_references_emit_dp_table_step_states():
                     assert 0 <= row < len(table)
                     assert 0 <= col < len(table[row])
                 assert isinstance(event.state["deps"], list)
+
+
+def test_loads_puzzle_solver_content():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["puzzle-solver"]
+    assert project.meta.order == 6
+    assert project.meta.title == "Puzzle Solver"
+    assert project.meta.domain == "Search and Retrieval"
+    assert project.meta.difficulty == "intermediate"
+    assert project.meta.estimated_minutes == 70
+    assert project.meta.related_patterns == [
+        "Backtracking",
+        "Depth-first search",
+    ]
+    assert project.meta.algorithms == [
+        "Subset generation",
+        "Permutations",
+        "N-queens",
+    ]
+    assert project.meta.prerequisites == [
+        "Python lists",
+        "Recursion basics",
+    ]
+    assert [stage.meta.slug for stage in project.stages] == [
+        "subset-claims",
+        "permute-schedules",
+        "queen-guards",
+    ]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+    assert [stage.meta.visualization for stage in project.stages] == [
+        "backtracking",
+        "backtracking",
+        "backtracking",
+    ]
+
+
+def test_puzzle_solver_has_pinned_scenarios():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["puzzle-solver"].stages
+    }
+    assert [scenario.id for scenario in stages["subset-claims"].scenarios] == [
+        "two-items",
+        "three-items",
+    ]
+    assert [scenario.args for scenario in stages["subset-claims"].scenarios] == [
+        [["a", "b"]],
+        [["a", "b", "c"]],
+    ]
+    assert [scenario.id for scenario in stages["permute-schedules"].scenarios] == [
+        "two-items",
+        "three-items",
+    ]
+    assert [scenario.args for scenario in stages["permute-schedules"].scenarios] == [
+        [["a", "b"]],
+        [["a", "b", "c"]],
+    ]
+    assert [scenario.id for scenario in stages["queen-guards"].scenarios] == [
+        "size-four",
+        "size-five",
+    ]
+    assert [scenario.args for scenario in stages["queen-guards"].scenarios] == [
+        [4],
+        [5],
+    ]
+
+
+@pytest.mark.asyncio
+async def test_puzzle_solver_references_emit_backtracking_states():
+    bundle = load_playground(ROOT / "content" / "playground")
+    project = bundle.projects["puzzle-solver"]
+    expected_results: dict[str, dict[str, Any]] = {
+        "subset-claims": {
+            "two-items": [[], ["b"], ["a"], ["a", "b"]],
+            "three-items": [
+                [],
+                ["c"],
+                ["b"],
+                ["b", "c"],
+                ["a"],
+                ["a", "c"],
+                ["a", "b"],
+                ["a", "b", "c"],
+            ],
+        },
+        "permute-schedules": {
+            "two-items": [["a", "b"], ["b", "a"]],
+            "three-items": [
+                ["a", "b", "c"],
+                ["a", "c", "b"],
+                ["b", "a", "c"],
+                ["b", "c", "a"],
+                ["c", "a", "b"],
+                ["c", "b", "a"],
+            ],
+        },
+        "queen-guards": {
+            "size-four": 2,
+            "size-five": 10,
+        },
+    }
+    runner = TraceRunner()
+    for stage in project.stages:
+        results = expected_results[stage.meta.slug]
+        assert [scenario.id for scenario in stage.scenarios] == list(results)
+        for scenario in stage.scenarios:
+            traced = await runner.trace(
+                stage.reference_code, stage.meta.function_name, scenario.args
+            )
+            assert traced.status == "ok", (stage.meta.slug, scenario.id)
+            assert traced.result == results[scenario.id]
+            assert traced.events, (stage.meta.slug, scenario.id)
+            assert {event.type for event in traced.events} == {
+                "decide",
+                "backtrack",
+                "solution",
+                "complete",
+            }
+            for event in traced.events:
+                assert set(event.state) == {
+                    "tree_nodes",
+                    "tree_edges",
+                    "path",
+                    "pruned",
+                    "solutions",
+                }
+                nodes = event.state["tree_nodes"]
+                assert isinstance(nodes, list) and nodes
+                node_ids = set()
+                for entry in nodes:
+                    assert isinstance(entry, list) and len(entry) == 2
+                    node_ids.add(entry[0])
+                for edge in event.state["tree_edges"]:
+                    assert isinstance(edge, list) and len(edge) == 3
+                    assert edge[0] in node_ids and edge[1] in node_ids
+                assert set(event.state["path"]) <= node_ids
+                assert set(event.state["pruned"]) <= node_ids
+                assert isinstance(event.state["solutions"], list)
+            complete = traced.events[-1]
+            assert complete.type == "complete"
+            assert complete.state["path"] == []
+            assert len(complete.state["tree_nodes"]) <= 64
+            if stage.meta.slug == "queen-guards":
+                assert complete.state["pruned"]
+            else:
+                assert complete.state["pruned"] == []
 
 
 def test_loads_schedule_comparison():

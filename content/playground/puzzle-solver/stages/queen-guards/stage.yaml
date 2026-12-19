@@ -1,0 +1,28 @@
+slug: queen-guards
+title: Queen guards
+order: 3
+objective: >-
+  Count every way to place size non-attacking queens on a size by size board
+  using row-by-row backtracking.
+constraints:
+  - Place exactly one queen in each row, choosing columns in ascending order.
+  - No two queens may share a column or a diagonal.
+  - Backtrack as soon as a partial placement cannot be extended.
+  - A board of size 0 has one valid arrangement, the empty board.
+  - A negative board size has no valid arrangements.
+exploration_questions:
+  - Why is placing one queen per row enough to rule out row conflicts automatically?
+  - What condition identifies a column or diagonal conflict when extending a placement?
+  - How does marking a branch pruned keep the search from revisiting a dead end?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - The count matches the number of complete non-attacking placements found.
+  - Every trace event carries full tree_nodes, tree_edges, path, pruned, and solutions snapshots.
+function_name: count_n_queens
+parameters:
+  - name: size
+    type: int
+return_type: int
+time_complexity: O(size!) time in the worst case, pruned by conflict checks
+space_complexity: O(size) recursion space for columns and diagonals
+visualization: backtracking

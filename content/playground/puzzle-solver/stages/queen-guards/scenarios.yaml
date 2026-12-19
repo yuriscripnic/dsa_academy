@@ -1,0 +1,11 @@
+scenarios:
+  - id: size-four
+    title: Four by four
+    description: A four by four board where two placements avoid every attack.
+    args:
+      - 4
+  - id: size-five
+    title: Five by five
+    description: A five by five board with more branches to explore than the four by four board.
+    args:
+      - 5

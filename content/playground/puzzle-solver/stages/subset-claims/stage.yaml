@@ -1,0 +1,28 @@
+slug: subset-claims
+title: Subset claims
+order: 1
+objective: >-
+  Return every subset of items using recursive exclude-then-include
+  backtracking while keeping each subset in the original item order.
+constraints:
+  - Process items in the given order.
+  - At each item, explore the exclude branch before the include branch.
+  - Each subset keeps the original relative order of its items.
+  - Duplicate items are kept as separate positions, so repeated values can produce repeated subsets.
+  - An empty items list has one subset, the empty list.
+exploration_questions:
+  - What two choices does the recursion make for each item?
+  - Why does exploring exclude before include produce the observed order of subsets?
+  - How does the current path in the decision tree relate to the items chosen so far?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Subsets appear in exclude-then-include depth-first order with duplicates kept.
+  - Every trace event carries full tree_nodes, tree_edges, path, pruned, and solutions snapshots.
+function_name: subsets
+parameters:
+  - name: items
+    type: list[str]
+return_type: list[list[str]]
+time_complexity: O(n * 2^n) time, where n is the number of items
+space_complexity: O(n) recursion space plus the O(n * 2^n) output
+visualization: backtracking

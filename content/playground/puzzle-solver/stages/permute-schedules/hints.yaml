@@ -1,0 +1,28 @@
+hints:
+  - level: 1
+    text: >-
+      Every ordering is built by filling positions from left to right. At each
+      position, any item not used yet is a candidate.
+  - level: 2
+    text: >-
+      Recurse with the chosen list and a record of used positions. Loop through
+      the items in input order, skip used positions, mark a candidate as used,
+      recurse, then unmark it.
+  - level: 3
+    text: >-
+      Add a tree node for each candidate choice and label its edge with the
+      position being filled. Push the node id onto `path` while the choice is
+      active and pop it on backtrack. Record a solution once the chosen list
+      has the same length as the input.
+  - level: 4
+    text: >-
+      Pseudocode: create root `n0`, `path=["n0"]`, `used=[False]*n`,
+      `chosen=[]`, `solutions=[]`; `dfs()`: if `len(chosen) == n`: format
+      `chosen`, append it to the output and `solutions`, emit `solution`;
+      return. For `i, item` in `enumerate(items)` in order: skip when
+      `used[i]`; set `used[i]=True`; create a child labeled `pick <item>` with
+      edge label `pos {len(chosen)}`; append to `path` and `chosen`; emit
+      `decide`; call `dfs()`; pop `chosen` and `path`; set `used[i]=False`;
+      emit `backtrack`. Emit `complete` after `dfs()`. Every event state
+      includes full `tree_nodes`, `tree_edges`, `path`, `pruned`, and
+      `solutions`.

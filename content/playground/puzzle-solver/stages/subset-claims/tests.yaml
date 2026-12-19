@@ -1,0 +1,44 @@
+cases:
+  - name: two-items
+    args:
+      - ["a", "b"]
+    expected: [[], ["b"], ["a"], ["a", "b"]]
+    visible: true
+  - name: single
+    args:
+      - ["x"]
+    expected: [[], ["x"]]
+    visible: true
+  - name: empty
+    args:
+      - []
+    expected: [[]]
+    visible: false
+  - name: three-items
+    args:
+      - ["a", "b", "c"]
+    expected:
+      - []
+      - ["c"]
+      - ["b"]
+      - ["b", "c"]
+      - ["a"]
+      - ["a", "c"]
+      - ["a", "b"]
+      - ["a", "b", "c"]
+    visible: false
+  - name: duplicates-kept
+    args:
+      - ["a", "a"]
+    expected: [[], ["a"], ["a"], ["a", "a"]]
+    visible: false
+  - name: letters
+    args:
+      - ["p", "q"]
+    expected: [[], ["q"], ["p"], ["p", "q"]]
+    visible: false
+  - name: numeric-strings
+    args:
+      - ["1", "2"]
+    expected: [[], ["2"], ["1"], ["1", "2"]]
+    visible: false

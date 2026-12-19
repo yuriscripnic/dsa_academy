@@ -17,6 +17,7 @@ import { HintLadder } from "../HintLadder";
 import { ResultsPanel } from "../ResultsPanel";
 import { RunControls } from "../RunControls";
 import { StageBrief } from "./StageBrief";
+import { TracePanel } from "./TracePanel";
 
 function progressBadge(progress: PlaygroundStageProgress) {
   if (progress.independent_completed) {
@@ -158,42 +159,62 @@ function WorkspaceContent({
               Restored your last code for this stage.
             </div>
           ) : null}
-          <CodeEditor
-            value={code}
-            onChange={setCode}
-            disabled={runStage.isPending}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <RunControls
-              pending={runStage.isPending}
-              onRun={() => void execute("run")}
-              onSubmit={() => void execute("submit")}
-            />
-            <button
-              type="button"
-              onClick={resetTemplate}
-              className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-gold hover:text-gold"
-            >
-              Reset template
-            </button>
+          <div
+            className={
+              stage.visualization !== null
+                ? "grid gap-4 xl:grid-cols-2"
+                : undefined
+            }
+          >
+            <div className="min-w-0 space-y-4">
+              <CodeEditor
+                value={code}
+                onChange={setCode}
+                disabled={runStage.isPending}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <RunControls
+                  pending={runStage.isPending}
+                  onRun={() => void execute("run")}
+                  onSubmit={() => void execute("submit")}
+                />
+                <button
+                  type="button"
+                  onClick={resetTemplate}
+                  className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-gold hover:text-gold"
+                >
+                  Reset template
+                </button>
+              </div>
+              <p className="text-xs text-muted">
+                Submissions run in a separate process with CPU, memory, and time
+                limits. This contains accidents, not malicious code.
+              </p>
+              {error ? (
+                <p role="alert" className="text-sm text-rose">
+                  {error}
+                </p>
+              ) : null}
+              {result ? (
+                <ResultsPanel
+                  status={result.status}
+                  cases={result.cases}
+                  summary={result.summary}
+                  error={result.error}
+                />
+              ) : null}
+            </div>
+            {stage.visualization !== null ? (
+              <div className="min-w-0">
+                <TracePanel
+                  stage={stage}
+                  code={code}
+                  resetKey={resetKey}
+                  onProgress={(progress) => setProgress(progress)}
+                />
+              </div>
+            ) : null}
           </div>
-          <p className="text-xs text-muted">
-            Submissions run in a separate process with CPU, memory, and time
-            limits. This contains accidents, not malicious code.
-          </p>
-          {error ? (
-            <p role="alert" className="text-sm text-rose">
-              {error}
-            </p>
-          ) : null}
-          {result ? (
-            <ResultsPanel
-              status={result.status}
-              cases={result.cases}
-              summary={result.summary}
-              error={result.error}
-            />
-          ) : null}
         </div>
       </div>
     </div>

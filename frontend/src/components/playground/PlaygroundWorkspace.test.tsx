@@ -7,6 +7,7 @@ import type {
   PlaygroundRunResponse,
   PlaygroundStageDetail,
   PlaygroundStageProgress,
+  PlaygroundTraceResponse,
 } from "../../api/types";
 import { renderWithQuery } from "../../test/utils";
 import { PlaygroundWorkspace } from "./PlaygroundWorkspace";
@@ -145,14 +146,48 @@ const PASSED_RUN: PlaygroundRunResponse = {
   },
 };
 
-function mockStage(initial: PlaygroundStageDetail = STAGE) {
+const TRACE_RESPONSE: PlaygroundTraceResponse = {
+  status: "ok",
+  result: ["A", "B"],
+  error: null,
+  events: [
+    {
+      step: 1,
+      type: "enqueue",
+      ids: ["A"],
+      changes: {},
+      state: { frontier: ["A"], current: null, visited: [] },
+      explanation: "Start at A",
+    },
+    {
+      step: 2,
+      type: "node_visited",
+      ids: ["A"],
+      changes: {},
+      state: { visited: ["A"], frontier: [], current: "A" },
+      explanation: "Visited A",
+    },
+  ],
+  truncated: false,
+  event_limit: 500,
+  visualization: {
+    type: "graph",
+    graph: { nodes: ["A", "B"], edges: [["A", "B"]] },
+  },
+  progress: STAGE.progress,
+};
+
+function mockStage(
+  initial: PlaygroundStageDetail = STAGE,
+  path: string = STAGE_PATH,
+) {
   vi.restoreAllMocks();
   let current = initial;
-  const get = vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
-    if (path === STAGE_PATH) {
+  const get = vi.spyOn(api, "apiGet").mockImplementation(async (getPath: string) => {
+    if (getPath === path) {
       return current;
     }
-    throw new Error(`unexpected GET ${path}`);
+    throw new Error(`unexpected GET ${getPath}`);
   });
   const post = vi.spyOn(api, "apiPost");
   post.mockRejectedValue(new Error("unexpected POST"));
@@ -165,10 +200,10 @@ function mockStage(initial: PlaygroundStageDetail = STAGE) {
   };
 }
 
-function renderWorkspace() {
+function renderWorkspace(stageSlug = "bfs") {
   return renderWithQuery(
-    <PlaygroundWorkspace projectSlug="route-planner" stageSlug="bfs" />,
-    "/playground/route-planner/stages/bfs",
+    <PlaygroundWorkspace projectSlug="route-planner" stageSlug={stageSlug} />,
+    `/playground/route-planner/stages/${stageSlug}`,
   );
 }
 
@@ -415,4 +450,114 @@ test("test_stale_run_response_after_reset_is_ignored", async () => {
   expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
     "raise NotImplementedError",
   );
+});
+
+test("test_trace_scenario_renders_graph_and_playback", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue(TRACE_RESPONSE);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Scenario"), {
+    target: { value: "city-center" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/trace`, {
+      code: STARTER,
+      scenario_id: "city-center",
+      args: null,
+      event_limit: null,
+    }),
+  );
+  expect(await screen.findByTestId("node-A")).toBeInTheDocument();
+  expect(screen.getByTestId("node-B")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByTestId("node-A")).toHaveAttribute("data-status", "visited");
+});
+
+test("test_custom_input_validates_json", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue(TRACE_RESPONSE);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Scenario"), {
+    target: { value: "custom" },
+  });
+  const textarea = screen.getByLabelText("Custom input (JSON array)");
+  fireEvent.change(textarea, { target: { value: "not json" } });
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Input must be a JSON array of arguments.",
+  );
+  expect(setup.post).not.toHaveBeenCalled();
+
+  fireEvent.change(textarea, {
+    target: { value: '[{"A":["B"],"B":["A"]},"A"]' },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/trace`, {
+      code: STARTER,
+      scenario_id: null,
+      args: [{ A: ["B"], B: ["A"] }, "A"],
+      event_limit: null,
+    }),
+  );
+});
+
+test("test_reset_template_clears_trace", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue(TRACE_RESPONSE);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(await screen.findByTestId("node-A")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset template" }));
+  expect(screen.queryByTestId("node-A")).not.toBeInTheDocument();
+  expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+    "raise NotImplementedError",
+  );
+});
+
+test("test_stage_without_visualization_hides_trace_panel", async () => {
+  mockStage(
+    {
+      ...STAGE,
+      slug: "graph-representation",
+      visualization: null,
+    },
+    "/api/playground/projects/route-planner/stages/graph-representation",
+  );
+  renderWorkspace("graph-representation");
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  expect(
+    screen.queryByRole("button", { name: "Trace" }),
+  ).not.toBeInTheDocument();
 });

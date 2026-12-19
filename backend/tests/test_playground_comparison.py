@@ -129,6 +129,42 @@ async def test_a_star_pair_same_result_on_cross_town(setup):
 
 
 @pytest.mark.asyncio
+async def test_search_engine_pairs_have_identical_results(setup):
+    db, registry, settings = setup
+    pairs = [
+        ("linear-search", "linear-scan", "inverted-index"),
+        ("autocomplete", "trie", "sorted-scan"),
+        ("top-k", "heap-select", "full-sort"),
+    ]
+    expected = {
+        ("linear-search", "small-corpus"): ["d1", "d2"],
+        ("linear-search", "punctuation-corpus"): ["a"],
+        ("autocomplete", "word-list"): ["car", "cart", "cat"],
+        ("top-k", "score-board"): ["a", "c"],
+        ("top-k", "ties-board"): ["a", "b"],
+    }
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        for stage_slug, approach_a, approach_b in pairs:
+            stage = registry.stage("search-engine", stage_slug)
+            assert stage.scenarios
+            for scenario in stage.scenarios:
+                outcome = await service.compare_stage(
+                    "search-engine",
+                    stage_slug,
+                    approach_a,
+                    approach_b,
+                    scenario.id,
+                    1,
+                )
+                first, second = outcome.approaches
+                assert (first.status, second.status) == ("ok", "ok")
+                assert first.result == second.result
+                assert first.result == expected[(stage_slug, scenario.id)]
+                assert first.median_events != second.median_events
+
+
+@pytest.mark.asyncio
 async def test_compare_reports_counts_and_medians(tmp_path):
     db, registry, settings = await setup_service(tmp_path)
     async with session_factory(db)() as session:

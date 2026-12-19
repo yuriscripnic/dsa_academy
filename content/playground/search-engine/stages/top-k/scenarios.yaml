@@ -1,0 +1,13 @@
+scenarios:
+  - id: score-board
+    title: Score board
+    description: Three documents with distinct scores; pick the top two.
+    args:
+      - {"a": 3, "b": 1, "c": 2}
+      - 2
+  - id: ties-board
+    title: Ties board
+    description: Two documents tie for the highest score; pick the top two alphabetically.
+    args:
+      - {"b": 2, "a": 2, "c": 1}
+      - 2

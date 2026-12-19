@@ -1,0 +1,9 @@
+approaches:
+  - id: linear-scan
+    title: Linear scan
+    time_complexity: O(D * L)
+    space_complexity: O(D)
+  - id: inverted-index
+    title: Inverted index lookup
+    time_complexity: O(D * L) build + O(M) lookup
+    space_complexity: O(D * T)

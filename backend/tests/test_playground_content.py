@@ -370,6 +370,40 @@ def test_rejects_non_identifier_function_name(tmp_path):
         load_playground(tmp_path)
 
 
+def test_search_engine_comparison_pairs():
+    bundle = load_playground(ROOT / "content" / "playground")
+    stages = {
+        stage.meta.slug: stage for stage in bundle.projects["search-engine"].stages
+    }
+    assert {
+        slug: [approach.id for approach in stages[slug].meta.comparison]
+        for slug in ("linear-search", "autocomplete", "top-k")
+    } == {
+        "linear-search": ["linear-scan", "inverted-index"],
+        "autocomplete": ["trie", "sorted-scan"],
+        "top-k": ["heap-select", "full-sort"],
+    }
+    assert [scenario.id for scenario in stages["linear-search"].scenarios] == [
+        "small-corpus",
+        "punctuation-corpus",
+    ]
+    assert [scenario.args for scenario in stages["linear-search"].scenarios] == [
+        [{"d1": "red fox", "d2": "the red carpet", "d3": "blue sky"}, "red"],
+        [{"a": "red, RED! route 66", "b": "graph theory"}, "red"],
+    ]
+    assert [scenario.id for scenario in stages["autocomplete"].scenarios] == [
+        "word-list"
+    ]
+    assert [scenario.id for scenario in stages["top-k"].scenarios] == [
+        "score-board",
+        "ties-board",
+    ]
+    assert [scenario.args for scenario in stages["top-k"].scenarios] == [
+        [{"a": 3, "b": 1, "c": 2}, 2],
+        [{"b": 2, "a": 2, "c": 1}, 2],
+    ]
+
+
 def test_loads_stage_comparison(tmp_path):
     write_fixture(tmp_path, comparison=True, scenarios=DEFAULT_SCENARIOS)
     approaches = load_playground(tmp_path).projects["demo"].stages[0].meta.comparison

@@ -1,0 +1,13 @@
+scenarios:
+  - id: small-corpus
+    title: Small corpus
+    description: Three short documents where two mention "red".
+    args:
+      - {"d1": "red fox", "d2": "the red carpet", "d3": "blue sky"}
+      - "red"
+  - id: punctuation-corpus
+    title: Punctuation corpus
+    description: One document mentions "red" twice with mixed case and punctuation.
+    args:
+      - {"a": "red, RED! route 66", "b": "graph theory"}
+      - "red"

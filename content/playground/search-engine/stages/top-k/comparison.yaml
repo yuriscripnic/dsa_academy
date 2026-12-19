@@ -1,0 +1,9 @@
+approaches:
+  - id: heap-select
+    title: Heap selection
+    time_complexity: O(N + k log N)
+    space_complexity: O(N)
+  - id: full-sort
+    title: Full sort
+    time_complexity: O(N log N)
+    space_complexity: O(N)

@@ -27,7 +27,7 @@ async def test_catalog_and_project_detail(client):
     assert len(projects) == 1
     summary = projects[0]
     assert summary["slug"] == "route-planner"
-    assert summary["stages_total"] == 3
+    assert summary["stages_total"] == 4
     assert summary["stages_completed"] == 0
     assert summary["started"] is False
     assert summary["resume_stage_slug"] == "graph-representation"
@@ -39,6 +39,7 @@ async def test_catalog_and_project_detail(client):
         "graph-representation",
         "bfs",
         "dfs",
+        "weighted-graph",
     ]
 
 

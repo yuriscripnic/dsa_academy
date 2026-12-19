@@ -1,0 +1,57 @@
+cases:
+  - name: single-road
+    args:
+      - [["A", "B", 5]]
+    expected:
+      A: {B: 5}
+      B: {A: 5}
+    visible: true
+  - name: two-roads
+    args:
+      - [["A", "B", 5], ["B", "C", 2]]
+    expected:
+      A: {B: 5}
+      B: {A: 5, C: 2}
+      C: {B: 2}
+    visible: true
+  - name: empty
+    args:
+      - []
+    expected: {}
+    visible: false
+  - name: duplicate-road
+    args:
+      - [["A", "B", 5], ["B", "A", 5]]
+    expected:
+      A: {B: 5}
+      B: {A: 5}
+    visible: false
+  - name: conflicting-weights
+    args:
+      - [["A", "B", 7], ["A", "B", 3]]
+    expected:
+      A: {B: 3}
+      B: {A: 3}
+    visible: false
+  - name: self-loop
+    args:
+      - [["A", "A", 2], ["A", "B", 1]]
+    expected:
+      A: {B: 1}
+      B: {A: 1}
+    visible: false
+  - name: isolated-pair
+    args:
+      - [["C", "D", 4]]
+    expected:
+      C: {D: 4}
+      D: {C: 4}
+    visible: false
+  - name: triangle
+    args:
+      - [["A", "B", 1], ["B", "C", 2], ["A", "C", 10]]
+    expected:
+      A: {B: 1, C: 10}
+      B: {A: 1, C: 2}
+      C: {A: 10, B: 2}
+    visible: false

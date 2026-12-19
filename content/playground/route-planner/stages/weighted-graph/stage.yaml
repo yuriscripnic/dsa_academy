@@ -1,0 +1,29 @@
+slug: weighted-graph
+title: Weighted graph
+order: 4
+objective: >-
+  Convert a list of undirected weighted roads into an adjacency map that keeps
+  the smallest weight for each connected pair and ignores self-loops.
+constraints:
+  - Every road [u, v, w] is undirected and has a positive integer weight w.
+  - Every location that appears in any road must appear as a key, even if it ends up with no neighbors.
+  - Each key maps to a dictionary of neighbor -> weight.
+  - Repeated roads count only once; when a pair appears with different weights, keep the smallest weight.
+  - Self-loops [u, u, w] add no edge.
+  - Empty input returns an empty dictionary.
+exploration_questions:
+  - Why store neighbors as a dictionary of weights instead of a sorted list?
+  - How should a node that appears only in a self-loop be represented?
+  - How can one pass over the roads handle duplicates and conflicting weights?
+completion_criteria:
+  - All visible and hidden tests pass on Submit.
+  - Every connected pair stores the smallest weight symmetrically in both directions.
+  - Duplicate roads, conflicting weights, and self-loops are handled correctly.
+function_name: build_weighted_adjacency
+parameters:
+  - name: connections
+    type: list[list]
+return_type: dict[str, dict[str, int]]
+time_complexity: O(E)
+space_complexity: O(V + E)
+visualization: null

@@ -176,23 +176,27 @@ async def test_resume_skips_completed_stages(setup):
     db, registry, settings = setup
     async with session_factory(db)() as session:
         service = PlaygroundService(session, registry, settings)
-        for stage_slug in ("graph-representation", "bfs"):
+        for stage_slug in ("graph-representation", "bfs", "dfs"):
             await service.record_run_result(
                 "route-planner", stage_slug, "code", "submit", run_result(True)
             )
         partial = await service.project_summary("route-planner")
-        assert partial.resume_stage_slug == "dfs"
-        assert partial.stages_completed == 2
+        assert partial.resume_stage_slug == "weighted-graph"
+        assert partial.stages_completed == 3
         assert partial.started is True
         assert partial.completed is False
 
         await service.record_run_result(
-            "route-planner", "dfs", "code", "submit", run_result(True)
+            "route-planner",
+            "weighted-graph",
+            "code",
+            "submit",
+            run_result(True),
         )
         complete = await service.project_summary("route-planner")
         assert complete.completed is True
         assert complete.resume_stage_slug is None
-        assert complete.stages_completed == 3
+        assert complete.stages_completed == 4
 
 
 @pytest.mark.asyncio

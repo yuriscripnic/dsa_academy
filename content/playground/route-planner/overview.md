@@ -3,8 +3,9 @@
 Every mapping and navigation tool starts with the same questions: which places
 are connected, and how do you get from one place to another? This project
 builds that foundation from scratch. You will turn a raw list of roads into a
-clean graph representation, then implement the two core traversal strategies
-that almost every pathfinding algorithm is built on.
+clean graph representation, implement the two core traversal strategies that
+almost every pathfinding algorithm is built on, and then extend the graph to
+carry travel weights.
 
 ## Why graphs?
 
@@ -23,13 +24,16 @@ later algorithm sees a consistent, deterministic structure.
    at a time using a queue, emitting trace events along the way.
 3. **Depth-first search** — follow one route as far as possible before backing
    up using a stack or recursion, also emitting trace events.
+4. **Weighted graph** — represent each road with a positive integer travel
+   weight, keep both endpoints as keys, ignore self-loops, and store the
+   smallest weight when the same pair appears more than once.
 
-Both traversal stages use deterministic neighbor order, so the same graph and
+The traversal stages use deterministic neighbor order, so the same graph and
 start location always produce the same visit order—and the same trace.
 
 ## What comes next
 
-This is the routing engine's foundation. Later stages extend the adjacency
-structure with weights, then add shortest-path algorithms that use these
-traversals as building blocks. In those versions, breadth-first search finds
-the fewest roads, while weighted methods find faster or shorter routes.
+Weighted roads set up Dijkstra's algorithm, which finds the shortest total
+distance from a start location across the network. Later stages add that
+shortest-path search and path reconstruction on top of the weighted adjacency
+map you build here.

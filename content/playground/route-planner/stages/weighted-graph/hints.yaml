@@ -1,0 +1,23 @@
+hints:
+  - level: 1
+    text: >-
+      Each road connects its two endpoints in both directions with the same
+      weight. Remember the weight beside each neighbor, and keep the smallest
+      weight when the same pair appears more than once.
+  - level: 2
+    text: >-
+      Use a dictionary of dictionaries: the outer keys are locations, the inner
+      keys are neighbors, and the inner values are integer weights. Make sure
+      both endpoints exist as outer keys before recording an edge.
+  - level: 3
+    text: >-
+      For each road `[u, v, w]`, ensure `u` and `v` are keys. If `u == v`, skip
+      it. Otherwise compare `w` with any existing weight between `u` and `v`:
+      store `w` for both `u -> v` and `v -> u` only when no weight exists or
+      `w` is smaller.
+  - level: 4
+    text: >-
+      Pseudocode: `adj = {}`; for `u, v, w` in `connections`: ensure `adj[u]`
+      and `adj[v]` are dictionaries; if `u == v`: continue; `current =
+      adj[u].get(v)`; if `current is None` or `w < current`: set `adj[u][v] =
+      w` and `adj[v][u] = w`; return `adj`.

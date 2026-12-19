@@ -248,8 +248,9 @@ def test_loads_route_planner_content():
         "graph-representation",
         "bfs",
         "dfs",
+        "weighted-graph",
     ]
-    assert [stage.meta.order for stage in project.stages] == [1, 2, 3]
+    assert [stage.meta.order for stage in project.stages] == [1, 2, 3, 4]
 
 
 def test_rejects_non_identifier_function_name(tmp_path):

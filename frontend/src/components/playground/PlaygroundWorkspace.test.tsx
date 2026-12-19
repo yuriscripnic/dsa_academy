@@ -480,7 +480,7 @@ test("test_trace_scenario_renders_graph_and_playback", async () => {
   expect(screen.getByTestId("node-B")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByTestId("node-A")).toHaveAttribute("data-status", "visited");
+  expect(screen.getByTestId("node-A")).toHaveAttribute("data-status", "current");
 });
 
 test("test_custom_input_validates_json", async () => {

@@ -44,9 +44,9 @@ function nodeStatus(
   frontier: string[],
   current: string | null,
 ): NodeStatus {
-  if (visited.includes(id)) return "visited";
   if (current === id) return "current";
   if (frontier.includes(id)) return "frontier";
+  if (visited.includes(id)) return "visited";
   return "unvisited";
 }
 

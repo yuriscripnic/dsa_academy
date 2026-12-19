@@ -86,3 +86,31 @@ test("test_highlights_examined_edge_and_handles_missing_state", () => {
     "false",
   );
 });
+
+test("test_state_precedence_current_then_frontier_then_visited", () => {
+  render(
+    <GraphVisualizer
+      graph={GRAPH}
+      event={makeEvent({
+        state: {
+          visited: ["A", "B", "C"],
+          frontier: ["A", "B"],
+          current: "A",
+        },
+      })}
+    />,
+  );
+
+  expect(screen.getByTestId("node-A")).toHaveAttribute(
+    "data-status",
+    "current",
+  );
+  expect(screen.getByTestId("node-B")).toHaveAttribute(
+    "data-status",
+    "frontier",
+  );
+  expect(screen.getByTestId("node-C")).toHaveAttribute(
+    "data-status",
+    "visited",
+  );
+});

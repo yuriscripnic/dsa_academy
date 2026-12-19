@@ -30,10 +30,11 @@ deterministic, authored curriculum.
 - Algorithm Playground (Milestones 1–2): a project catalog and the Route
   Planner project with three stages — graph representation, breadth-first
   search, and depth-first search. Each stage has its own editor, visible and
-  hidden tests, a four-level hint ladder plus reference, predefined scenarios
-  and custom JSON inputs, and deterministic trace playback with a graph
-  visualization. Playground progress is persisted separately and never affects
-  problem XP, mastery, streaks, or attempts.
+  hidden tests, and a four-level hint ladder plus reference. Stages with a
+  graph visualization (BFS and DFS) also provide predefined scenarios, custom
+  JSON inputs, and deterministic trace playback on an SVG graph. Playground
+  progress is persisted separately and never affects problem XP, mastery,
+  streaks, or attempts.
 - Everything except the mentor and conversational interviewer works offline;
   the interview report falls back to run facts.
 
@@ -238,8 +239,8 @@ The graph renderer reads the optional `state` keys `visited`, `frontier`,
 `current`, and `edge` (status priority current → frontier → visited). The
 normal test harness provides a no-op `emit_event`, so the same reference code
 runs under tests and tracing. Tracing records at most 500 events by default
-(`DSA_PLAYGROUND_TRACE_LIMIT`, max 2000); custom input is capped at 16 KiB and
-64 graph nodes.
+(`DSA_PLAYGROUND_TRACE_LIMIT`, max 2000); custom JSON args are capped at 16,384
+characters of compact JSON and 64 graph nodes.
 
 ## Project layout
 

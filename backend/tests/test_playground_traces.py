@@ -112,6 +112,30 @@ async def test_solution_without_emit_event_returns_empty_trace():
 
 
 @pytest.mark.asyncio
+async def test_fs_size_limit_degrades_to_truncated():
+    code = '''
+from playground_support import emit_event
+
+def noisy(n):
+    blob = "x" * 900
+    for i in range(n):
+        emit_event(
+            "step",
+            ids=[i],
+            changes={"blob": blob},
+            state={"visited": [i] * 50},
+            explanation="e" * 500,
+        )
+    return n
+'''
+    result = await TraceRunner().trace(code, "noisy", [1500], event_limit=2000)
+    assert result.status == "ok"
+    assert result.truncated is True
+    assert result.result == 1500
+    assert 0 < len(result.events) < 2000
+
+
+@pytest.mark.asyncio
 async def test_shares_concurrency_cap_with_subprocess_runner(monkeypatch):
     from app.services import playground_traces, runner
     from app.services.runner import CaseSpec, IsolatedOutcome, SubprocessRunner

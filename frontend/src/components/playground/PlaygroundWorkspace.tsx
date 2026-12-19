@@ -63,6 +63,11 @@ function WorkspaceContent({
   const requestIdRef = useRef(0);
 
   const badge = progressBadge(progress);
+  const hintError = revealHint.error
+    ? revealHint.error instanceof Error
+      ? revealHint.error.message
+      : "Could not reveal hint."
+    : null;
 
   const execute = async (mode: "run" | "submit") => {
     const requestId = requestIdRef.current + 1;
@@ -193,6 +198,11 @@ function WorkspaceContent({
               {error ? (
                 <p role="alert" className="text-sm text-rose">
                   {error}
+                </p>
+              ) : null}
+              {hintError ? (
+                <p role="alert" className="text-sm text-rose">
+                  {hintError}
                 </p>
               ) : null}
               {result ? (

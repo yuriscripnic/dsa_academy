@@ -208,6 +208,19 @@ async def test_trace_defaults_custom_and_validation(client):
     assert oversized.status_code == 413
 
 
+async def test_run_rejects_oversized_code(client):
+    response = await client.post(
+        f"{PROJECT}/stages/bfs/run",
+        json={"code": "x" * 65537, "mode": "run"},
+    )
+    assert response.status_code == 413
+
+
+async def test_hint_reveal_unknown_stage_returns_404(client):
+    response = await client.post(f"{PROJECT}/stages/nope/hints/1")
+    assert response.status_code == 404
+
+
 async def test_unknown_project_or_stage_returns_404(client):
     assert (await client.get("/api/playground/projects/nope")).status_code == 404
     assert (await client.get(f"{PROJECT}/stages/nope")).status_code == 404

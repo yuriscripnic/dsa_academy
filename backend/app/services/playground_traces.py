@@ -57,6 +57,7 @@ TRACE_HARNESS_SOURCE = r'''
 import importlib.util
 import json
 import os
+import signal
 import sys
 import time
 import types
@@ -65,12 +66,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EVENTS_PATH = os.path.join(HERE, "trace_events.jsonl")
 RESULT_PATH = os.path.join(HERE, "trace_result.json")
 
+try:
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+except (AttributeError, ValueError, OSError):
+    pass
+
 with open(os.path.join(HERE, "trace_input.json"), encoding="utf-8") as handle:
     SPEC = json.load(handle)
 
 _limit = int(SPEC.get("event_limit", 500))
 _events = []
 _truncated = False
+_write_failed = False
 
 
 def json_safe(value):
@@ -89,13 +96,24 @@ def json_safe(value):
 
 
 def _write_event(event):
-    with open(EVENTS_PATH, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(event, default=str) + "\n")
-        handle.flush()
+    global _write_failed
+    if _write_failed:
+        return False
+    line = json.dumps(event, default=str) + "\n"
+    try:
+        with open(EVENTS_PATH, "a", encoding="utf-8") as handle:
+            handle.write(line)
+            handle.flush()
+    except OSError:
+        _write_failed = True
+        return False
+    return True
 
 
 def emit_event(event_type, *, ids=None, changes=None, state=None, explanation=""):
     global _truncated
+    if _truncated:
+        return
     if len(_events) >= _limit:
         _truncated = True
         return
@@ -107,8 +125,10 @@ def emit_event(event_type, *, ids=None, changes=None, state=None, explanation=""
         "state": json_safe(state or {}),
         "explanation": str(explanation)[:500],
     }
+    if not _write_event(event):
+        _truncated = True
+        return
     _events.append(event)
-    _write_event(event)
 
 
 def _load_solution():

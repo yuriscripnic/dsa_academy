@@ -24,8 +24,8 @@ function Section({
 function BulletList({ items }: { items: string[] }) {
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm text-parchment">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
+      {items.map((item, index) => (
+        <li key={`${index}-${item}`}>{item}</li>
       ))}
     </ul>
   );

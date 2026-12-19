@@ -87,6 +87,27 @@ test("test_highlights_examined_edge_and_handles_missing_state", () => {
   );
 });
 
+test("test_distinguishes_current_from_frontier_styling", () => {
+  render(
+    <GraphVisualizer
+      graph={GRAPH}
+      event={makeEvent({ state: { frontier: ["B"], current: "C" } })}
+    />,
+  );
+
+  const currentCircle =
+    screen.getByTestId("node-C").querySelector("circle");
+  const frontierCircle =
+    screen.getByTestId("node-B").querySelector("circle");
+  expect(currentCircle).toHaveAttribute("r", "26");
+  expect(currentCircle).toHaveAttribute("stroke-width", "3");
+  expect(currentCircle).not.toHaveAttribute("stroke-dasharray");
+  expect(currentCircle).not.toHaveAttribute("fill-opacity");
+  expect(frontierCircle).toHaveAttribute("r", "22");
+  expect(frontierCircle).toHaveAttribute("fill-opacity", "0.35");
+  expect(frontierCircle).toHaveAttribute("stroke-dasharray");
+});
+
 test("test_state_precedence_current_then_frontier_then_visited", () => {
   render(
     <GraphVisualizer

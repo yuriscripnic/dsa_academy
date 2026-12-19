@@ -112,6 +112,7 @@ export function TracePanel({
         parsed = JSON.parse(customArgs);
       } catch {
         updatePanel({
+          response: null,
           inputError: "Input must be a JSON array of arguments.",
           requestError: null,
         });
@@ -119,6 +120,7 @@ export function TracePanel({
       }
       if (!Array.isArray(parsed)) {
         updatePanel({
+          response: null,
           inputError: "Input must be a JSON array of arguments.",
           requestError: null,
         });
@@ -128,7 +130,7 @@ export function TracePanel({
     } else {
       payload = { code, scenarioId: selectedId };
     }
-    updatePanel({ inputError: null, requestError: null });
+    updatePanel({ response: null, inputError: null, requestError: null });
     const capturedResetKey = resetKey;
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;

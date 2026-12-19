@@ -6,11 +6,47 @@ const RADIUS = 110;
 
 type NodeStatus = "current" | "frontier" | "visited" | "unvisited";
 
-const STATUS_FILL: Record<NodeStatus, string> = {
-  current: "var(--color-gold)",
-  frontier: "var(--color-gold)",
-  visited: "var(--color-emerald)",
-  unvisited: "var(--color-panel)",
+type NodeStyle = {
+  fill: string;
+  fillOpacity?: number;
+  stroke: string;
+  strokeOpacity: number;
+  strokeWidth: number;
+  strokeDasharray?: string;
+  radius: number;
+};
+
+const STATUS_STYLE: Record<NodeStatus, NodeStyle> = {
+  current: {
+    fill: "var(--color-gold)",
+    stroke: "var(--color-parchment)",
+    strokeOpacity: 1,
+    strokeWidth: 3,
+    radius: 26,
+  },
+  frontier: {
+    fill: "var(--color-gold)",
+    fillOpacity: 0.35,
+    stroke: "var(--color-gold)",
+    strokeOpacity: 0.9,
+    strokeWidth: 2,
+    strokeDasharray: "4 3",
+    radius: 22,
+  },
+  visited: {
+    fill: "var(--color-emerald)",
+    stroke: "var(--color-parchment)",
+    strokeOpacity: 0.35,
+    strokeWidth: 1.5,
+    radius: 22,
+  },
+  unvisited: {
+    fill: "var(--color-panel)",
+    stroke: "var(--color-parchment)",
+    strokeOpacity: 0.35,
+    strokeWidth: 1.5,
+    radius: 22,
+  },
 };
 
 const LEGEND: { label: string; status: NodeStatus }[] = [
@@ -130,16 +166,19 @@ export function GraphVisualizer({
         {nodes.map((id) => {
           const position = positions.get(id) ?? { x: CENTER_X, y: CENTER_Y };
           const status = nodeStatus(id, visited, frontier, current);
+          const style = STATUS_STYLE[status];
           return (
             <g key={id} data-testid={`node-${id}`} data-status={status}>
               <circle
                 cx={position.x}
                 cy={position.y}
-                r={22}
-                fill={STATUS_FILL[status]}
-                stroke="var(--color-parchment)"
-                strokeOpacity={0.35}
-                strokeWidth={1.5}
+                r={style.radius}
+                fill={style.fill}
+                fillOpacity={style.fillOpacity}
+                stroke={style.stroke}
+                strokeOpacity={style.strokeOpacity}
+                strokeWidth={style.strokeWidth}
+                strokeDasharray={style.strokeDasharray}
               />
               <text
                 x={position.x}
@@ -157,16 +196,24 @@ export function GraphVisualizer({
         })}
       </svg>
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-        {LEGEND.map((item) => (
-          <span key={item.status} className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-full border border-white/20"
-              style={{ backgroundColor: STATUS_FILL[item.status] }}
-            />
-            {item.label}
-          </span>
-        ))}
+        {LEGEND.map((item) => {
+          const style = STATUS_STYLE[item.status];
+          return (
+            <span key={item.status} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full border"
+                style={{
+                  backgroundColor: style.fill,
+                  opacity: style.fillOpacity ?? 1,
+                  borderColor: style.stroke,
+                  borderStyle: style.strokeDasharray ? "dashed" : "solid",
+                }}
+              />
+              {item.label}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

@@ -347,6 +347,85 @@ test("test_hint_ladder_reveals_in_order", async () => {
   );
 });
 
+test("test_hint_reveal_error_is_shown", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockRejectedValue(new Error("Hint 1 is locked"));
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Hint 1" }));
+  await waitFor(() =>
+    expect(setup.post).toHaveBeenCalledWith(`${STAGE_PATH}/hints/1`, {}),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Hint 1 is locked",
+  );
+});
+
+test("test_invalid_custom_input_clears_previous_trace", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue(TRACE_RESPONSE);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(await screen.findByTestId("node-A")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Scenario"), {
+    target: { value: "custom" },
+  });
+  fireEvent.change(screen.getByLabelText("Custom input (JSON array)"), {
+    target: { value: "not json" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Input must be a JSON array of arguments.",
+  );
+  expect(screen.queryByTestId("node-A")).not.toBeInTheDocument();
+});
+
+test("test_new_trace_attempt_clears_previous_response", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValueOnce(TRACE_RESPONSE);
+  let rejectTrace: ((error: Error) => void) | null = null;
+  setup.post.mockImplementationOnce(
+    () =>
+      new Promise<PlaygroundTraceResponse>((_, reject) => {
+        rejectTrace = reject;
+      }),
+  );
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(await screen.findByTestId("node-A")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(screen.queryByTestId("node-A")).not.toBeInTheDocument();
+
+  await waitFor(() => expect(rejectTrace).not.toBeNull());
+  await act(async () => {
+    rejectTrace?.(new Error("Trace crashed"));
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("Trace crashed");
+});
+
 test("test_reset_template_restores_starter_and_clears_results", async () => {
   const setup = mockStage();
   setup.post.mockReset();

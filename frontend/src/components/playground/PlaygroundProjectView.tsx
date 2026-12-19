@@ -16,9 +16,9 @@ function ChipGroup({ label, items }: { label: string; items: string[] }) {
         {label}
       </h3>
       <div className="flex flex-wrap gap-2">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <span
-            key={item}
+            key={`${index}-${item}`}
             className="rounded-full border border-white/10 bg-ink/60 px-2 py-0.5 text-xs text-parchment"
           >
             {item}
@@ -104,8 +104,8 @@ export function PlaygroundProjectView({ projectSlug }: { projectSlug: string }) 
           Objectives
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-parchment">
-          {data.objectives.map((objective) => (
-            <li key={objective}>{objective}</li>
+          {data.objectives.map((objective, index) => (
+            <li key={`${index}-${objective}`}>{objective}</li>
           ))}
         </ul>
       </section>

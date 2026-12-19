@@ -179,6 +179,7 @@ const TRACE_RESPONSE: PlaygroundTraceResponse = {
   visualization: {
     type: "graph",
     graph: { nodes: ["A", "B"], edges: [["A", "B"]] },
+    tree: null,
   },
   progress: STAGE.progress,
 };
@@ -680,6 +681,47 @@ test("test_stage_without_visualization_hides_trace_panel", async () => {
   expect(
     screen.queryByRole("button", { name: "Trace" }),
   ).not.toBeInTheDocument();
+});
+
+test("test_workspace_dispatches_heap_renderer_for_heap_stage", async () => {
+  const setup = mockStage(
+    {
+      ...STAGE,
+      slug: "task-queue",
+      visualization: "heap",
+      scenarios: [],
+    },
+    "/api/playground/projects/route-planner/stages/task-queue",
+  );
+  setup.post.mockReset();
+  setup.post.mockResolvedValue({
+    status: "ok",
+    result: ["email"],
+    error: null,
+    events: [
+      {
+        step: 1,
+        type: "heap_push",
+        ids: ["email"],
+        changes: {},
+        state: { heap: [[-1, "email"]], popped: null },
+        explanation: "Push email",
+      },
+    ],
+    truncated: false,
+    event_limit: 500,
+    visualization: null,
+    progress: NO_PROGRESS,
+  } satisfies PlaygroundTraceResponse);
+  renderWorkspace("task-queue");
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  expect(await screen.findByTestId("heap-slot-0")).toHaveTextContent("email");
 });
 
 test("test_workspace_shows_tutor_panel_and_tracks_scenario", async () => {

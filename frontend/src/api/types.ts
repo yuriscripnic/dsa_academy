@@ -299,7 +299,7 @@ export interface PlaygroundStageDetail {
   return_type: string;
   time_complexity: string;
   space_complexity: string;
-  visualization: "graph" | null;
+  visualization: "graph" | "tree" | "heap" | null;
   starter_code: string;
   examples: Example[];
   hints: Hint[];
@@ -328,9 +328,17 @@ export interface PlaygroundGraph {
   weights?: Record<string, Record<string, number>>;
 }
 
+export type PlaygroundTreeEdge = [parent: string, child: string, label?: string];
+
+export interface PlaygroundTree {
+  nodes: [id: string, label: string][];
+  edges: PlaygroundTreeEdge[];
+}
+
 export interface PlaygroundVisualization {
   type: string;
   graph: PlaygroundGraph | null;
+  tree: PlaygroundTree | null;
 }
 
 export interface PlaygroundRunResponse {

@@ -7,7 +7,9 @@ import type {
 } from "../../api/types";
 import { useTracePlaygroundStage } from "../../hooks/playground";
 import { GraphVisualizer } from "./GraphVisualizer";
+import { HeapVisualizer } from "./HeapVisualizer";
 import { TracePlayer } from "./TracePlayer";
+import { TreeVisualizer } from "./TreeVisualizer";
 
 type PanelState = {
   resetKey: number;
@@ -226,15 +228,23 @@ export function TracePanel({
           events={response.events}
           truncated={response.truncated}
           eventLimit={response.event_limit}
-          renderAt={(event) =>
-            response.visualization?.type === "graph" &&
-            response.visualization.graph ? (
-              <GraphVisualizer
-                graph={response.visualization.graph}
-                event={event}
-              />
-            ) : null
-          }
+          renderAt={(event) => {
+            const payload = response.visualization;
+            if (stage.visualization === "graph") {
+              return payload?.graph ? (
+                <GraphVisualizer graph={payload.graph} event={event} />
+              ) : null;
+            }
+            if (stage.visualization === "tree") {
+              return payload?.tree ? (
+                <TreeVisualizer tree={payload.tree} event={event} />
+              ) : null;
+            }
+            if (stage.visualization === "heap") {
+              return <HeapVisualizer event={event} />;
+            }
+            return null;
+          }}
         />
       ) : null}
     </section>

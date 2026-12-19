@@ -354,6 +354,16 @@ def test_loads_route_planner_dijkstra_comparison():
     ]
 
 
+def test_loads_a_star_comparison():
+    bundle = load_playground(ROOT / "content" / "playground")
+    a_star_stage = bundle.projects["route-planner"].stages[6]
+    assert a_star_stage.meta.slug == "a-star"
+    assert [approach.id for approach in a_star_stage.meta.comparison] == [
+        "astar",
+        "dijkstra-goal",
+    ]
+
+
 def test_rejects_non_identifier_function_name(tmp_path):
     write_fixture(tmp_path, stage={"function_name": "def"})
     with pytest.raises(PlaygroundContentError, match="identifier"):

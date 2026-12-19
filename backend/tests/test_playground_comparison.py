@@ -25,6 +25,8 @@ from app.services.playground import (
 )
 from tests.test_playground_content import write_fixture
 
+ROOT = Path(__file__).resolve().parents[2]
+
 SCENARIOS = [
     {
         "id": "first",
@@ -45,6 +47,15 @@ def double(n):
 ERROR_SOURCE = '''def double(n):
     raise ValueError("boom")
 '''
+
+
+@pytest.fixture
+async def setup(tmp_path):
+    db = tmp_path / "db.sqlite"
+    await init_db(db)
+    registry = PlaygroundRegistry(load_playground(ROOT / "content" / "playground"))
+    settings = Settings(_env_file=None)
+    return db, registry, settings
 
 
 async def setup_service(
@@ -69,6 +80,34 @@ async def count_rows(session: AsyncSession, model: type) -> int:
             await session.execute(select(func.count()).select_from(model))
         ).scalar_one()
     )
+
+
+@pytest.mark.asyncio
+async def test_a_star_pair_same_result_different_expansion(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "detour-hint", 3
+        )
+    astar, dij = outcome.approaches
+    assert astar.result == dij.result == ["S", "A", "G"]
+    assert (astar.status, dij.status) == ("ok", "ok")
+    assert astar.median_events != dij.median_events
+    # no timing assertions of any kind
+
+
+@pytest.mark.asyncio
+async def test_a_star_pair_same_result_on_cross_town(setup):
+    db, registry, settings = setup
+    async with session_factory(db)() as session:
+        service = PlaygroundService(session, registry, settings)
+        outcome = await service.compare_stage(
+            "route-planner", "a-star", "astar", "dijkstra-goal", "cross-town", 3
+        )
+    astar, dij = outcome.approaches
+    assert astar.result == dij.result == ["S", "A", "C"]
+    assert (astar.status, dij.status) == ("ok", "ok")
 
 
 @pytest.mark.asyncio

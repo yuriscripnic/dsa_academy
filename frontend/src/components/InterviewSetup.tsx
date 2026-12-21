@@ -43,7 +43,7 @@ export function InterviewSetup({
             type="button"
             disabled={starting}
             onClick={() => onStart(difficulty.id)}
-            className="rounded-xl border border-white/10 bg-panel p-4 text-left hover:border-gold disabled:opacity-40"
+            className="touch-target-y rounded-xl border border-white/10 bg-panel p-4 text-left hover:border-gold disabled:opacity-40"
           >
             <span className="text-lg font-semibold text-gold">
               {difficulty.label}
@@ -66,7 +66,7 @@ export function InterviewSetup({
               <li key={session.id}>
                 <Link
                   to={`/interview/${session.id}`}
-                  className="flex items-center justify-between rounded-lg border border-white/10 bg-panel px-3 py-2 text-sm hover:border-gold"
+                  className="touch-target-y flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-panel px-3 py-2 text-sm hover:border-gold"
                 >
                   <span>{session.problem_title}</span>
                   <span className="text-muted">

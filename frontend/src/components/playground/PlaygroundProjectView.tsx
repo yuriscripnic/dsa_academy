@@ -125,7 +125,7 @@ export function PlaygroundProjectView({ projectSlug }: { projectSlug: string }) 
               <li key={stage.slug} data-testid="stage-card">
                 <Link
                   to={`/playground/${data.slug}/stages/${stage.slug}`}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-panel p-4 transition hover:border-gold/50"
+                  className="touch-target-y flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-panel p-4 transition hover:border-gold/50"
                 >
                   <span className="flex items-center gap-3">
                     <span className="text-xs tabular-nums text-muted">

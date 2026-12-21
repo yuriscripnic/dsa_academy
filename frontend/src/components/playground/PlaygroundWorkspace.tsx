@@ -11,15 +11,20 @@ import {
   useRevealPlaygroundHint,
   useRunPlaygroundStage,
 } from "../../hooks/playground";
+import { useDeviceLayout } from "../../hooks/useDeviceLayout";
 import { CodeEditor } from "../CodeEditor";
 import { EmptyState } from "../EmptyState";
 import { HintLadder } from "../HintLadder";
 import { ResultsPanel } from "../ResultsPanel";
 import { RunControls } from "../RunControls";
+import { ViewTabs } from "../ViewTabs";
+import type { ViewTab } from "../ViewTabs";
 import { ComparisonPanel } from "./ComparisonPanel";
 import { PlaygroundTutorPanel } from "./PlaygroundTutorPanel";
 import { StageBrief } from "./StageBrief";
 import { TracePanel } from "./TracePanel";
+
+type WorkspaceTab = "learn" | "code" | "visualize" | "compare";
 
 function progressBadge(progress: PlaygroundStageProgress) {
   if (progress.independent_completed) {
@@ -57,6 +62,8 @@ function WorkspaceContent({
 }) {
   const revealHint = useRevealPlaygroundHint(projectSlug, stageSlug);
   const runStage = useRunPlaygroundStage(projectSlug, stageSlug);
+  const layout = useDeviceLayout();
+  const isCompact = layout === "phone" || layout === "tablet-portrait";
 
   const [code, setCode] = useState(() => initialCode(stage));
   const [progress, setProgress] = useState<PlaygroundStageProgress>(
@@ -69,6 +76,9 @@ function WorkspaceContent({
   const [scenarioId, setScenarioId] = useState<string | null>(() =>
     initialScenarioId(stage),
   );
+  const [tab, setTab] = useState<WorkspaceTab>("learn");
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [runNonce, setRunNonce] = useState(0);
   const requestIdRef = useRef(0);
 
   const badge = progressBadge(progress);
@@ -77,6 +87,18 @@ function WorkspaceContent({
       ? revealHint.error.message
       : "Could not reveal hint."
     : null;
+
+  const hasVisualization = stage.visualization !== null;
+  const hasComparison = stage.comparison.length > 0;
+
+  const tabs: ViewTab<WorkspaceTab>[] = [
+    { id: "learn", label: "Learn" },
+    { id: "code", label: "Code" },
+    ...(hasVisualization
+      ? [{ id: "visualize" as const, label: "Visualize" }]
+      : []),
+    ...(hasComparison ? [{ id: "compare" as const, label: "Compare" }] : []),
+  ];
 
   const execute = async (mode: "run" | "submit") => {
     const requestId = requestIdRef.current + 1;
@@ -90,6 +112,7 @@ function WorkspaceContent({
       }
       setResult(response);
       setProgress(response.progress);
+      setRunNonce((value) => value + 1);
     } catch (err) {
       if (requestIdRef.current !== requestId) {
         return;
@@ -102,14 +125,118 @@ function WorkspaceContent({
     requestIdRef.current += 1;
     setCode(stage.starter_code);
     setResult(null);
+    setRunNonce(0);
     setError(null);
     setRestored(false);
     setScenarioId(initialScenarioId(stage));
     setResetKey((value) => value + 1);
   };
 
-  return (
-    <div className="space-y-4">
+  const resultsNode = result ? (
+    <ResultsPanel
+      status={result.status}
+      cases={result.cases}
+      summary={result.summary}
+      error={result.error}
+    />
+  ) : null;
+  const resultsKey = result ? `${resetKey}-${runNonce}` : null;
+
+  const codeEditor = (
+    <CodeEditor
+      value={code}
+      onChange={setCode}
+      disabled={runStage.isPending}
+      title={stage.title}
+      focused={editorFocused}
+      onFocusedChange={setEditorFocused}
+      onRun={() => void execute("run")}
+      onSubmit={() => void execute("submit")}
+      pending={runStage.isPending}
+      results={resultsNode}
+      resultsKey={resultsKey}
+    />
+  );
+
+  const runRow = (
+    <div className="flex flex-wrap items-center gap-3">
+      <RunControls
+        pending={runStage.isPending}
+        onRun={() => void execute("run")}
+        onSubmit={() => void execute("submit")}
+      />
+      <button
+        type="button"
+        onClick={resetTemplate}
+        className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-gold hover:text-gold"
+      >
+        Reset template
+      </button>
+    </div>
+  );
+
+  const disclaimer = (
+    <p className="text-xs text-muted">
+      Submissions run in a separate process with CPU, memory, and time limits.
+      This contains accidents, not malicious code.
+    </p>
+  );
+
+  const errors = (
+    <>
+      {error ? (
+        <p role="alert" className="text-sm text-rose">
+          {error}
+        </p>
+      ) : null}
+      {hintError ? (
+        <p role="alert" className="text-sm text-rose">
+          {hintError}
+        </p>
+      ) : null}
+    </>
+  );
+
+  const restoreNotice = restored ? (
+    <div
+      data-testid="restore-notice"
+      className="rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-muted"
+    >
+      Restored your last code for this stage.
+    </div>
+  ) : null;
+
+  const inlineResults =
+    result && !editorFocused ? (
+      <ResultsPanel
+        status={result.status}
+        cases={result.cases}
+        summary={result.summary}
+        error={result.error}
+      />
+    ) : null;
+
+  const briefPanel = <StageBrief stage={stage} />;
+  const hintsPanel = (
+    <HintLadder
+      hints={stage.hints}
+      referenceRevealed={stage.reference_revealed}
+      referenceCode={stage.reference_code}
+      onReveal={(level) => revealHint.mutate(level)}
+      onRevealReference={() => revealHint.mutate(5)}
+    />
+  );
+  const tutorPanel = (
+    <PlaygroundTutorPanel
+      projectSlug={projectSlug}
+      stageSlug={stageSlug}
+      code={code}
+      scenarioId={scenarioId}
+    />
+  );
+
+  const header = (
+    <>
       <Link
         to={`/playground/${projectSlug}`}
         className="text-sm text-muted hover:text-parchment"
@@ -154,83 +281,74 @@ function WorkspaceContent({
           </nav>
         ) : null}
       </header>
+    </>
+  );
+
+  if (isCompact) {
+    return (
+      <div className="space-y-4">
+        {header}
+        <ViewTabs
+          ariaLabel="Stage workspace"
+          tabs={tabs}
+          active={tab}
+          onChange={setTab}
+        />
+        <div hidden={tab !== "learn"} className="space-y-4">
+          {briefPanel}
+          {hintsPanel}
+          {tutorPanel}
+        </div>
+        <div hidden={tab !== "code"} className="min-w-0 space-y-4">
+          {restoreNotice}
+          {codeEditor}
+          {runRow}
+          {disclaimer}
+          {errors}
+          {inlineResults}
+        </div>
+        {hasVisualization ? (
+          <div hidden={tab !== "visualize"} className="min-w-0">
+            <TracePanel
+              stage={stage}
+              code={code}
+              resetKey={resetKey}
+              onProgress={(progress) => setProgress(progress)}
+              onScenarioChange={setScenarioId}
+            />
+          </div>
+        ) : null}
+        {hasComparison ? (
+          <div hidden={tab !== "compare"}>
+            <ComparisonPanel stage={stage} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {header}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <StageBrief stage={stage} />
-          <HintLadder
-            hints={stage.hints}
-            referenceRevealed={stage.reference_revealed}
-            referenceCode={stage.reference_code}
-            onReveal={(level) => revealHint.mutate(level)}
-            onRevealReference={() => revealHint.mutate(5)}
-          />
-          <PlaygroundTutorPanel
-            projectSlug={projectSlug}
-            stageSlug={stageSlug}
-            code={code}
-            scenarioId={scenarioId}
-          />
+          {briefPanel}
+          {hintsPanel}
+          {tutorPanel}
         </div>
         <div key={`${stageSlug}-${resetKey}`} className="min-w-0 space-y-4">
-          {restored ? (
-            <div
-              data-testid="restore-notice"
-              className="rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-muted"
-            >
-              Restored your last code for this stage.
-            </div>
-          ) : null}
+          {restoreNotice}
           <div
-            className={
-              stage.visualization !== null
-                ? "grid gap-4 xl:grid-cols-2"
-                : undefined
-            }
+            className={hasVisualization ? "grid gap-4 lg:grid-cols-2" : undefined}
           >
             <div className="min-w-0 space-y-4">
-              <CodeEditor
-                value={code}
-                onChange={setCode}
-                disabled={runStage.isPending}
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <RunControls
-                  pending={runStage.isPending}
-                  onRun={() => void execute("run")}
-                  onSubmit={() => void execute("submit")}
-                />
-                <button
-                  type="button"
-                  onClick={resetTemplate}
-                  className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-gold hover:text-gold"
-                >
-                  Reset template
-                </button>
-              </div>
-              <p className="text-xs text-muted">
-                Submissions run in a separate process with CPU, memory, and time
-                limits. This contains accidents, not malicious code.
-              </p>
-              {error ? (
-                <p role="alert" className="text-sm text-rose">
-                  {error}
-                </p>
-              ) : null}
-              {hintError ? (
-                <p role="alert" className="text-sm text-rose">
-                  {hintError}
-                </p>
-              ) : null}
-              {result ? (
-                <ResultsPanel
-                  status={result.status}
-                  cases={result.cases}
-                  summary={result.summary}
-                  error={result.error}
-                />
-              ) : null}
+              {codeEditor}
+              {runRow}
+              {disclaimer}
+              {errors}
+              {inlineResults}
             </div>
-            {stage.visualization !== null ? (
+            {hasVisualization ? (
               <div className="min-w-0">
                 <TracePanel
                   stage={stage}
@@ -242,9 +360,7 @@ function WorkspaceContent({
               </div>
             ) : null}
           </div>
-          {stage.comparison.length > 0 ? (
-            <ComparisonPanel stage={stage} />
-          ) : null}
+          {hasComparison ? <ComparisonPanel stage={stage} /> : null}
         </div>
       </div>
     </div>

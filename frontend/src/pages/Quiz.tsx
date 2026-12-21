@@ -40,9 +40,9 @@ function QuestionCard({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelect(index)}
-              className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${tone}`}
+              className={`touch-target-y flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${tone}`}
             >
-              <span>{option.text}</span>
+              <span className="min-w-0 break-words">{option.text}</span>
               {answered && (
                 <span
                   className={`shrink-0 text-xs font-medium ${

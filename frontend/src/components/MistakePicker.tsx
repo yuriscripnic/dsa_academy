@@ -27,7 +27,7 @@ export function MistakePicker({ selected, onSelect }: MistakePickerProps) {
             key={type}
             type="button"
             onClick={() => onSelect(type)}
-            className={`rounded-full border px-3 py-1 text-xs ${
+            className={`touch-target-y rounded-full border px-3 py-1.5 text-xs ${
               selected === type
                 ? "border-gold bg-gold/10 text-gold"
                 : "border-white/10 text-muted hover:text-parchment"

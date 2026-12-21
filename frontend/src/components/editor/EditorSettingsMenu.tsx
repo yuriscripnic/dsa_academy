@@ -32,6 +32,8 @@ export function EditorSettingsMenu({ settings, onChange }: EditorSettingsMenuPro
         aria-label="Editor settings"
         aria-haspopup="dialog"
         aria-expanded={open}
+        onPointerDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setOpen((current) => !current)}
         className="touch-target touch-target-y inline-flex items-center justify-center rounded-lg border border-white/15 bg-panel px-2 text-parchment active:bg-gold/20"
       >

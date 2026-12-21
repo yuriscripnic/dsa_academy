@@ -50,8 +50,8 @@ export function AppShell() {
         </div>
       </header>
       <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:px-6 md:py-8 ${
-          isPhone ? "pb-24" : ""
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 md:px-6 md:pt-8 ${
+          isPhone ? "pb-24" : "pb-4 md:pb-8"
         }`}
       >
         <Outlet />

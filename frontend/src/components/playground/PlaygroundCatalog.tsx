@@ -48,7 +48,7 @@ function ProjectCard({ project }: { project: PlaygroundProjectSummary }) {
         </span>
         <Link
           to={`/playground/${project.slug}`}
-          className="text-sm font-medium text-gold hover:underline"
+          className="touch-target-y inline-flex items-center px-1 text-sm font-medium text-gold hover:underline"
         >
           {linkLabel}
         </Link>

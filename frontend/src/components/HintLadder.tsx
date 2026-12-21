@@ -31,7 +31,7 @@ export function HintLadder({
               type="button"
               disabled={!enabled}
               onClick={() => onReveal(level)}
-              className="text-sm font-medium text-gold disabled:text-muted"
+              className="touch-target-y w-full rounded-md text-left text-sm font-medium text-gold disabled:text-muted"
             >
               Hint {level}
             </button>
@@ -47,7 +47,7 @@ export function HintLadder({
             onRevealReference();
           }
         }}
-        className="w-full rounded-lg border border-rose/40 px-3 py-2 text-sm text-rose disabled:opacity-40"
+        className="touch-target-y w-full rounded-lg border border-rose/40 px-3 py-2 text-sm text-rose disabled:opacity-40"
       >
         {referenceRevealed ? "Reference revealed" : "Reveal reference solution"}
       </button>

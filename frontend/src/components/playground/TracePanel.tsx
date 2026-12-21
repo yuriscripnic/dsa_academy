@@ -157,7 +157,7 @@ export function TracePanel({
   return (
     <section
       data-testid="trace-panel"
-      className="space-y-3 rounded-xl border border-white/10 bg-panel p-4"
+      className="space-y-3 rounded-xl border border-white/10 bg-panel p-3 sm:p-4"
     >
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
         Execution trace
@@ -167,7 +167,7 @@ export function TracePanel({
           aria-label="Scenario"
           value={selectedId}
           onChange={(event) => handleScenarioChange(event.target.value)}
-          className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2 text-sm"
+          className="touch-target-y w-full rounded-lg border border-white/15 bg-ink px-3 py-2 text-sm"
         >
           {stage.scenarios.map((scenario) => (
             <option key={scenario.id} value={scenario.id}>
@@ -185,14 +185,14 @@ export function TracePanel({
               updatePanel({ customArgs: value });
             }}
             rows={5}
-            className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2 font-mono text-xs"
+            className="touch-target-y w-full rounded-lg border border-white/15 bg-ink px-3 py-2 font-mono text-xs"
           />
         ) : null}
         <button
           type="button"
           onClick={() => void handleTrace()}
           disabled={trace.isPending}
-          className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
+          className="touch-target-y rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
         >
           Trace
         </button>

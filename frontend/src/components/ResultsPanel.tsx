@@ -21,8 +21,8 @@ export function ResultsPanel({
   error,
 }: ResultsPanelProps) {
   return (
-    <section className="space-y-3 rounded-xl border border-white/10 bg-panel p-4">
-      <div className="flex items-center justify-between text-sm">
+    <section className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-panel p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className={status === "passed" ? "text-emerald" : "text-rose"}>
           {status}
         </span>
@@ -31,7 +31,7 @@ export function ResultsPanel({
         </span>
       </div>
       {error ? (
-        <div className="rounded-lg border border-rose/40 bg-rose/10 px-3 py-2 text-sm">
+        <div className="max-h-64 overflow-y-auto rounded-lg border border-rose/40 bg-rose/10 px-3 py-2 text-sm">
           <p className="font-medium text-rose">{error.type}</p>
           <p className="mt-1 whitespace-pre-wrap break-words text-muted">
             {error.message}
@@ -42,7 +42,7 @@ export function ResultsPanel({
         <button
           type="button"
           onClick={onDebrief}
-          className="rounded-lg border border-white/15 px-3 py-2 text-sm hover:border-gold hover:text-gold"
+          className="touch-target-y rounded-lg border border-white/15 px-3 py-2 text-sm hover:border-gold hover:text-gold"
         >
           Debrief with mentor
         </button>
@@ -52,21 +52,25 @@ export function ResultsPanel({
           <li
             key={testCase.name}
             data-testid={`case-${testCase.name}`}
-            className="rounded-lg border border-white/5 px-3 py-2 text-sm"
+            className="min-w-0 rounded-lg border border-white/5 px-3 py-2 text-sm"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span>{testCase.name}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 break-words">{testCase.name}</span>
               <span className={testCase.passed ? "text-emerald" : "text-rose"}>
                 {testCase.passed ? "pass" : "fail"}
               </span>
               <span className="text-muted">{testCase.duration_ms} ms</span>
             </div>
             {testCase.visible ? (
-              <div className="mt-1 space-y-1 text-xs text-muted">
-                <p>Expected: {JSON.stringify(testCase.expected)}</p>
-                <p>Actual: {JSON.stringify(testCase.actual)}</p>
+              <div className="mt-1 max-h-64 space-y-1 overflow-y-auto text-xs text-muted">
+                <p className="break-words whitespace-pre-wrap">
+                  Expected: {JSON.stringify(testCase.expected)}
+                </p>
+                <p className="break-words whitespace-pre-wrap">
+                  Actual: {JSON.stringify(testCase.actual)}
+                </p>
                 {testCase.error_type ? (
-                  <p className="text-rose">
+                  <p className="break-words whitespace-pre-wrap text-rose">
                     {testCase.error_type}: {testCase.error_message}
                   </p>
                 ) : null}

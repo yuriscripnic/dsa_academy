@@ -14,7 +14,7 @@ const DELAY_MS: Record<Speed, number> = { "0.5": 1600, "1": 800, "2": 400 };
 const EMPTY_MESSAGE =
   "No trace events were recorded. Call emit_event(...) in your implementation to record steps.";
 const BUTTON =
-  "rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:border-gold hover:text-gold";
+  "touch-target touch-target-y rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:border-gold hover:text-gold";
 
 export function TracePlayer({
   events,
@@ -122,7 +122,7 @@ export function TracePlayer({
               onChange={(event) =>
                 updateClock({ speed: event.target.value as Speed })
               }
-              className="rounded-lg border border-white/15 bg-ink px-2 py-1.5 text-sm"
+              className="touch-target-y rounded-lg border border-white/15 bg-ink px-2 py-1.5 text-sm"
             >
               <option value="0.5">0.5x</option>
               <option value="1">1x</option>
@@ -137,7 +137,7 @@ export function TracePlayer({
               <p className="text-sm font-medium text-gold">
                 {currentEvent.type}
               </p>
-              <p className="text-sm text-parchment">
+              <p className="break-words text-sm text-parchment">
                 {currentEvent.explanation}
               </p>
             </div>
@@ -165,7 +165,7 @@ export function TracePlayer({
                     aria-current={active ? "step" : undefined}
                     title={event.type}
                     onClick={() => goTo(stepIndex)}
-                    className={`min-w-8 rounded-md border px-2 py-1 text-xs ${
+                    className={`touch-target touch-target-y min-w-8 rounded-md border px-2 py-1 text-xs ${
                       active
                         ? "border-gold bg-gold/15 text-gold"
                         : "border-white/10 text-muted hover:border-white/30 hover:text-parchment"

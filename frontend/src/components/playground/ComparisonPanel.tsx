@@ -10,7 +10,7 @@ import { useComparePlaygroundStage } from "../../hooks/playground";
 
 const RUN_OPTIONS = [1, 3, 5, 10];
 const SELECT_CLASS =
-  "w-full rounded-lg border border-white/15 bg-ink px-3 py-2 text-sm text-parchment";
+  "touch-target-y w-full rounded-lg border border-white/15 bg-ink px-3 py-2 text-sm text-parchment";
 
 function defaultApproachB(stage: PlaygroundStageDetail, approachA: string): string {
   const other = stage.comparison.find((approach) => approach.id !== approachA);
@@ -172,7 +172,7 @@ export function ComparisonPanel({ stage }: { stage: PlaygroundStageDetail }) {
         type="button"
         onClick={() => void handleCompare()}
         disabled={compare.isPending}
-        className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
+        className="touch-target-y rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
       >
         Compare
       </button>

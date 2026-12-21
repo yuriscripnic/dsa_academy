@@ -136,7 +136,7 @@ function ActiveTutorPanel({
             type="button"
             disabled={streaming}
             onClick={() => void send(prompt, code, scenarioId)}
-            className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted hover:border-gold hover:text-gold disabled:opacity-40"
+            className="touch-target-y rounded-full border border-white/10 px-3 py-1.5 text-xs text-muted hover:border-gold hover:text-gold disabled:opacity-40"
           >
             {prompt}
           </button>
@@ -154,7 +154,7 @@ function ActiveTutorPanel({
         <button
           type="submit"
           disabled={streaming || !draft.trim()}
-          className="rounded-lg bg-gold px-3 py-2 text-sm font-semibold text-ink disabled:opacity-40"
+          className="touch-target-y rounded-lg bg-gold px-3 py-2 text-sm font-semibold text-ink disabled:opacity-40"
         >
           Send
         </button>

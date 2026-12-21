@@ -11,6 +11,7 @@ import { ListVisualizer } from "./ListVisualizer";
 import { QueueVisualizer } from "./QueueVisualizer";
 import { StackVisualizer } from "./StackVisualizer";
 import { TreeVisualizer } from "./TreeVisualizer";
+import { ZoomableCanvas } from "./ZoomableCanvas";
 
 export function VisualizationCanvas({
   stage,
@@ -21,29 +22,64 @@ export function VisualizationCanvas({
   payload: PlaygroundVisualization | null;
   event: TraceEvent | null;
 }) {
+  const label = stage.visualization
+    ? `${stage.visualization} visualization`
+    : "Visualization";
   if (stage.visualization === "graph" && payload?.graph) {
-    return <GraphVisualizer graph={payload.graph} event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <GraphVisualizer graph={payload.graph} event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "tree" && payload?.tree) {
-    return <TreeVisualizer tree={payload.tree} event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <TreeVisualizer tree={payload.tree} event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "backtracking" && payload?.tree) {
-    return <BacktrackingVisualizer tree={payload.tree} event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <BacktrackingVisualizer tree={payload.tree} event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "heap") {
-    return <HeapVisualizer event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <HeapVisualizer event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "list" && payload?.items) {
-    return <ListVisualizer items={payload.items} event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <ListVisualizer items={payload.items} event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "stack") {
-    return <StackVisualizer event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <StackVisualizer event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "queue") {
-    return <QueueVisualizer event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <QueueVisualizer event={event} />
+      </ZoomableCanvas>
+    );
   }
   if (stage.visualization === "dp_table") {
-    return <DpTableVisualizer event={event} />;
+    return (
+      <ZoomableCanvas label={label}>
+        <DpTableVisualizer event={event} />
+      </ZoomableCanvas>
+    );
   }
   return (
     <p data-testid="visualization-fallback" className="text-sm text-muted">

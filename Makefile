@@ -5,7 +5,7 @@ install:
 	cd frontend && npm install
 
 dev-backend:
-	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000 --host 127.0.0.1
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000 --host 0.0.0.0
 
 dev-frontend:
 	cd frontend && npm run dev

@@ -87,7 +87,7 @@ cd frontend && npm run test -- src/components/HintLadder.test.tsx
 
 ## Local-only safety
 
-- Single user, bind `127.0.0.1`, no auth. Never expose the app to a network.
+- Single user, no auth. Dev servers bind `0.0.0.0` for trusted-LAN access (explicit user decision 2026-12-21 for device testing); never expose the app to the public internet. The Vite proxy still reaches the backend on loopback.
 - The subprocess runner contains accidents, not malicious code: it shares the user, filesystem, and network. Use a container if untrusted submissions are ever introduced.
 - Secrets come from the environment (or the Anthropic CLI profile) and must never be written to the database, logs, or repository.
 - Do not add Docker as an MVP dependency; keep the `CodeRunner` interface for a future containerized runner.

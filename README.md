@@ -94,12 +94,12 @@ make install
 Run the two development servers in separate terminals:
 
 ```bash
-make dev-backend    # API at http://127.0.0.1:8000
-make dev-frontend   # UI at http://localhost:5173
+make dev-backend    # API bound to 0.0.0.0:8000 (local + trusted LAN)
+make dev-frontend   # UI bound to 0.0.0.0:5173 (local + trusted LAN)
 ```
 
-Open <http://localhost:5173>. API documentation is at
-<http://127.0.0.1:8000/docs>.
+Open <http://localhost:5173> or `http://<lan-ip>:5173` from another device on
+the same trusted network. API documentation is at <http://127.0.0.1:8000/docs>.
 
 ### Packaged local mode
 
@@ -148,8 +148,9 @@ provider is disabled, even though the panel shows the unavailable state.
 
 ## Security and privacy
 
-- The app is for **one local user**. Bind it to `127.0.0.1`; there is no auth.
-  Do not expose it to a network or the internet.
+- The app is for **one user** on a trusted local network; there is no auth.
+  Dev servers bind `0.0.0.0` so devices on the same LAN can reach the UI.
+  Do not expose it to the public internet.
 - Submissions run in a separate `python -I` subprocess with CPU, memory, file,
   and wall-clock limits. This contains accidents (infinite loops, crashes,
   runaway output), **not** malicious code: the subprocess runs as your user with

@@ -20,6 +20,7 @@ test("hidden cases render no expected or actual values", () => {
           actual: [0, 1],
           error_type: null,
           error_message: null,
+          traceback: 'File "solution.py", line 2\nValueError: visible boom',
         },
         {
           name: "hidden",
@@ -30,13 +31,24 @@ test("hidden cases render no expected or actual values", () => {
           actual: null,
           error_type: null,
           error_message: null,
+          traceback: 'File "solution.py", line 2\nValueError: secret hidden traceback',
         },
       ]}
     />,
   );
   expect(screen.getByTestId("case-visible")).toHaveTextContent("Expected");
+  expect(screen.getByTestId("case-visible")).toHaveTextContent(
+    "ValueError: visible boom",
+  );
+  expect(screen.getByTestId("case-traceback-visible")).toBeInTheDocument();
   expect(screen.getByTestId("case-hidden")).not.toHaveTextContent("Expected");
   expect(screen.getByTestId("case-hidden")).not.toHaveTextContent("Actual");
+  expect(screen.getByTestId("case-hidden")).not.toHaveTextContent(
+    "secret hidden traceback",
+  );
+  expect(
+    screen.queryByTestId("case-traceback-hidden"),
+  ).not.toBeInTheDocument();
 });
 
 test("offers a debrief when a handler is provided", () => {
@@ -75,11 +87,18 @@ test("renders a runner error message", () => {
       status="error"
       mistakeType={null}
       onClassify={() => {}}
-      error={{ type: "ModuleNotFoundError", message: "No module named 'x'" }}
+      error={{
+        type: "ModuleNotFoundError",
+        message: "No module named 'x'",
+        traceback: 'File "solution.py", line 2',
+      }}
       summary={{ total: 0, passed: 0, failed: 0, duration_ms: 1 }}
       cases={[]}
     />,
   );
   expect(screen.getByText("ModuleNotFoundError")).toBeInTheDocument();
   expect(screen.getByText("No module named 'x'")).toBeInTheDocument();
+  expect(screen.getByTestId("error-traceback")).toHaveTextContent(
+    'File "solution.py", line 2',
+  );
 });

@@ -97,11 +97,47 @@ async def test_manual_mistake_upserts(client, app):
 
 def test_hidden_error_message_is_redacted():
     [redacted] = redact_for_client(
-        [CaseResult("hidden", False, False, 1, "ValueError", "secret expected", [1], [2])]
+        [
+            CaseResult(
+                "hidden",
+                False,
+                False,
+                1,
+                "ValueError",
+                "secret expected",
+                [1],
+                [2],
+                'File "solution.py", line 2\nValueError: secret expected',
+            )
+        ]
     )
     assert redacted.error_message is None
     assert redacted.expected is None
     assert redacted.actual is None
+    assert redacted.traceback is None
+
+
+async def test_submit_returns_traceback_only_for_visible_cases(client):
+    body = (
+        await client.post(
+            "/api/problems/pair-sum-indices/run",
+            json={
+                "code": (
+                    "def pair_sum_indices(nums, target):\n"
+                    '    raise ValueError("boom")\n'
+                ),
+                "mode": "submit",
+            },
+        )
+    ).json()
+    visible = [case for case in body["cases"] if case["visible"]]
+    hidden = [case for case in body["cases"] if not case["visible"]]
+    assert visible and hidden
+    assert any(
+        case["traceback"] and "solution.py" in case["traceback"]
+        for case in visible
+    )
+    assert all(case["traceback"] is None for case in hidden)
 
 
 async def test_health_responds_while_run_is_active(client):

@@ -309,9 +309,12 @@ async def test_run_visible_only_and_submit_redacts_hidden(client):
         assert case["expected"] is None
         assert case["actual"] is None
         assert case["error_message"] is None
+        assert case["traceback"] is None
     for case in visible:
         assert case["expected"] is not None
         assert case["error_message"] is not None
+        assert case["traceback"] is not None
+        assert "solution.py" in case["traceback"]
 
     passed = (
         await client.post(
@@ -347,6 +350,23 @@ async def test_trace_with_scenario_returns_events_and_graph(client):
     assert "A" in nodes and "B" in nodes
     assert body["visualization"]["graph"]["edges"]
     assert body["progress"]["completed"] is False
+
+
+async def test_trace_error_includes_traceback(client):
+    body = (
+        await client.post(
+            f"{PROJECT}/stages/bfs/trace",
+            json={
+                "code": "def bfs(graph, start):\n    raise ValueError('boom')\n",
+                "scenario_id": "city-center",
+            },
+        )
+    ).json()
+    assert body["status"] == "error"
+    assert body["error"]["type"] == "ValueError"
+    assert body["error"]["traceback"] is not None
+    assert "solution.py" in body["error"]["traceback"]
+    assert "trace_harness" not in body["error"]["traceback"]
 
 
 async def test_trace_defaults_custom_and_validation(client):

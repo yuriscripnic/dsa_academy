@@ -431,6 +431,7 @@ async def trace_stage(
         RunErrorOut(
             type=result.error_type or "Error",
             message=result.error_message or "Trace failed.",
+            traceback=result.traceback,
         )
         if result.status == "error"
         else None

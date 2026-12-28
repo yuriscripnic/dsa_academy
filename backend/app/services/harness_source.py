@@ -12,6 +12,36 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results.jsonl")
+MAX_TRACEBACK_CHARS = 8000
+
+
+def format_traceback(exc):
+    try:
+        te = traceback.TracebackException.from_exception(exc)
+
+        def filter_chain(item):
+            frames = [
+                frame
+                for frame in item.stack
+                if os.path.basename(frame.filename) == "solution.py"
+            ]
+            item.stack = traceback.StackSummary.from_list(frames)
+            if item.__cause__ is not None:
+                filter_chain(item.__cause__)
+            if item.__context__ is not None:
+                filter_chain(item.__context__)
+
+        filter_chain(te)
+        text = (
+            "".join(te.format())
+            .replace(HERE + os.sep, "")
+            .replace(HERE, "")
+        )
+    except Exception:
+        text = f"{type(exc).__name__}: {exc}"
+    if len(text) > MAX_TRACEBACK_CHARS:
+        text = text[:MAX_TRACEBACK_CHARS] + "\n... (traceback truncated)"
+    return text
 
 
 def emit(payload):
@@ -88,6 +118,7 @@ def main():
         except BaseException as exc:
             payload["error_type"] = type(exc).__name__
             payload["error_message"] = str(exc)[:2000]
+            payload["traceback"] = format_traceback(exc)
             payload["expected"] = case["expected"]
         payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
         emit(payload)
@@ -97,7 +128,13 @@ if __name__ == "__main__":
     try:
         main()
     except BaseException as exc:
-        emit({"fatal": type(exc).__name__, "message": str(exc)[:2000]})
+        emit(
+            {
+                "fatal": type(exc).__name__,
+                "message": str(exc)[:2000],
+                "traceback": format_traceback(exc),
+            }
+        )
         traceback.print_exc()
         sys.exit(1)
 '''

@@ -208,13 +208,23 @@ export function TracePanel({
         </p>
       ) : null}
       {response && response.status === "error" ? (
-        <p role="alert" className="text-sm text-rose">
-          {`Trace failed: ${
-            response.error
-              ? `${response.error.type}: ${response.error.message}`
-              : "Execution failed."
-          }`}
-        </p>
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-rose">
+            {`Trace failed: ${
+              response.error
+                ? `${response.error.type}: ${response.error.message}`
+                : "Execution failed."
+            }`}
+          </p>
+          {response.error?.traceback ? (
+            <pre
+              data-testid="trace-traceback"
+              className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-rose/40 bg-rose/10 px-3 py-2 font-mono text-xs text-muted"
+            >
+              {response.error.traceback}
+            </pre>
+          ) : null}
+        </div>
       ) : null}
       {response && response.status === "timeout" ? (
         <p role="alert" className="text-sm text-rose">

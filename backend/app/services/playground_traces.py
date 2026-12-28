@@ -37,6 +37,7 @@ class TraceResult:
     error_message: str | None
     duration_ms: int
     memory_kb: int | None = None
+    traceback: str | None = None
 
 
 def visited_count(events: Sequence[TraceEvent]) -> int:
@@ -95,6 +96,7 @@ import os
 import signal
 import sys
 import time
+import traceback
 import types
 
 try:
@@ -105,6 +107,36 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVENTS_PATH = os.path.join(HERE, "trace_events.jsonl")
 RESULT_PATH = os.path.join(HERE, "trace_result.json")
+MAX_TRACEBACK_CHARS = 8000
+
+
+def format_traceback(exc):
+    try:
+        te = traceback.TracebackException.from_exception(exc)
+
+        def filter_chain(item):
+            frames = [
+                frame
+                for frame in item.stack
+                if os.path.basename(frame.filename) == "solution.py"
+            ]
+            item.stack = traceback.StackSummary.from_list(frames)
+            if item.__cause__ is not None:
+                filter_chain(item.__cause__)
+            if item.__context__ is not None:
+                filter_chain(item.__context__)
+
+        filter_chain(te)
+        text = (
+            "".join(te.format())
+            .replace(HERE + os.sep, "")
+            .replace(HERE, "")
+        )
+    except Exception:
+        text = f"{type(exc).__name__}: {exc}"
+    if len(text) > MAX_TRACEBACK_CHARS:
+        text = text[:MAX_TRACEBACK_CHARS] + "\n... (traceback truncated)"
+    return text
 
 try:
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
@@ -197,6 +229,7 @@ def main():
     result = None
     error_type = None
     error_message = None
+    error_traceback = None
     try:
         module = _load_solution()
         function = getattr(module, SPEC["function_name"])
@@ -206,6 +239,7 @@ def main():
         result = None
         error_type = type(exc).__name__
         error_message = str(exc)[:2000]
+        error_traceback = format_traceback(exc)
     payload = {
         "status": status,
         "result": result,
@@ -222,6 +256,7 @@ def main():
     if status == "error":
         payload["error_type"] = error_type
         payload["error_message"] = error_message
+        payload["traceback"] = error_traceback
     _write_result(payload)
 
 
@@ -331,6 +366,7 @@ class TraceRunner:
         result: Any = None
         error_type: str | None = None
         error_message: str | None = None
+        traceback_text: str | None = None
         memory_kb: int | None = None
         if result_payload is not None:
             raw_memory = result_payload.get("memory_kb")
@@ -346,6 +382,10 @@ class TraceRunner:
                 raw_message = result_payload.get("error_message")
                 error_type = str(raw_type) if raw_type is not None else None
                 error_message = str(raw_message) if raw_message is not None else None
+                raw_traceback = result_payload.get("traceback")
+                traceback_text = (
+                    str(raw_traceback) if raw_traceback is not None else None
+                )
         elif not timed_out:
             error_type = "Error"
             error_message = "The trace harness exited without producing a result."
@@ -358,4 +398,5 @@ class TraceRunner:
             error_message=error_message,
             duration_ms=duration_ms,
             memory_kb=memory_kb,
+            traceback=traceback_text,
         )

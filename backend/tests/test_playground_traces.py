@@ -61,6 +61,17 @@ def weird():
 
 
 @pytest.mark.asyncio
+async def test_error_traceback_filtered_to_solution():
+    result = await TraceRunner().trace(
+        "def fail():\n    raise ValueError('boom')\n", "fail", []
+    )
+    assert result.traceback is not None
+    assert "ValueError" in result.traceback
+    assert "solution.py" in result.traceback
+    assert "trace_harness" not in result.traceback
+
+
+@pytest.mark.asyncio
 async def test_error_keeps_recorded_events():
     code = '''
 from playground_support import emit_event

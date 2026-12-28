@@ -134,6 +134,7 @@ export interface CaseResult {
   error_message: string | null;
   expected: unknown;
   actual: unknown;
+  traceback?: string | null;
 }
 
 export interface RunSummary {
@@ -155,6 +156,7 @@ export interface Progress {
 export interface RunError {
   type: string;
   message: string;
+  traceback?: string | null;
 }
 
 export interface RunResponse {

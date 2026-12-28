@@ -52,6 +52,7 @@ class CaseResult:
     error_message: str | None = None
     expected: Any | None = None
     actual: Any | None = None
+    traceback: str | None = None
 
 
 @dataclass
@@ -271,6 +272,7 @@ class SubprocessRunner:
                     error_message=payload.get("error_message"),
                     expected=payload.get("expected"),
                     actual=payload.get("actual"),
+                    traceback=payload.get("traceback"),
                 )
             )
         return results, fatal

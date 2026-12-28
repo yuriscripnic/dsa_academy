@@ -122,3 +122,56 @@ async def test_import_error_is_reported_as_fatal():
     assert result.fatal is not None
     assert result.fatal["fatal"] == "ModuleNotFoundError"
     assert "definitely_missing_module" in result.fatal["message"]
+
+
+@pytest.mark.asyncio
+async def test_runtime_error_includes_sanitized_traceback():
+    code = "def f(x):\n    return 10 / x\n"
+    result = await SubprocessRunner().run(
+        code, [CaseSpec("zero", [0], None, True)]
+    )
+    tb = result.cases[0].traceback
+    assert tb is not None
+    assert "ZeroDivisionError" in tb
+    assert 'File "solution.py", line 2' in tb
+    assert "harness.py" not in tb
+    assert "/tmp/" not in tb
+
+
+@pytest.mark.asyncio
+async def test_syntax_error_fatal_includes_traceback():
+    result = await SubprocessRunner().run(
+        "def f(:\n    return 1\n", [CaseSpec("x", [], 1, True)]
+    )
+    assert result.status == "error"
+    assert result.fatal is not None
+    tb = result.fatal["traceback"]
+    assert "SyntaxError" in tb
+    assert "solution.py" in tb
+    assert "harness.py" not in tb
+    assert "/tmp/" not in tb
+
+
+@pytest.mark.asyncio
+async def test_deep_recursion_traceback_is_bounded():
+    code = "def f(n):\n    return f(n + 1)\n"
+    result = await SubprocessRunner().run(
+        code, [CaseSpec("boom", [0], None, True)]
+    )
+    tb = result.cases[0].traceback
+    assert tb is not None
+    assert "RecursionError" in tb
+    assert "solution.py" in tb
+    assert len(tb) <= 8000 + len("\n... (traceback truncated)")
+
+
+@pytest.mark.asyncio
+async def test_traceback_is_capped_with_truncation_suffix():
+    code = "def f():\n    raise ValueError('x' * 9000)\n"
+    result = await SubprocessRunner().run(
+        code, [CaseSpec("boom", [], None, True)]
+    )
+    tb = result.cases[0].traceback
+    assert tb is not None
+    assert tb.endswith("\n... (traceback truncated)")
+    assert len(tb) == 8000 + len("\n... (traceback truncated)")

@@ -20,6 +20,7 @@ class CaseOut(BaseModel):
     error_message: str | None = None
     expected: Any | None = None
     actual: Any | None = None
+    traceback: str | None = None
 
 
 class RunSummaryOut(BaseModel):
@@ -41,6 +42,7 @@ class ProgressOut(BaseModel):
 class RunErrorOut(BaseModel):
     type: str
     message: str
+    traceback: str | None = None
 
 
 class RunResponse(BaseModel):

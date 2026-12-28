@@ -36,6 +36,14 @@ export function ResultsPanel({
           <p className="mt-1 whitespace-pre-wrap break-words text-muted">
             {error.message}
           </p>
+          {error.traceback ? (
+            <pre
+              data-testid="error-traceback"
+              className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-muted"
+            >
+              {error.traceback}
+            </pre>
+          ) : null}
         </div>
       ) : null}
       {onDebrief ? (
@@ -73,6 +81,14 @@ export function ResultsPanel({
                   <p className="break-words whitespace-pre-wrap text-rose">
                     {testCase.error_type}: {testCase.error_message}
                   </p>
+                ) : null}
+                {testCase.traceback ? (
+                  <pre
+                    data-testid={`case-traceback-${testCase.name}`}
+                    className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-muted"
+                  >
+                    {testCase.traceback}
+                  </pre>
                 ) : null}
               </div>
             ) : (

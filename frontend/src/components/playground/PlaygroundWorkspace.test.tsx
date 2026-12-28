@@ -628,6 +628,37 @@ test("test_reset_template_clears_trace", async () => {
   );
 });
 
+test("test_trace_error_shows_message_and_traceback", async () => {
+  const setup = mockStage();
+  setup.post.mockReset();
+  setup.post.mockResolvedValue({
+    ...TRACE_RESPONSE,
+    status: "error",
+    result: null,
+    events: [],
+    error: {
+      type: "ValueError",
+      message: "boom",
+      traceback: 'File "solution.py", line 2\nValueError: boom',
+    },
+  } satisfies PlaygroundTraceResponse);
+  renderWorkspace();
+
+  await waitFor(() =>
+    expect(screen.getByTestId("code-editor-value")).toHaveTextContent(
+      "raise NotImplementedError",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Trace failed: ValueError: boom",
+  );
+  expect(screen.getByTestId("trace-traceback")).toHaveTextContent(
+    'File "solution.py", line 2',
+  );
+});
+
 test("test_workspace_renders_comparison_panel_when_available", async () => {
   mockStage({
     ...STAGE,

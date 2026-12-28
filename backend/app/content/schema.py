@@ -82,10 +82,26 @@ class QuizQuestion(BaseModel):
     explanation: str = Field(min_length=1)
 
 
+class Technique(BaseModel):
+    slug: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    aliases: list[str] = Field(default_factory=list)
+    summary: str = Field(min_length=1)
+    when_to_use: list[str] = Field(min_length=1)
+    explanation: str = Field(min_length=1)
+    example_code: str = Field(min_length=1)
+    complexity: str = Field(min_length=1)
+    pitfalls: list[str] = Field(default_factory=list)
+    patterns: list[str] = Field(default_factory=list)
+    projects: list[str] = Field(default_factory=list)
+    order: int
+
+
 class ContentBundle(BaseModel):
     patterns: dict[str, PatternContent]
     problems: dict[str, Problem]
     quizzes: list[QuizQuestion] = Field(default_factory=list)
+    techniques: dict[str, Technique] = Field(default_factory=dict)
 
     def problem(self, slug: str) -> Problem:
         return self.problems[slug]

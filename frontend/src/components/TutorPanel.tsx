@@ -92,8 +92,8 @@ export function TutorPanel({
         )}
       </div>
       <p className="text-xs text-muted">
-        Chat sends the problem, revealed hints, your code, and recent messages
-        to the configured provider.
+        Chat sends the problem, revealed hints, technique notes, your code, and
+        recent messages to the configured provider.
       </p>
       {error ? <p className="text-sm text-rose">{error}</p> : null}
       <div className="flex flex-wrap gap-2">

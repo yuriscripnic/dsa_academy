@@ -11,6 +11,17 @@ from app.services.runner import SubprocessRunner
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_technique_references_resolve():
+    bundle = load_content(ROOT / "content")
+    playground = load_playground(ROOT / "content" / "playground")
+    project_slugs = {
+        project.meta.slug for project in playground.projects.values()
+    }
+    for technique in bundle.techniques.values():
+        assert set(technique.patterns) <= set(bundle.patterns), technique.slug
+        assert set(technique.projects) <= project_slugs, technique.slug
+
+
 @pytest.mark.asyncio
 async def test_seed_references_pass():
     bundle = load_content(ROOT / "content")

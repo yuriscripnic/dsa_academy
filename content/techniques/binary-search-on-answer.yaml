@@ -1,0 +1,29 @@
+slug: binary-search-on-answer
+name: Binary search on the answer
+aliases: [parametric search]
+summary: Binary-search the smallest value that satisfies a monotonic yes/no check.
+when_to_use:
+  - The answer is an integer in a known range, not an array index.
+  - If a value works, every larger value also works (or vice versa).
+explanation: >-
+  Instead of searching a list, search the range of possible answers. A
+  predicate like can_finish(speed) is false below some threshold and true from
+  that threshold onward, so binary search finds the first true value. If
+  eating at speed 4 finishes in time, try lower speeds; the first feasible
+  speed is the minimum answer.
+example_code: |
+  def min_speed(lo, hi, can_finish):
+      while lo < hi:
+          mid = (lo + hi) // 2
+          if can_finish(mid):
+              hi = mid
+          else:
+              lo = mid + 1
+      return lo
+complexity: O(log(range) * cost_of_check) time and O(1) extra space.
+pitfalls:
+  - Choose bounds that include the answer and keep the predicate monotonic.
+  - Use hi = mid when searching for the first true value.
+patterns: [binary-search]
+projects: []
+order: 7

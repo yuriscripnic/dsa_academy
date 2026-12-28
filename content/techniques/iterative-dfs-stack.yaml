@@ -1,0 +1,28 @@
+slug: iterative-dfs-stack
+name: Iterative depth-first search
+aliases: [explicit stack DFS]
+summary: Replace recursion with an explicit stack to explore a graph depth-first.
+when_to_use:
+  - Depth-first traversal would hit Python's recursion limit.
+  - You want to control neighbor push order or record enter/exit events.
+explanation: >-
+  Push the start node onto a stack and mark it visited. Repeatedly pop a node,
+  inspect it, and push its unvisited neighbors; the stack returns to the most
+  recently discovered path first. Starting at A connected to B and C, popping
+  A pushes B and C, then C is explored before B.
+example_code: |
+  stack = [start]
+  visited = {start}
+  while stack:
+      node = stack.pop()
+      for neighbor in graph[node]:
+          if neighbor not in visited:
+              visited.add(neighbor)
+              stack.append(neighbor)
+complexity: O(V + E) time and O(V) space for the stack and visited set.
+pitfalls:
+  - Mark a node visited when pushing it, or cycles can push duplicates.
+  - Pushing neighbors in reverse order visits them left-to-right.
+patterns: [stack-monotonic]
+projects: [route-planner, puzzle-solver]
+order: 11

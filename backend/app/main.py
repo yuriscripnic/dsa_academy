@@ -15,7 +15,7 @@ from app.api import (
     tutor,
 )
 from app.config import Settings
-from app.content.registry import ContentRegistry, load_content
+from app.content.registry import ContentRegistry, load_content, validate_technique_projects
 from app.db.session import create_engine, init_db, session_factory
 from app.playground.loader import PlaygroundRegistry, load_playground
 from app.services.tutor_providers import build_provider
@@ -29,10 +29,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_engine(settings.db_path)
         await init_db(settings.db_path, engine=engine)
         app.state.settings = settings
-        app.state.content = ContentRegistry(load_content(settings.content_dir))
-        app.state.playground = PlaygroundRegistry(
+        content_registry = ContentRegistry(load_content(settings.content_dir))
+        playground_registry = PlaygroundRegistry(
             load_playground(settings.content_dir / "playground")
         )
+        validate_technique_projects(
+            content_registry.bundle,
+            {project.meta.slug for project in playground_registry.projects()},
+        )
+        app.state.content = content_registry
+        app.state.playground = playground_registry
         app.state.timezone = settings.tz
         app.state.engine = engine
         app.state.session_factory = session_factory(settings.db_path, engine=engine)

@@ -1,0 +1,32 @@
+slug: monotonic-deque
+name: Monotonic deque
+summary: Keep candidates in a deque ordered by value to read each window's extreme in O(1).
+when_to_use:
+  - You need the maximum or minimum of every sliding window.
+  - New elements make older, smaller candidates useless.
+explanation: >-
+  Store indices in a deque, keeping values decreasing for a max window. Before
+  adding a new index, pop from the back while the back value is no larger than
+  the new value, and drop expired indices from the front. For [3, 1, 2] with
+  window 2, the deque stores indices and goes [0] (values [3]), [0, 1] (values
+  [3, 1]), then drops index 1 because value 2 is larger, giving [0, 2] (values
+  [3, 2]); expiring index 0 leaves [2]. That gives max 3 for [3, 1] and max 2
+  for [1, 2].
+example_code: |
+  from collections import deque
+
+  dq = deque()
+  for i, value in enumerate(nums):
+      while dq and nums[dq[-1]] <= value:
+          dq.pop()
+      dq.append(i)
+      if dq[0] <= i - window:
+          dq.popleft()
+      window_max = nums[dq[0]]
+complexity: O(n) time because each index enters and leaves once; O(k) space.
+pitfalls:
+  - Expire indices with dq[0] <= i - window before reading the front.
+  - Store indices so you know when the front leaves the window.
+patterns: [sliding-window, stack-monotonic]
+projects: [telemetry-lab]
+order: 8

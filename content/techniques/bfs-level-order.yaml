@@ -1,0 +1,30 @@
+slug: bfs-level-order
+name: Breadth-first search by levels
+summary: Explore one level at a time with a queue to get shortest hop counts.
+when_to_use:
+  - Every edge has equal cost and you need the fewest steps.
+  - You must process nodes at distance 0, then 1, then 2, and so on.
+explanation: >-
+  Put the start in a queue and mark it visited. For each level, record the
+  queue's current size and pop exactly that many nodes, appending unvisited
+  neighbors for the next level. From A with edges to B and C, level 0 is [A]
+  and level 1 is [B, C], so each node's level is its shortest unweighted
+  distance from A.
+example_code: |
+  from collections import deque
+
+  queue, visited = deque([start]), {start}
+  while queue:
+      for _ in range(len(queue)):
+          node = queue.popleft()
+          for neighbor in graph[node]:
+              if neighbor not in visited:
+                  visited.add(neighbor)
+                  queue.append(neighbor)
+complexity: O(V + E) time and O(V) space.
+pitfalls:
+  - Snapshot len(queue) before the inner loop to keep levels separate.
+  - Mark nodes visited on enqueue to avoid duplicates.
+patterns: []
+projects: [route-planner, puzzle-solver]
+order: 12

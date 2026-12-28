@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content.registry import ContentRegistry
-from app.content.schema import Hint, PatternContent, Problem
+from app.content.schema import Hint, PatternContent, Problem, Technique
 from app.db.models import Attempt, HintReveal, ProblemProgress, TutorMessage
 from app.services.tutor_prompts import render_system_prompt
 from app.services.tutor_providers import TutorProvider
@@ -31,6 +31,7 @@ def build_context(
     max_tokens: int,
     recent_attempts: list[dict] | None = None,
     debrief: bool = False,
+    techniques: list[Technique] | None = None,
 ) -> TutorContext:
     visible_hints = [
         hint for hint in revealed_hints if hint.level <= max_hint_level
@@ -44,6 +45,7 @@ def build_context(
         last_attempt=last_attempt,
         recent_attempts=recent_attempts,
         debrief=debrief,
+        techniques=techniques,
     )
     system = system[: max_tokens * 4]
     history: list[dict[str, str]] = []
@@ -202,6 +204,7 @@ class TutorService:
                 self.max_context_tokens,
                 recent_attempts=recent,
                 debrief=(mode == "debrief"),
+                techniques=self.content.techniques(),
             )
 
             self.session.add(

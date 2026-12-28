@@ -1,0 +1,29 @@
+slug: boyer-moore-majority
+name: Boyer-Moore majority vote
+summary: Find a possible majority in O(n) time and O(1) space by cancelling pairs.
+when_to_use:
+  - The problem asks for an element appearing more than n/2 times.
+  - Memory must stay O(1), not a frequency map.
+explanation: >-
+  Track a candidate and count. When count is zero, adopt the current value;
+  matching values raise count and different values cancel it (count -= 1).
+  In [2, 1, 2, 2, 1], the first 2 is cancelled by 1, then 2 becomes candidate
+  and survives two matches and one cancellation, leaving candidate 2 with
+  count 1. A majority appears more than n/2 times, so it cannot be fully
+  cancelled; verify the survivor with one extra pass when a majority is not
+  guaranteed.
+example_code: |
+  candidate, count = None, 0
+  for num in nums:
+      if count == 0:
+          candidate, count = num, 1
+      elif num == candidate:
+          count += 1
+      else:
+          count -= 1
+complexity: O(n) time and O(1) extra space; add one verification pass if needed.
+pitfalls:
+  - The algorithm only finds a candidate; verify its count unless a majority is guaranteed.
+patterns: [arrays-hash-maps]
+projects: []
+order: 4

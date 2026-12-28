@@ -1,0 +1,30 @@
+slug: dijkstra-lazy-heap
+name: Dijkstra with a lazy heap
+summary: Settle closest first and push improved distances onto a heap.
+when_to_use:
+  - Edge weights are non-negative and you need shortest distances.
+  - Skip stale heap entries instead of using decrease-key.
+explanation: >-
+  Keep (distance, node) pairs in a min-heap and best distance per node. Pop
+  the smallest pair; if it no longer matches dist[node] it is stale, so skip
+  it. Otherwise relax outgoing edges and push improvements. With
+  A -> B (1) and A -> C (4), B pops first; a later shorter path to C updates
+  dist[C] and pushes a new entry.
+example_code: |
+  import heapq
+  heap, dist = [(0, start)], {start: 0}
+  while heap:
+      cost, node = heapq.heappop(heap)
+      if cost != dist[node]:
+          continue
+      for nxt, w in graph[node]:
+          if cost + w < dist.get(nxt, float("inf")):
+              dist[nxt] = cost + w
+              heapq.heappush(heap, (dist[nxt], nxt))
+complexity: O((V + E) log E) time and O(V + E) space.
+pitfalls:
+  - Edge weights must be non-negative; negative edges break it.
+  - Compare popped cost with dist[node] to skip stale entries.
+patterns: []
+projects: [route-planner]
+order: 18

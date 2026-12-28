@@ -120,9 +120,9 @@ function ActiveTutorPanel({
         )}
       </div>
       <p className="text-xs text-muted">
-        Chat sends the project, stage, revealed hints, your code, visible
-        results, current scenario, and recent messages to the configured
-        provider.
+        Chat sends the project, stage, revealed hints, technique notes, your
+        code, visible results, current scenario, and recent messages to the
+        configured provider.
       </p>
       {error ? (
         <p role="alert" className="text-sm text-rose">

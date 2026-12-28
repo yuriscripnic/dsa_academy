@@ -15,6 +15,7 @@ from app.content.schema import (
     Problem,
     ProblemMeta,
     QuizQuestion,
+    Technique,
     TestCase,
 )
 
@@ -102,6 +103,42 @@ def _validate_problem(
             _ensure_json(check.expected, where, meta.slug)
         _ensure_json(case.args, where, meta.slug)
         _ensure_json(case.expected, where, meta.slug)
+
+
+def _load_techniques(content_dir: Path, pattern_slugs: set[str]) -> dict[str, Technique]:
+    techniques_dir = content_dir / "techniques"
+    if not techniques_dir.is_dir():
+        raise ContentError(f"{techniques_dir}: techniques directory is missing")
+
+    techniques: dict[str, Technique] = {}
+    for path in sorted(techniques_dir.glob("*.yaml")):
+        try:
+            technique = Technique.model_validate(_load_yaml(path))
+        except ValidationError as exc:
+            raise ContentError(f"{path}: invalid technique ({exc})") from exc
+        if technique.slug != path.stem:
+            raise ContentError(
+                f"{path}: slug '{technique.slug}' does not match filename '{path.stem}'"
+            )
+        if technique.slug in techniques:
+            raise ContentError(f"{path}: duplicate technique slug '{technique.slug}'")
+        for pattern_slug in technique.patterns:
+            if pattern_slug not in pattern_slugs:
+                raise ContentError(
+                    f"{path}: unknown pattern '{pattern_slug}' (technique {technique.slug})"
+                )
+        if not technique.patterns and not technique.projects:
+            raise ContentError(
+                f"{path}: technique '{technique.slug}' needs at least one pattern or project"
+            )
+        try:
+            compile(technique.example_code, f"<technique {technique.slug}>", "exec")
+        except SyntaxError as exc:
+            raise ContentError(
+                f"{path}: example_code does not compile ({exc}) (technique {technique.slug})"
+            ) from exc
+        techniques[technique.slug] = technique
+    return techniques
 
 
 def load_content(content_dir: Path) -> ContentBundle:
@@ -196,7 +233,25 @@ def load_content(content_dir: Path) -> ContentBundle:
                 seen_ids.add(quiz.id)
                 quizzes.append(quiz)
 
-    return ContentBundle(patterns=patterns, problems=problems, quizzes=quizzes)
+    techniques = _load_techniques(content_dir, set(patterns))
+
+    return ContentBundle(
+        patterns=patterns,
+        problems=problems,
+        quizzes=quizzes,
+        techniques=techniques,
+    )
+
+
+def validate_technique_projects(
+    bundle: ContentBundle, project_slugs: set[str]
+) -> None:
+    for technique in bundle.techniques.values():
+        for project in technique.projects:
+            if project not in project_slugs:
+                raise ContentError(
+                    f"technique {technique.slug}: unknown project '{project}'"
+                )
 
 
 _DIFFICULTY_RANK = {"beginner": 0, "intermediate": 1, "advanced": 2}
@@ -223,6 +278,9 @@ class ContentRegistry:
 
     def quizzes(self) -> list[QuizQuestion]:
         return list(self._bundle.quizzes)
+
+    def techniques(self) -> list[Technique]:
+        return sorted(self._bundle.techniques.values(), key=lambda item: item.order)
 
     def problems(self, pattern: str | None = None) -> list[Problem]:
         items = [

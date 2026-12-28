@@ -1,0 +1,28 @@
+slug: backtracking-template
+name: Backtracking template
+aliases: [choose, explore, unchoose]
+summary: Explore choices recursively, undoing each choice before trying the next branch.
+when_to_use:
+  - You must enumerate combinations, permutations, or placements.
+  - A partial solution can be abandoned as soon as it violates constraints.
+explanation: >-
+  The loop chooses one candidate, appends it to the current path, recurses to
+  extend the path, then pops it to restore the previous state. For nums =
+  [1, 2], starting from [], choosing 1 gives [1] and [1, 2], then unchoosing 1
+  allows [2], producing all four subsets [[], [1], [1, 2], [2]].
+example_code: |
+  result = []
+
+  def backtrack(path, start):
+      result.append(path[:])
+      for i in range(start, len(nums)):
+          path.append(nums[i])
+          backtrack(path, i + 1)
+          path.pop()
+complexity: O(2^n * n) time and O(n) recursion depth for subsets.
+pitfalls:
+  - Undo every modification before the next iteration, or choices leak between branches.
+  - Append path[:], a copy, not the mutable path itself.
+patterns: []
+projects: [puzzle-solver]
+order: 16

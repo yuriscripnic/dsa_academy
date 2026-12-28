@@ -72,7 +72,12 @@ def get_playground_tutor_service(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     provider: TutorProvider = Depends(get_tutor_provider),
+    content: ContentRegistry = Depends(get_content),
 ) -> PlaygroundTutorService:
     return PlaygroundTutorService(
-        session, playground, provider, settings.tutor_max_context_tokens
+        session,
+        playground,
+        provider,
+        settings.tutor_max_context_tokens,
+        techniques=content.techniques(),
     )

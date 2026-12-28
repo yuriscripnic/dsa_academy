@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.config import Settings
+from app.content.registry import ContentRegistry, load_content
 from app.db.models import PlaygroundTutorMessage
 from app.db.session import init_db, session_factory
 from app.playground.loader import PlaygroundRegistry, load_playground
@@ -12,6 +13,7 @@ from app.services.playground_tutor import (
     PlaygroundTutorService,
     build_playground_context,
 )
+from app.services.tutor_prompts import render_playground_system_prompt
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -194,6 +196,27 @@ async def test_unknown_scenario_raises_keyerror(setup):
         assert await count_messages(session, "route-planner") == 0
 
 
+async def test_stream_includes_project_technique_context(setup):
+    db, registry, _settings = setup
+    content = ContentRegistry(load_content(ROOT / "content"))
+    provider = FakeProvider()
+    async with session_factory(db)() as session:
+        service = PlaygroundTutorService(
+            session, registry, provider, techniques=content.techniques()
+        )
+        await collect(
+            service,
+            "route-planner",
+            "bfs",
+            "STUDENT-CODE",
+            "How does a heap help with shortest paths?",
+            "city-center",
+        )
+    system = provider.calls[0][0]
+    assert "### Dijkstra with a lazy heap" in system
+    assert "## Other techniques you can mention" in system
+
+
 def test_prompt_carries_playground_guardrails():
     registry = PlaygroundRegistry(load_playground(ROOT / "content" / "playground"))
     project = registry.project("route-planner")
@@ -201,7 +224,54 @@ def test_prompt_carries_playground_guardrails():
     context = build_playground_context(
         project, stage, 0, "code", None, None, [], 6000
     )
-    assert "one meaningful question" in context.system
+    assert "Ask at most one question at a time" in context.system
+    assert "Do not limit reply length" in context.system
     assert "not authoritative" in context.system
     assert "No attempts yet." in context.system
     assert "No scenario selected yet." in context.system
+
+
+def test_playground_prompt_includes_project_techniques_and_other_index():
+    bundle = load_content(ROOT / "content")
+    registry = PlaygroundRegistry(load_playground(ROOT / "content" / "playground"))
+    project = registry.project("route-planner")
+    stage = registry.stage("route-planner", "bfs")
+    system = render_playground_system_prompt(
+        project_title=project.meta.title,
+        domain=project.meta.domain,
+        stage=stage,
+        max_hint_level=0,
+        code="STUDENT-CODE",
+        attempts=None,
+        scenario_summary=None,
+        techniques=list(bundle.techniques.values()),
+    )
+    assert "# Code techniques you can teach" in system
+    assert "### Dijkstra with a lazy heap" in system
+    assert "## Other techniques you can mention" in system
+    assert "- Boyer-Moore majority vote —" in system
+    assert system.index("# Code techniques you can teach") < system.index(
+        "# Student's current code"
+    )
+    assert stage.reference_code not in system
+
+
+def test_playground_techniques_fit_context_budget():
+    bundle = load_content(ROOT / "content")
+    registry = PlaygroundRegistry(load_playground(ROOT / "content" / "playground"))
+    techniques = list(bundle.techniques.values())
+    for project in registry.projects():
+        for stage in project.stages:
+            system = render_playground_system_prompt(
+                project_title=project.meta.title,
+                domain=project.meta.domain,
+                stage=stage,
+                max_hint_level=5,
+                code="x" * 4000,
+                attempts=None,
+                scenario_summary=None,
+                techniques=techniques,
+            )[: 6000 * 4]
+            label = f"{project.meta.slug}/{stage.meta.slug}"
+            assert "# Code techniques you can teach" in system, label
+            assert stage.reference_code in system, label

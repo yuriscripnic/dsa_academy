@@ -1,0 +1,29 @@
+slug: memoized-recursion
+name: Memoized recursion
+aliases: [top-down DP, caching recursion]
+summary: Cache recursive subproblem results so each one is computed only once.
+when_to_use:
+  - Overlapping subproblems repeat the same recursive calls.
+  - A recurrence has a small set of arguments that fully identify the state.
+  - You want top-down dynamic programming with a simple cache.
+explanation: >-
+  Write the natural recursive solution, then store each result in a dictionary
+  keyed by its arguments. Before computing, return the cached result if it
+  exists. Naive fib(5) recomputes fib(2) several times; with a memo,
+  fib(5) = fib(4) + fib(3) reuses stored values and runs in O(n).
+example_code: |
+  memo = {}
+
+  def fib(n):
+      if n <= 1:
+          return n
+      if n not in memo:
+          memo[n] = fib(n - 1) + fib(n - 2)
+      return memo[n]
+complexity: O(number of distinct states) time and O(number of states) space.
+pitfalls:
+  - The cache key must include every argument that changes the result.
+  - Deep recursion can still hit Python's recursion limit; consider bottom-up DP then.
+patterns: [dynamic-programming]
+projects: [budget-planner]
+order: 15

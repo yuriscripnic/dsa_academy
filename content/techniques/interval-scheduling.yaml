@@ -1,0 +1,29 @@
+slug: interval-scheduling
+name: Greedy interval scheduling
+aliases: [activity selection]
+summary: Pick the most non-overlapping intervals by choosing the earliest finish each time.
+when_to_use:
+  - You want the maximum number of non-overlapping intervals.
+  - Intervals have start and end times and can be reordered freely.
+explanation: >-
+  Sort intervals by end time, then keep the first interval and greedily accept
+  each later interval that starts at or after the last accepted end. Picking
+  the earliest finish leaves the most room for what remains. For
+  [[1, 3], [2, 4], [3, 5]], choosing [1, 3] then [3, 5] fits two intervals,
+  which is optimal.
+example_code: |
+  def max_non_overlapping(intervals):
+      intervals.sort(key=lambda pair: pair[1])
+      count, last_end = 0, float("-inf")
+      for start, end in intervals:
+          if start >= last_end:
+              count += 1
+              last_end = end
+      return count
+complexity: O(n log n) time for sorting and O(1) extra space.
+pitfalls:
+  - Sort by end time, not start time or duration.
+  - Decide if touching endpoints overlap; start >= last_end allows them.
+patterns: [arrays-hash-maps, two-pointers]
+projects: []
+order: 17

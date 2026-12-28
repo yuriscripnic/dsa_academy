@@ -1,0 +1,25 @@
+slug: prefix-sums
+name: Prefix sums
+aliases: [running sum, cumulative sum]
+summary: Precompute cumulative sums so any contiguous range sum takes O(1).
+when_to_use:
+  - You need many range-sum queries on an array.
+  - A subarray sum must equal a target, so equal prefix sums reveal a match.
+  - A sliding window is tracked with a running sum.
+explanation: >-
+  Build an array prefix where prefix[i + 1] is the sum of the first i + 1
+  elements. Then the sum of nums[left:right] is prefix[right] - prefix[left],
+  one subtraction instead of an inner loop. For nums = [2, 4, 1, 7],
+  prefix = [0, 2, 6, 7, 14], and the sum of nums[1:3] is 7 - 2 = 5.
+example_code: |
+  prefix = [0]
+  for value in nums:
+      prefix.append(prefix[-1] + value)
+  range_sum = prefix[right] - prefix[left]
+complexity: O(n) preprocessing time and O(n) space; each range sum is O(1).
+pitfalls:
+  - Off-by-one indexing; prefix has length n + 1 and prefix[i] sums the first i items.
+  - Storing only the running sum when you need to look up earlier prefix values.
+patterns: [arrays-hash-maps, sliding-window, two-pointers, binary-search]
+projects: []
+order: 1

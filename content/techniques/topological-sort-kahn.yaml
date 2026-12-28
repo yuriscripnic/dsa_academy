@@ -1,0 +1,30 @@
+slug: topological-sort-kahn
+name: Topological sort with Kahn's algorithm
+summary: Order a directed acyclic graph by repeatedly removing zero-indegree nodes.
+when_to_use:
+  - Tasks have prerequisites and must run in dependency order.
+  - You also need to detect whether a dependency cycle exists.
+explanation: >-
+  Compute each node's indegree, the number of prerequisites pointing to it.
+  Queue every zero-indegree node, pop one at a time, append it to the order,
+  and decrease its neighbors' indegrees; a neighbor reaching zero becomes
+  available. For A -> B and A -> C, A comes first, then B and C in any order.
+  If the final order is shorter than the graph, a cycle exists.
+example_code: |
+  from collections import deque
+
+  queue = deque(u for u in graph if indegree[u] == 0)
+  while queue:
+      u = queue.popleft()
+      order.append(u)
+      for v in graph[u]:
+          indegree[v] -= 1
+          if indegree[v] == 0:
+              queue.append(v)
+complexity: O(V + E) time and O(V) space.
+pitfalls:
+  - Count indegrees from all edges, including for nodes with no outgoing edges.
+  - Compare len(order) with the node count to detect cycles.
+patterns: []
+projects: [task-scheduler]
+order: 14

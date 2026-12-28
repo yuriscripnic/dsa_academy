@@ -1,0 +1,29 @@
+slug: difference-array
+name: Difference array
+summary: Apply many range additions in O(1) each, then recover the array with one pass.
+when_to_use:
+  - You have many updates that add a value to every item in a range.
+  - You only need the final array after all updates.
+  - A naive loop per update would repeat the same work.
+explanation: >-
+  To add a value to every position in [left, right], record diff[left] += value
+  and diff[right + 1] -= value. A single prefix-sum pass over diff then turns
+  those boundary changes into the final values. For example, starting from
+  [0, 0, 0, 0] and adding 3 to [1, 2] gives diff [0, 3, 0, -3], whose prefix
+  sums are [0, 3, 3, 0].
+example_code: |
+  diff = [0] * (len(nums) + 1)
+  for left, right, value in updates:
+      diff[left] += value
+      diff[right + 1] -= value
+  total = 0
+  for i in range(len(nums)):
+      total += diff[i]
+      nums[i] += total
+complexity: O(n + q) time for q range updates and O(n) extra space.
+pitfalls:
+  - Add one extra slot to diff so right + 1 is always a valid index.
+  - Remember to take the running prefix sum of diff at the end.
+patterns: [arrays-hash-maps, sliding-window]
+projects: []
+order: 2

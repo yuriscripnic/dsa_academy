@@ -1,0 +1,27 @@
+slug: fast-slow-pointers
+name: Fast and slow pointers
+aliases: [tortoise and hare, Floyd cycle detection]
+summary: Move two pointers at different speeds to find a cycle or the middle node.
+when_to_use:
+  - A linked list or index graph may contain a cycle.
+  - You need the middle node in one pass.
+  - Two pointers moving at different rates can meet inside a loop.
+explanation: >-
+  Start both pointers at the head and advance the slow pointer one step while
+  the fast pointer moves two steps. In a cycle, the fast pointer eventually
+  laps the slow one and they meet; in an acyclic list, fast reaches the end.
+  For 1 -> 2 -> 3 -> 4 -> 5, slow stops at 3 while fast reaches 5, giving
+  the middle node in one pass.
+example_code: |
+  def middle(head):
+      slow = fast = head
+      while fast and fast.next:
+          slow, fast = slow.next, fast.next.next
+      return slow
+complexity: O(n) time and O(1) extra space.
+pitfalls:
+  - Check fast and fast.next before moving; empty or single-node lists break otherwise.
+  - When finding the second middle node, start slow after the first fast step.
+patterns: [two-pointers, arrays-hash-maps]
+projects: []
+order: 6

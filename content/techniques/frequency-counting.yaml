@@ -1,0 +1,25 @@
+slug: frequency-counting
+name: Frequency counting with a hash map
+aliases: [counter, frequency map]
+summary: Count occurrences in one pass with a dictionary so lookups and comparisons are O(1).
+when_to_use:
+  - You need counts, duplicates, or the most common item.
+  - An anagram or subarray question depends on exact frequencies.
+  - A sliding window compares character counts.
+explanation: >-
+  Scan the input once and increment a dictionary entry for each value. After
+  the pass, counts[value] tells you how many times it appeared. For
+  ["cat", "dog", "cat", "bird"], the map becomes {"cat": 2, "dog": 1,
+  "bird": 1}, so "cat" is the most frequent word in O(n) time.
+example_code: |
+  counts = {}
+  for word in words:
+      counts[word] = counts.get(word, 0) + 1
+  best = max(counts, key=counts.get)
+complexity: O(n) time and O(k) space, where k is the number of distinct values.
+pitfalls:
+  - Comparing whole frequency maps is O(k), not O(1); try a difference counter.
+  - Remember which side to update when a sliding window shrinks.
+patterns: [arrays-hash-maps, sliding-window, two-pointers]
+projects: [search-engine]
+order: 3

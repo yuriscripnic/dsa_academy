@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.content.schema import Technique
 from app.db.models import (
     PlaygroundAttempt,
     PlaygroundStageProgress,
@@ -36,6 +37,7 @@ def build_playground_context(
     scenario_summary: str | None,
     history: list[dict[str, str]],
     max_tokens: int,
+    techniques: list[Technique] | None = None,
 ) -> PlaygroundTutorContext:
     system = render_playground_system_prompt(
         project_title=project.meta.title,
@@ -45,6 +47,7 @@ def build_playground_context(
         code=code[:4000],
         attempts=attempts,
         scenario_summary=scenario_summary,
+        techniques=techniques,
     )
     system = system[: max_tokens * 4]
     messages: list[dict[str, str]] = []
@@ -67,11 +70,13 @@ class PlaygroundTutorService:
         playground: PlaygroundRegistry,
         provider: TutorProvider,
         max_context_tokens: int = 6000,
+        techniques: list[Technique] | None = None,
     ) -> None:
         self.session = session
         self.playground = playground
         self.provider = provider
         self.max_context_tokens = max_context_tokens
+        self.techniques = techniques
 
     @staticmethod
     def _scenario_summary(
@@ -183,6 +188,7 @@ class PlaygroundTutorService:
                 scenario_summary,
                 history,
                 self.max_context_tokens,
+                techniques=self.techniques,
             )
             self.session.add(
                 PlaygroundTutorMessage(

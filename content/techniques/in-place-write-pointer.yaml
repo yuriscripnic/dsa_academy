@@ -1,0 +1,28 @@
+slug: in-place-write-pointer
+name: In-place write pointer
+aliases: [slow pointer compaction]
+summary: Keep a write index for kept items and overwrite the array in place.
+when_to_use:
+  - You must remove or compact elements without allocating a new array.
+  - Only the first k positions matter, and kept order must be preserved.
+explanation: >-
+  Walk a read pointer across every position while a slower write pointer marks
+  where the next kept value belongs. When a value should be kept, copy it to
+  nums[write] and increment write. For sorted [1, 1, 2, 3], skipping values
+  equal to the previous kept one leaves [1, 2, 3] in the first three slots and
+  returns write = 3.
+example_code: |
+  def remove_duplicates(nums):
+      write = 0
+      for read in range(len(nums)):
+          if write == 0 or nums[read] != nums[write - 1]:
+              nums[write] = nums[read]
+              write += 1
+      return write
+complexity: O(n) time and O(1) extra space.
+pitfalls:
+  - Compare against nums[write - 1], not nums[read - 1].
+  - Return write, the new length; elements after it are ignored.
+patterns: [two-pointers, arrays-hash-maps]
+projects: []
+order: 5
